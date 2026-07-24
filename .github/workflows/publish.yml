@@ -1,0 +1,45 @@
+name: Publish
+
+on:
+  # Publish a package when a GitHub Release is published.
+  release:
+    types:
+      - published
+
+  # Allow publishing manually from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish Maven package
+    runs-on: ubuntu-latest
+
+    steps:
+      # Download the repository source code into the runner.
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # Install the Java version required by PocketFiles.
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Configure Gradle and cache downloaded dependencies.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # Build, test and publish the library to GitHub Packages.
+      - name: Publish package
+        run: ./gradlew clean publish --no-daemon
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
