@@ -2,6 +2,19 @@
 
 All notable changes to PocketFiles will be documented in this file.
 
+## [0.1.1] - 2026-07-24
+
+### Added
+
+- Maven Central publication
+- Source and Javadoc artifacts
+- Signed release artifacts
+
+### Improved
+
+- Public API JavaDocs
+- Storage path validation
+
 ## [0.1.0] - 2026-07-24
 
 ### Added

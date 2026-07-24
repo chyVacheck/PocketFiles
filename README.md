@@ -12,21 +12,33 @@
             alt="Build"
         >
     </a>
+    <a href="https://central.sonatype.com/artifact/com.chyvacheck/pocket-files-core">
+        <img
+            src="https://img.shields.io/maven-central/v/com.chyvacheck/pocket-files-core"
+            alt="Maven Central"
+        >
+    </a>
+    <a href="LICENSE">
+        <img
+            src="https://img.shields.io/github/license/chyVacheck/PocketFiles"
+            alt="License"
+        >
+    </a>
 </p>
 
 <p align="center">
-    PocketFiles is a reusable file management infrastructure for Java applications.
+    Reusable file management infrastructure for Java applications.
 </p>
 
 ---
 
 ## Overview
 
-PocketFiles is a modern file management infrastructure that treats files as independent building blocks instead of implementation details of business entities.
+PocketFiles is a reusable file management infrastructure that treats files as independent building blocks instead of implementation details of business entities.
 
-Rather than tightly coupling files to invoices, users, products or any other domain model, PocketFiles introduces a reusable architecture where physical files, business usages and storage implementations are separated.
+Rather than tightly coupling files to invoices, users, products or other domain models, PocketFiles introduces an architecture where physical files, business usages and storage operations are separated.
 
-This makes it possible to build applications that remain independent from storage providers while keeping file management centralized, maintainable and reusable.
+This makes it possible to build applications that remain independent from storage details while keeping file management centralized, maintainable and reusable.
 
 ---
 
@@ -39,20 +51,19 @@ For example:
 - invoices store attachments;
 - users store avatars;
 - companies store logos;
-- products store images.
+- products store images;
+- emails store attachments.
 
-As a result, every module ends up implementing the same responsibilities:
+As a result, every module eventually implements the same responsibilities:
 
-- uploading files;
+- file uploads;
 - validation;
 - metadata management;
 - storage paths;
 - deletion rules;
-- access control;
 - lifecycle management;
-- deduplication.
-
-Over time, this logic becomes duplicated across the application.
+- deduplication;
+- access to stored content.
 
 PocketFiles takes a different approach.
 
@@ -71,11 +82,11 @@ Business Entity
     Storage
 ```
 
-Business applications work with **File Usage** identifiers, while PocketFiles manages physical files and storage independently.
+Business applications work with **File Usage** identifiers, while PocketFiles manages physical files and storage internally.
 
-A single physical file can safely exist in multiple business contexts without duplicating its binary content.
+A single physical file can safely be used in multiple business contexts without duplicating its binary content.
 
-> **PocketFiles treats files as first-class infrastructure, not as implementation details of business entities.**
+> **PocketFiles treats files as infrastructure, not as implementation details of business entities.**
 
 ---
 
@@ -87,13 +98,14 @@ A physical file represents the actual stored binary object together with its tec
 
 Typical metadata includes:
 
+- UUID;
 - original file name;
-- stored file name;
 - MIME type;
-- checksum;
+- extension;
+- SHA-256 checksum;
 - file size;
-- storage path;
-- creation date;
+- relative storage path;
+- creation timestamp;
 - lifecycle status.
 
 A physical file exists independently from any business entity.
@@ -102,13 +114,13 @@ A physical file exists independently from any business entity.
 
 A file usage represents the relationship between a physical file and an external business object.
 
-For example:
+Examples include:
 
-- Invoice
-- Employee
-- Company
-- Product
-- Email Attachment
+- invoice attachment;
+- employee document;
+- company logo;
+- product image;
+- email attachment.
 
 Business code works with file usages instead of physical files.
 
@@ -116,31 +128,87 @@ This allows:
 
 - one physical file to be reused multiple times;
 - duplicated binary content to be avoided;
-- storage implementations to be replaced transparently;
-- business entities to remain storage-independent;
-- lifecycle management to be centralized.
+- business entities to remain independent from storage paths;
+- lifecycle management to be centralized;
+- storage implementations to evolve independently.
 
 ---
 
-## Design Philosophy
+## Design Principles
 
-PocketFiles is built around several core principles.
+PocketFiles is built around several core principles:
 
-- Files are infrastructure, not business objects.
-- One physical file can have multiple usages.
-- Storage implementations should be replaceable.
-- Business logic should not depend on storage details.
-- Metadata belongs to the infrastructure layer.
-- Reuse should be preferred over duplication.
-- Public APIs should remain explicit and predictable.
+- files are infrastructure, not business objects;
+- one physical file can have multiple usages;
+- business logic should not depend on storage details;
+- metadata belongs to the infrastructure layer;
+- reuse should be preferred over duplication;
+- file lifecycle operations should be explicit;
+- public APIs should remain predictable.
+
+---
+
+## Installation
+
+PocketFiles Core is available from Maven Central.
+
+Current version:
+
+```text
+0.1.1
+```
+
+Maven coordinates:
+
+```text
+com.chyvacheck:pocket-files-core:0.1.1
+```
+
+### Gradle Kotlin DSL
+
+```kotlin
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("com.chyvacheck:pocket-files-core:0.1.1")
+}
+```
+
+### Gradle Groovy DSL
+
+```groovy
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation "com.chyvacheck:pocket-files-core:0.1.1"
+}
+```
+
+### Maven
+
+```xml
+<dependency>
+    <groupId>com.chyvacheck</groupId>
+    <artifactId>pocket-files-core</artifactId>
+    <version>0.1.1</version>
+</dependency>
+```
+
+Published artifacts are available at:
+
+https://repo1.maven.org/maven2/com/chyvacheck/pocket-files-core/0.1.1/
 
 ---
 
 ## Requirements
 
 - Java 21 or later
-- Gradle 9 or later when building from source
 - Read and write access to the local filesystem
+- Gradle 9 or later when building PocketFiles from source
 
 ---
 
@@ -179,11 +247,20 @@ PocketFilesConfig config = PocketFilesConfig.builder()
 PocketFiles pocketFiles = PocketFiles.create(config);
 ```
 
+PocketFiles initializes the required local storage structure:
+
+```text
+pocket-files/
+├── files/
+├── .tmp/
+└── metadata.db
+```
+
 ---
 
 ## Saving a File
 
-Save a file using only the required data:
+Save a file using the minimum required information:
 
 ```java
 import com.chyvacheck.pocketfiles.service.SaveFileCommand;
@@ -212,7 +289,17 @@ try (InputStream inputStream = Files.newInputStream(sourcePath)) {
 }
 ```
 
-PocketFiles stores the physical file and creates a file usage that can be referenced by business code.
+PocketFiles:
+
+1. writes the incoming content to temporary storage;
+2. extracts the file extension;
+3. calculates the file size;
+4. calculates the SHA-256 checksum;
+5. checks whether the physical content already exists;
+6. stores or reuses the physical file;
+7. creates a new file usage.
+
+Business code should store the returned file usage UUID.
 
 ---
 
@@ -242,8 +329,6 @@ try (InputStream inputStream = Files.newInputStream(sourcePath)) {
     );
 
     fileUsageUuid = result.fileUsageMetadata().uuid();
-
-    System.out.println(fileUsageUuid);
 }
 ```
 
@@ -255,13 +340,13 @@ The available usage fields are:
 - `displayName` — optional human-readable name;
 - `metadataJson` — optional application-specific JSON metadata.
 
-These fields are optional and do not affect the identity of the physical file.
+These fields describe the business relationship and do not affect the identity of the physical file.
 
 ---
 
 ## Opening a File
 
-Open the physical file through its file usage identifier:
+Open a physical file through its file usage identifier:
 
 ```java
 import java.io.InputStream;
@@ -274,21 +359,22 @@ try (InputStream inputStream = pocketFiles.open(fileUsageUuid).inputStream()) {
 
 Business code does not need to know the physical storage path.
 
-PocketFiles resolves the physical file internally from the supplied file usage identifier.
+PocketFiles resolves the physical file internally from the supplied file usage UUID.
 
 ---
 
 ## File Deduplication
 
-PocketFiles identifies reusable physical files using their SHA-256 checksum and file size.
+PocketFiles identifies reusable physical files using:
 
-When the same binary content is saved more than once:
+- SHA-256 checksum;
+- file size.
+
+When identical binary content is saved more than once:
 
 - the existing physical file is reused;
 - a new file usage is created;
 - the binary content is not stored again.
-
-This allows one physical file to be referenced safely from multiple business contexts.
 
 ```text
 Invoice A ──────┐
@@ -300,19 +386,19 @@ Email ──────────┘
 
 Each business context receives its own file usage identifier while sharing the same physical binary object.
 
+File names and business metadata do not affect binary deduplication.
+
 ---
 
 ## File Lifecycle
 
 PocketFiles separates the lifecycle of a file usage from the lifecycle of its physical file.
 
-Manage the lifecycle through the main facade:
+Available operations:
 
 ```java
 pocketFiles.delete(fileUsageUuid);
 pocketFiles.restore(fileUsageUuid);
-
-pocketFiles.delete(fileUsageUuid);
 pocketFiles.purge(fileUsageUuid);
 ```
 
@@ -345,7 +431,7 @@ binary removed from storage
 
 `delete` marks the referenced file usage as `DELETED`.
 
-When the physical file has no remaining active file usages, it becomes `ORPHANED`.
+When the physical file has no remaining active file usages, the physical file becomes `ORPHANED`.
 
 The binary content remains in storage and can still be restored.
 
@@ -359,11 +445,70 @@ A physical file that has already been permanently deleted cannot be restored.
 
 ### Purge
 
-`purge` permanently removes the physical file from storage and marks its metadata as `DELETED`.
+`purge` permanently removes the binary content from storage and marks the physical file metadata as `DELETED`.
 
-The referenced file usage must already be marked as `DELETED`, the physical file must be `ORPHANED`, and it must not have any active file usages.
+Before a file can be purged:
 
-File usage metadata remains available as a historical record after the physical binary has been purged.
+- the referenced file usage must be `DELETED`;
+- the physical file must be `ORPHANED`;
+- the physical file must not have any active usages.
+
+File usage metadata remains available as a historical record after the binary content has been purged.
+
+---
+
+## Storage Structure
+
+By default, files are stored using a date-based directory structure:
+
+```text
+base-directory/
+├── files/
+│   └── 2026/
+│       └── 07/
+│           └── 24/
+│               └── physical-file-uuid.pdf
+├── .tmp/
+└── metadata.db
+```
+
+The storage depth can be configured using `DirectoryDepth`:
+
+```java
+PocketFilesConfig config = PocketFilesConfig.builder()
+        .baseDirectory(Path.of("./pocket-files"))
+        .directoryDepth(DirectoryDepth.MONTH)
+        .build();
+```
+
+Available values:
+
+- `YEAR`
+- `MONTH`
+- `DAY`
+- `HOUR`
+
+---
+
+## Metadata Persistence
+
+PocketFiles Core currently stores metadata in a local SQLite database:
+
+```text
+metadata.db
+```
+
+The database contains information about:
+
+- physical files;
+- file usages;
+- lifecycle statuses;
+- SHA-256 checksums;
+- storage paths;
+- ownership metadata;
+- creation and deletion timestamps.
+
+Application code does not need to work with the database directly.
 
 ---
 
@@ -382,7 +527,20 @@ Build the project and run all tests:
 ./gradlew clean build
 ```
 
-The generated JAR is available in:
+Generate Javadoc:
+
+```bash
+./gradlew :pocket-files-core:javadoc
+```
+
+Publish the library to the local Maven repository:
+
+```bash
+./gradlew :pocket-files-core:publishToMavenLocal \
+  -PreleaseVersion=0.1.1
+```
+
+The generated JAR files are available in:
 
 ```text
 pocket-files-core/build/libs/
@@ -394,7 +552,9 @@ pocket-files-core/build/libs/
 
 🟢 **Active development**
 
-PocketFiles `0.1.0` provides the first functional version of the core file management infrastructure.
+PocketFiles `0.1.1` is the first public release available from Maven Central.
+
+The project already provides a functional core for local file management, metadata persistence, file usage relationships, lifecycle operations and binary deduplication.
 
 The public API is still evolving and should not yet be considered stable. Breaking changes may occur between `0.x` releases.
 
@@ -405,18 +565,37 @@ The public API is still evolving and should not yet be considered stable. Breaki
 - [x] Physical file management
 - [x] File usages
 - [x] Local storage provider
-- [x] SQLite persistence
+- [x] SQLite metadata persistence
 - [x] SHA-256 file deduplication
 - [x] Delete, restore and purge lifecycle
-- [ ] Storage abstraction
+- [x] Maven Central publication
+- [x] Source and Javadoc artifacts
+- [ ] Storage provider abstraction
 - [ ] Spring Boot Starter
-- [ ] Configurable validation
-- [ ] Background cleanup
+- [ ] Configurable file validation
+- [ ] Background orphan cleanup
+- [ ] Additional metadata queries
 - [ ] Extended documentation
-- [ ] Public package release
+- [ ] Integration examples
+
+---
+
+## Contributing
+
+PocketFiles is currently in active development.
+
+Bug reports, feature proposals and discussions can be opened through GitHub Issues.
+
+Before submitting code changes, build the project locally:
+
+```bash
+./gradlew clean build
+```
 
 ---
 
 ## License
 
 PocketFiles is licensed under the [MIT License](LICENSE).
+
+Copyright © 2026 Dmytro Shakh.
