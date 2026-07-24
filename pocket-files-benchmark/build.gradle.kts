@@ -20,6 +20,10 @@ repositories {
 dependencies {
 	// Benchmark the current local PocketFiles Core module.
 	implementation(project(":pocket-files-core"))
+
+	// Benchmark module tests.
+	testImplementation(libs.junit.jupiter)
+	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 java {
@@ -37,6 +41,10 @@ application {
 		listOf(
 			"-DpocketFilesBenchmark.version=$pocketFilesVersion",
 		)
+}
+
+tasks.named<Test>("test") {
+	useJUnitPlatform()
 }
 
 // A readable alias for the Application plugin's built-in run task.
