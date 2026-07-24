@@ -8,7 +8,6 @@ plugins {
 }
 
 group = "com.chyvacheck"
-version = "0.2.0-SNAPSHOT"
 
 // При обычной разработке используется SNAPSHOT-версия.
 // Для релиза версия будет передаваться через:
@@ -16,7 +15,7 @@ version = "0.2.0-SNAPSHOT"
 version =
 	providers
 		.gradleProperty("releaseVersion")
-		.orElse("0.1.1-SNAPSHOT")
+		.orElse("0.1.2-SNAPSHOT")
 		.get()
 
 repositories {
