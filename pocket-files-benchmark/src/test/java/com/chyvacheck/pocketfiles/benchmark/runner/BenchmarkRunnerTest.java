@@ -92,6 +92,36 @@ class BenchmarkRunnerTest {
 		assertTrue(report.finishedAt().compareTo(report.startedAt()) >= 0);
 
 		assertNotNull(report.environment());
+
+		assertEquals(FILE_COUNT,
+				report
+						.storageStatistics()
+						.physicalFileCount());
+
+		assertEquals(FILE_COUNT,
+				report
+						.storageStatistics()
+						.fileUsageCount());
+
+		assertEquals((long) FILE_COUNT * FILE_SIZE_BYTES,
+				report
+						.storageStatistics()
+						.logicalContentSizeBytes());
+
+		assertEquals(FILE_COUNT,
+				report
+						.storageStatistics()
+						.storedFileCount());
+
+		assertTrue(
+				report
+						.storageStatistics()
+						.databaseSizeBytes() > 0);
+
+		assertTrue(
+				report
+						.storageStatistics()
+						.totalStorageSizeBytes() > 0);
 	}
 
 	@Test

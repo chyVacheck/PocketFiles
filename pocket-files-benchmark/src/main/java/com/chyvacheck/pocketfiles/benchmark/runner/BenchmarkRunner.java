@@ -15,6 +15,7 @@ import com.chyvacheck.pocketfiles.benchmark.result.ReadBenchmarkResult;
 import com.chyvacheck.pocketfiles.benchmark.result.StorageStatistics;
 import com.chyvacheck.pocketfiles.benchmark.result.WriteBenchmarkResult;
 import com.chyvacheck.pocketfiles.benchmark.statistics.OperationStatisticsCalculator;
+import com.chyvacheck.pocketfiles.benchmark.storage.StorageStatisticsCollector;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 
 /**
@@ -36,6 +37,8 @@ public final class BenchmarkRunner {
 
 	private final OperationStatisticsCalculator statisticsCalculator;
 
+	private final StorageStatisticsCollector storageStatisticsCollector;
+
 	/**
 	 * Creates a benchmark runner with standard dependencies.
 	 *
@@ -50,7 +53,8 @@ public final class BenchmarkRunner {
 				config,
 				pocketFilesVersion,
 				new BenchmarkEnvironmentCollector(),
-				new OperationStatisticsCalculator());
+				new OperationStatisticsCalculator(),
+				new StorageStatisticsCollector());
 	}
 
 	/**
@@ -68,7 +72,8 @@ public final class BenchmarkRunner {
 			BenchmarkConfig config,
 			String pocketFilesVersion,
 			BenchmarkEnvironmentCollector environmentCollector,
-			OperationStatisticsCalculator statisticsCalculator) {
+			OperationStatisticsCalculator statisticsCalculator,
+			StorageStatisticsCollector storageStatisticsCollector) {
 
 		this.config = Objects.requireNonNull(
 				config,
@@ -86,6 +91,10 @@ public final class BenchmarkRunner {
 		this.statisticsCalculator = Objects.requireNonNull(
 				statisticsCalculator,
 				"statisticsCalculator must not be null");
+
+		this.storageStatisticsCollector = Objects.requireNonNull(
+				storageStatisticsCollector,
+				"storageStatisticsCollector must not be null");
 
 		if (this.pocketFilesVersion.isBlank()) {
 			throw new IllegalArgumentException(
@@ -109,11 +118,9 @@ public final class BenchmarkRunner {
 
 		BenchmarkEnvironment environment = createFallbackEnvironment();
 
-		OperationStatistics writeStatistics = OperationStatistics.empty(
-				this.config.fileCount());
+		OperationStatistics writeStatistics = OperationStatistics.empty(this.config.fileCount());
 
-		OperationStatistics readStatistics = OperationStatistics.empty(
-				this.config.readOperations());
+		OperationStatistics readStatistics = OperationStatistics.empty(this.config.readOperations());
 
 		StorageStatistics storageStatistics = StorageStatistics.empty();
 
@@ -146,6 +153,9 @@ public final class BenchmarkRunner {
 
 			readStatistics = readResult.statistics();
 
+			storageStatistics = this.storageStatisticsCollector.collect(
+					this.config.storageDirectory());
+
 			return createCompletedReport(
 					startedAt,
 					startedAtNanos,
@@ -157,6 +167,8 @@ public final class BenchmarkRunner {
 			writeStatistics = exception
 					.partialResult()
 					.statistics();
+
+			storageStatistics = collectStorageStatisticsSafely();
 
 			return createFailedReport(
 					startedAt,
@@ -171,6 +183,8 @@ public final class BenchmarkRunner {
 					.partialResult()
 					.statistics();
 
+			storageStatistics = collectStorageStatisticsSafely();
+
 			return createFailedReport(
 					startedAt,
 					startedAtNanos,
@@ -180,6 +194,8 @@ public final class BenchmarkRunner {
 					storageStatistics,
 					exception);
 		} catch (Exception exception) {
+			storageStatistics = collectStorageStatisticsSafely();
+
 			return createFailedReport(
 					startedAt,
 					startedAtNanos,
@@ -204,6 +220,19 @@ public final class BenchmarkRunner {
 
 		return PocketFiles.create(
 				pocketFilesConfig);
+	}
+
+	/**
+	 * Attempts to collect partial storage statistics without replacing the
+	 * benchmark failure that originally interrupted execution.
+	 */
+	private StorageStatistics collectStorageStatisticsSafely() {
+		try {
+			return this.storageStatisticsCollector.collect(
+					this.config.storageDirectory());
+		} catch (Exception ignored) {
+			return StorageStatistics.empty();
+		}
 	}
 
 	/**
