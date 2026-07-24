@@ -144,6 +144,63 @@ PocketFiles is built around several core principles.
 
 ---
 
+## Installation
+
+PocketFiles Core is published to GitHub Packages.
+
+### Gradle
+
+Add the GitHub Packages Maven repository:
+
+```kotlin
+repositories {
+    mavenCentral()
+
+    maven {
+        url = uri("https://maven.pkg.github.com/chyVacheck/PocketFiles")
+        credentials {
+            username = System.getenv("GITHUB_ACTOR")
+            password = System.getenv("GITHUB_TOKEN")
+        }
+    }
+}
+```
+
+Add the dependency:
+
+```kotlin
+dependencies {
+    implementation("com.chyvacheck:pocket-files-core:0.1.0")
+}
+```
+
+### Maven
+
+Add the GitHub Packages repository:
+
+```xml
+<repositories>
+    <repository>
+        <id>github</id>
+        <url>https://maven.pkg.github.com/chyVacheck/PocketFiles</url>
+    </repository>
+</repositories>
+```
+
+Add the dependency:
+
+```xml
+<dependency>
+    <groupId>com.chyvacheck</groupId>
+    <artifactId>pocket-files-core</artifactId>
+    <version>0.1.0</version>
+</dependency>
+```
+
+GitHub Packages may require authentication when resolving packages. For local development, use a GitHub token with package read access.
+
+---
+
 ## Quick Start
 
 Create a `PocketFilesConfig` and initialize the main facade:
@@ -388,6 +445,12 @@ The generated JAR is available in:
 pocket-files-core/build/libs/
 ```
 
+Publish the package to the configured Maven repository:
+
+```bash
+./gradlew clean publish
+```
+
 ---
 
 ## Project Status
@@ -413,7 +476,8 @@ The public API is still evolving and should not yet be considered stable. Breaki
 - [ ] Configurable validation
 - [ ] Background cleanup
 - [ ] Extended documentation
-- [ ] Public package release
+- [x] GitHub Packages publishing
+- [ ] Maven Central release
 
 ---
 
