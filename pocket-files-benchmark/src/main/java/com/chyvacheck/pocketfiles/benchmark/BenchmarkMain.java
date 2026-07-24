@@ -41,24 +41,12 @@ public final class BenchmarkMain {
 		System.out.println("-------------");
 		System.out.println("Run ID: " + config.runId());
 		System.out.println("Mode: " + config.mode());
-		System.out.println(
-				"File count: " + config.fileCount());
-		System.out.println(
-				"File size: "
-						+ config.fileSizeBytes()
-						+ " bytes");
-		System.out.println(
-				"Read operations: "
-						+ config.readOperations());
-		System.out.println(
-				"Random seed: "
-						+ config.randomSeed());
-		System.out.println(
-				"Storage directory: "
-						+ config.storageDirectory());
-		System.out.println(
-				"Report directory: "
-						+ config.reportDirectory());
+		System.out.println("File count: " + config.fileCount());
+		System.out.println("File size: " + config.fileSizeBytes() + " bytes");
+		System.out.println("Read operations: " + config.readOperations());
+		System.out.println("Random seed: " + config.randomSeed());
+		System.out.println("Storage directory: " + config.storageDirectory());
+		System.out.println("Report directory: " + config.reportDirectory());
 
 		System.out.println();
 		System.out.println("Environment");
@@ -74,29 +62,17 @@ public final class BenchmarkMain {
 						+ environment.osName()
 						+ " "
 						+ environment.osVersion());
+		System.out.println("Architecture: " + environment.architecture());
 		System.out.println(
-				"Architecture: "
-						+ environment.architecture());
-		System.out.println(
-				"Available processors: "
-						+ environment.availableProcessors());
-		System.out.println(
-				"Maximum JVM memory: "
-						+ environment.maximumJvmMemoryBytes()
-						+ " bytes");
+				"Available processors: " + environment.availableProcessors());
+		System.out.println("Maximum JVM memory: " + environment.maximumJvmMemoryBytes() + " bytes");
 		System.out.println(
 				"Filesystem: "
 						+ environment.filesystemType()
 						+ " ("
 						+ environment.filesystemName()
 						+ ")");
-		System.out.println(
-				"Total disk space: "
-						+ environment.totalDiskSpaceBytes()
-						+ " bytes");
-		System.out.println(
-				"Usable disk space: "
-						+ environment.usableDiskSpaceBytes()
-						+ " bytes");
+		System.out.println("Total disk space: " + environment.totalDiskSpaceBytes() + " bytes");
+		System.out.println("Usable disk space: " + environment.usableDiskSpaceBytes() + " bytes");
 	}
 }
