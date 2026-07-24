@@ -6,3 +6,4 @@ plugins {
 
 rootProject.name = "pocket-files"
 include("pocket-files-core")
+include("pocket-files-benchmark")
