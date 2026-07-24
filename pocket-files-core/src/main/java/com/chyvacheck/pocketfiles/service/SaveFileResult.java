@@ -12,6 +12,10 @@ import java.util.Objects;
  * <p>
  * This record combines the low-level stored file information with the metadata
  * records created in SQLite.
+ *
+ * @param storedFile           the physical file information from local storage
+ * @param physicalFileMetadata the metadata associated with the physical file
+ * @param fileUsageMetadata    the metadata associated with the file usage
  */
 public record SaveFileResult(
 		StoredFile storedFile,
@@ -21,7 +25,10 @@ public record SaveFileResult(
 	/**
 	 * Creates a validated save file result.
 	 *
-	 * @throws NullPointerException if one of the result parts is null
+	 * @param storedFile           the physical file information from local storage
+	 * @param physicalFileMetadata the metadata associated with the physical file
+	 * @param fileUsageMetadata    the metadata associated with the file usage
+	 * @throws NullPointerException if one of the result parts is {@code null}
 	 */
 	public SaveFileResult {
 		Objects.requireNonNull(storedFile, "storedFile must not be null");
@@ -32,12 +39,12 @@ public record SaveFileResult(
 	/**
 	 * Creates a save file result from all saved file parts.
 	 *
-	 * @param storedFile           physical file information from local storage
-	 * @param physicalFileMetadata metadata record from {@code physical_files}
-	 * @param fileUsageMetadata    metadata record from {@code file_usages}
+	 * @param storedFile           the physical file information from local storage
+	 * @param physicalFileMetadata the metadata record from {@code physical_files}
+	 * @param fileUsageMetadata    the metadata record from {@code file_usages}
 	 * @return save file result
 	 */
-	public static SaveFileResult of(
+	public static SaveFileResult at(
 			StoredFile storedFile,
 			PhysicalFileMetadata physicalFileMetadata,
 			FileUsageMetadata fileUsageMetadata) {

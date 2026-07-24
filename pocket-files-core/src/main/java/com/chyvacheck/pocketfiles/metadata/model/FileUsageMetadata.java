@@ -12,6 +12,23 @@ import java.util.UUID;
  * This object mirrors a row from the {@code file_usages} SQLite table.
  * It connects a physical file with an external owner, usage type and
  * optional display metadata.
+ *
+ * @param id             the database identifier, or {@code null} before
+ *                       insertion
+ * @param uuid           the public UUID of the file usage
+ * @param physicalFileId the database identifier of the related physical file
+ * @param usageType      the application-specific type of file usage
+ * @param ownerType      the type of entity that owns this usage, or
+ *                       {@code null}
+ * @param ownerId        the identifier of the owning entity, or {@code null}
+ * @param displayName    the display name of the file usage, or {@code null}
+ * @param metadataJson   additional metadata represented as JSON, or
+ *                       {@code null}
+ * @param status         the current lifecycle status of the file usage
+ * @param createdAt      the creation timestamp in milliseconds since the Unix
+ *                       epoch
+ * @param deletedAt      the deletion timestamp in milliseconds since the Unix
+ *                       epoch, or {@code null} when active
  */
 public record FileUsageMetadata(
 		Long id,
@@ -36,11 +53,27 @@ public record FileUsageMetadata(
 	private static final String DEFAULT_USAGE_TYPE = "default";
 
 	/**
-	 * Creates a validated file usage metadata instance.
+	 * Creates, validates and normalizes a file usage metadata instance.
 	 *
-	 * @throws NullPointerException     if a required reference field is null
-	 * @throws IllegalArgumentException if a required string is blank or a numeric
-	 *                                  value is invalid
+	 * @param id             the database identifier, or {@code null} before
+	 *                       insertion
+	 * @param uuid           the public UUID of the file usage
+	 * @param physicalFileId the database identifier of the related physical file
+	 * @param usageType      the application-specific type of file usage
+	 * @param ownerType      the type of entity that owns this usage, or
+	 *                       {@code null}
+	 * @param ownerId        the identifier of the owning entity, or {@code null}
+	 * @param displayName    the display name of the file usage, or {@code null}
+	 * @param metadataJson   additional metadata represented as JSON, or
+	 *                       {@code null}
+	 * @param status         the current lifecycle status of the file usage
+	 * @param createdAt      the creation timestamp
+	 * @param deletedAt      the deletion timestamp, or {@code null}
+	 * @throws NullPointerException     if {@code uuid}, {@code usageType} or
+	 *                                  {@code status} is {@code null}
+	 * @throws IllegalArgumentException if {@code physicalFileId} is not positive,
+	 *                                  a supplied string is blank or a timestamp
+	 *                                  is negative
 	 */
 	public FileUsageMetadata {
 		Objects.requireNonNull(uuid, "uuid must not be null");
@@ -103,7 +136,27 @@ public record FileUsageMetadata(
 	 *
 	 * <p>
 	 * The database {@code id} is unknown before insertion, so it is set to
-	 * {@code null}. The usage status is set to {@link FileUsageStatus#ACTIVE}.
+	 * {@code null}. The usage status is initialized with
+	 * {@link FileUsageStatus#ACTIVE}, while a missing or blank usage type is
+	 * replaced with the default usage type.
+	 *
+	 * @param uuid           the public UUID of the file usage
+	 * @param physicalFileId the database identifier of the related physical file
+	 * @param usageType      the application-specific usage type, or {@code null}
+	 *                       to use the default type
+	 * @param ownerType      the type of entity that owns this usage, or
+	 *                       {@code null}
+	 * @param ownerId        the identifier of the owning entity, or {@code null}
+	 * @param displayName    the display name of the file usage, or {@code null}
+	 * @param metadataJson   additional metadata represented as JSON, or
+	 *                       {@code null}
+	 * @param createdAt      the creation timestamp
+	 * @return a new active file usage metadata instance without a database
+	 *         identifier or deletion timestamp
+	 * @throws NullPointerException     if {@code uuid} is {@code null}
+	 * @throws IllegalArgumentException if {@code physicalFileId} is not positive,
+	 *                                  a supplied optional string is blank or
+	 *                                  {@code createdAt} is negative
 	 */
 	public static FileUsageMetadata newUsage(
 			UUID uuid,
@@ -130,6 +183,27 @@ public record FileUsageMetadata(
 
 	/**
 	 * Creates a file usage metadata instance from all available fields.
+	 *
+	 * @param id             the database identifier, or {@code null} before
+	 *                       insertion
+	 * @param uuid           the public UUID of the file usage
+	 * @param physicalFileId the database identifier of the related physical file
+	 * @param usageType      the application-specific type of file usage
+	 * @param ownerType      the type of entity that owns this usage, or
+	 *                       {@code null}
+	 * @param ownerId        the identifier of the owning entity, or {@code null}
+	 * @param displayName    the display name of the file usage, or {@code null}
+	 * @param metadataJson   additional metadata represented as JSON, or
+	 *                       {@code null}
+	 * @param status         the current lifecycle status of the file usage
+	 * @param createdAt      the creation timestamp
+	 * @param deletedAt      the deletion timestamp, or {@code null}
+	 * @return a file usage metadata instance containing all supplied values
+	 * @throws NullPointerException     if {@code uuid}, {@code usageType} or
+	 *                                  {@code status} is {@code null}
+	 * @throws IllegalArgumentException if {@code physicalFileId} is not positive,
+	 *                                  a supplied string is blank or a timestamp
+	 *                                  is negative
 	 */
 	public static FileUsageMetadata at(
 			Long id,
@@ -159,6 +233,9 @@ public record FileUsageMetadata(
 
 	/**
 	 * Returns the default usage type when the provided usage type is null or blank.
+	 *
+	 * @param usageType the type of the usage
+	 * @return the normalized usage type
 	 */
 	private static String normalizeUsageType(String usageType) {
 		if (usageType == null || usageType.isBlank()) {

@@ -4,24 +4,40 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Objects;
 
+/**
+ * Initializes the local directory structure required by PocketFiles.
+ *
+ * <p>
+ * Initialization creates the base storage directory, the directory containing
+ * final physical files and the directory used for temporary files.
+ *
+ * <p>
+ * The operation is idempotent. Existing directories are preserved and do not
+ * cause initialization to fail.
+ */
 public final class StorageInitializer {
 
 	/**
-	 * The storage directories to initialize.
+	 * Storage directories that must be initialized.
 	 */
 	private final StorageDirectories directories;
 
 	/**
-	 * Create a new instance of StorageInitializer.
-	 * 
-	 * @param directories The storage directories to initialize.
+	 * Creates a storage initializer.
+	 *
+	 * @param directories the storage directories to initialize
+	 * @throws NullPointerException if {@code directories} is {@code null}
 	 */
 	public StorageInitializer(StorageDirectories directories) {
-		this.directories = Objects.requireNonNull(directories, "directories must not be null");
+		this.directories = Objects.requireNonNull(
+				directories,
+				"directories must not be null");
 	}
 
 	/**
-	 * Initialize the storage directories.
+	 * Creates all directories required by PocketFiles local storage.
+	 *
+	 * @throws IOException if one or more directories cannot be created
 	 */
 	public void initialize() throws IOException {
 		this.createBaseDirectory();
@@ -30,21 +46,27 @@ public final class StorageInitializer {
 	}
 
 	/**
-	 * Create the base directory.
+	 * Creates the root PocketFiles storage directory when it does not exist.
+	 *
+	 * @throws IOException if the directory cannot be created
 	 */
 	private void createBaseDirectory() throws IOException {
 		Files.createDirectories(this.directories.getBaseDirectory());
 	}
 
 	/**
-	 * Create the files directory.
+	 * Creates the directory for final physical files when it does not exist.
+	 *
+	 * @throws IOException if the directory cannot be created
 	 */
 	private void createFilesDirectory() throws IOException {
 		Files.createDirectories(this.directories.getFilesDirectory());
 	}
 
 	/**
-	 * Create the temporary directory.
+	 * Creates the temporary file directory when it does not exist.
+	 *
+	 * @throws IOException if the directory cannot be created
 	 */
 	private void createTempDirectory() throws IOException {
 		Files.createDirectories(this.directories.getTempDirectory());

@@ -177,7 +177,7 @@ public final class FileSaveService {
 
 		StoredFile storedFile = this.createStoredFileFromPhysicalFileMetadata(physicalFileMetadata);
 
-		return SaveFileResult.of(
+		return SaveFileResult.at(
 				storedFile,
 				physicalFileMetadata,
 				insertedFileUsageMetadata);
@@ -218,7 +218,7 @@ public final class FileSaveService {
 
 		FileUsageMetadata insertedFileUsageMetadata = this.fileUsageRepository.insert(connection, fileUsageMetadata);
 
-		return SaveFileResult.of(
+		return SaveFileResult.at(
 				storedFile,
 				insertedPhysicalFileMetadata,
 				insertedFileUsageMetadata);

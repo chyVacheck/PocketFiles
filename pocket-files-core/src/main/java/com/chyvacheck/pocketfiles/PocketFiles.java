@@ -243,6 +243,7 @@ public final class PocketFiles {
 	 * @param physicalFileUuid {@link UUID} physical file UUID
 	 * @return {@link PhysicalFileMetadata} purged physical file metadata
 	 * @throws SQLException if metadata lookup or update fails
+	 * @throws IOException  if the physical file is missing on disk
 	 */
 	public PhysicalFileMetadata purge(UUID physicalFileUuid) throws IOException, SQLException {
 		return this.filePurgeService.purge(physicalFileUuid);

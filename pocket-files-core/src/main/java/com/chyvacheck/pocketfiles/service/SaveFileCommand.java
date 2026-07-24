@@ -10,6 +10,16 @@ import java.util.Objects;
  * This record contains the input stream, original file name and optional usage
  * metadata that will be used to create both physical file metadata and file
  * usage metadata.
+ *
+ * @param inputStream  the stream containing the file data
+ * @param originalName the original name of the file
+ * @param mimeType     the MIME type of the file, or {@code null} when unknown
+ * @param usageType    the application-specific usage type, or {@code null}
+ * @param ownerType    the type of entity that owns the file usage, or
+ *                     {@code null}
+ * @param ownerId      the identifier of the owning entity, or {@code null}
+ * @param displayName  the display name of the file usage, or {@code null}
+ * @param metadataJson additional metadata represented as JSON, or {@code null}
  */
 public record SaveFileCommand(
 		InputStream inputStream,
@@ -24,11 +34,20 @@ public record SaveFileCommand(
 		String metadataJson) {
 
 	/**
-	 * Creates a validated save file command.
+	 * Creates, validates and normalizes a save file command.
 	 *
-	 * @throws NullPointerException     if a required reference field is null
-	 * @throws IllegalArgumentException if a required or optional string field is
-	 *                                  blank
+	 * @param inputStream  the stream containing the file data
+	 * @param originalName the original name of the file
+	 * @param mimeType     the MIME type of the file, or {@code null}
+	 * @param usageType    the application-specific usage type, or {@code null}
+	 * @param ownerType    the type of entity that owns the file usage, or
+	 *                     {@code null}
+	 * @param ownerId      the identifier of the owning entity, or {@code null}
+	 * @param displayName  the display name of the file usage, or {@code null}
+	 * @param metadataJson additional metadata represented as JSON, or {@code null}
+	 * @throws NullPointerException     if {@code inputStream} or
+	 *                                  {@code originalName} is {@code null}
+	 * @throws IllegalArgumentException if a supplied string is blank
 	 */
 	public SaveFileCommand {
 		Objects.requireNonNull(inputStream, "inputStream must not be null");
@@ -96,7 +115,7 @@ public record SaveFileCommand(
 	 * @param originalName original file name
 	 * @return save file command with no custom usage metadata
 	 */
-	public static SaveFileCommand of(InputStream inputStream, String originalName) {
+	public static SaveFileCommand at(InputStream inputStream, String originalName) {
 		return new SaveFileCommand(
 				inputStream,
 				originalName,
@@ -110,6 +129,17 @@ public record SaveFileCommand(
 
 	/**
 	 * Creates a save file command from all available fields.
+	 *
+	 * @param inputStream  the stream containing the file data
+	 * @param originalName the original name of the file
+	 * @param mimeType     the MIME type of the file, or {@code null}
+	 * @param usageType    the application-specific usage type, or {@code null}
+	 * @param ownerType    the type of entity that owns the file usage, or
+	 *                     {@code null}
+	 * @param ownerId      the identifier of the owning entity, or {@code null}
+	 * @param displayName  the display name of the file usage, or {@code null}
+	 * @param metadataJson additional metadata represented as JSON, or {@code null}
+	 * @return a validated save file command containing the supplied values
 	 */
 	public static SaveFileCommand at(
 			InputStream inputStream,

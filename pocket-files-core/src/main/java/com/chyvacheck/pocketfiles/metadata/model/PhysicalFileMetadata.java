@@ -12,6 +12,22 @@ import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
  * This object mirrors a row from the {@code physical_files} SQLite table.
  * It contains file identity, storage path, content information and lifecycle
  * status.
+ *
+ * @param id              the database identifier, or {@code null} before
+ *                        insertion
+ * @param uuid            the public UUID of the physical file
+ * @param originalName    the original name of the uploaded file
+ * @param relativePath    the path of the file relative to the storage root
+ * @param mimeType        the MIME type of the file, or {@code null} when
+ *                        unknown
+ * @param extension       the file extension, or {@code null} when absent
+ * @param sizeBytes       the size of the file in bytes
+ * @param sha256          the SHA-256 hash of the file contents
+ * @param status          the current lifecycle status of the physical file
+ * @param createdAt       the creation timestamp
+ * @param statusChangedAt the timestamp of the latest status change
+ * @param deletedAt       the deletion timestamp, or {@code null} when not
+ *                        deleted
  */
 public record PhysicalFileMetadata(
 		Long id,
@@ -32,11 +48,26 @@ public record PhysicalFileMetadata(
 		Long deletedAt) {
 
 	/**
-	 * Creates a validated physical file metadata instance.
+	 * Creates, validates and normalizes a physical file metadata instance.
 	 *
-	 * @throws NullPointerException     if a required reference field is null
-	 * @throws IllegalArgumentException if a required string is blank or a numeric
-	 *                                  value is invalid
+	 * @param id              the database identifier, or {@code null} before
+	 *                        insertion
+	 * @param uuid            the public UUID of the physical file
+	 * @param originalName    the original name of the uploaded file
+	 * @param relativePath    the path of the file relative to the storage root
+	 * @param mimeType        the MIME type of the file, or {@code null}
+	 * @param extension       the file extension, or {@code null}
+	 * @param sizeBytes       the size of the file in bytes
+	 * @param sha256          the SHA-256 hash of the file contents
+	 * @param status          the current lifecycle status
+	 * @param createdAt       the creation timestamp
+	 * @param statusChangedAt the timestamp of the latest status change
+	 * @param deletedAt       the deletion timestamp, or {@code null}
+	 * @throws NullPointerException     if {@code uuid}, {@code originalName},
+	 *                                  {@code relativePath}, {@code sha256} or
+	 *                                  {@code status} is {@code null}
+	 * @throws IllegalArgumentException if a required string is blank, the file
+	 *                                  size is negative or a timestamp is negative
 	 */
 	public PhysicalFileMetadata {
 		Objects.requireNonNull(uuid, "uuid must not be null");
@@ -99,7 +130,25 @@ public record PhysicalFileMetadata(
 	 *
 	 * <p>
 	 * The database {@code id} is unknown before insertion, so it is set to
-	 * {@code null}.
+	 * {@code null}. The initial status is {@link PhysicalFileStatus#ACTIVE},
+	 * while {@code statusChangedAt} is initialized with {@code createdAt}.
+	 *
+	 * @param uuid         the public UUID of the physical file
+	 * @param originalName the original name of the uploaded file
+	 * @param relativePath the path of the file relative to the storage root
+	 * @param mimeType     the MIME type of the file, or {@code null}
+	 * @param extension    the file extension, or {@code null}
+	 * @param sizeBytes    the size of the file in bytes
+	 * @param sha256       the SHA-256 hash of the file contents
+	 * @param createdAt    the creation timestamp in milliseconds since the Unix
+	 *                     epoch
+	 * @return a new physical file metadata instance with {@code ACTIVE} status,
+	 *         no database identifier and no deletion timestamp
+	 * @throws NullPointerException     if {@code uuid}, {@code originalName},
+	 *                                  {@code relativePath} or {@code sha256}
+	 *                                  is {@code null}
+	 * @throws IllegalArgumentException if a required string is blank, the file
+	 *                                  size is negative or a timestamp is negative
 	 */
 	public static PhysicalFileMetadata newFile(
 			UUID uuid,
@@ -127,6 +176,30 @@ public record PhysicalFileMetadata(
 
 	/**
 	 * Creates a physical file metadata instance from all available fields.
+	 *
+	 * @param id              the database identifier, or {@code null} before
+	 *                        insertion
+	 * @param uuid            the public UUID of the physical file
+	 * @param originalName    the original name of the uploaded file
+	 * @param relativePath    the path of the file relative to the storage root
+	 * @param mimeType        the MIME type of the file, or {@code null}
+	 * @param extension       the file extension, or {@code null}
+	 * @param sizeBytes       the size of the file in bytes
+	 * @param sha256          the SHA-256 hash of the file contents
+	 * @param status          the current lifecycle status
+	 * @param createdAt       the creation timestamp in milliseconds since the Unix
+	 *                        epoch
+	 * @param statusChangedAt the timestamp of the latest status change in
+	 *                        milliseconds since the Unix epoch
+	 * @param deletedAt       the deletedAt timestamp in milliseconds since the Unix
+	 *                        epoch, or {@code null}
+	 * @return a physical file metadata instance containing
+	 *         all supplied values
+	 * @throws NullPointerException     if {@code uuid}, {@code originalName},
+	 *                                  {@code relativePath}, {@code sha256} or
+	 *                                  {@code status} is {@code null}
+	 * @throws IllegalArgumentException if a required string is blank, the file
+	 *                                  size is negative or a timestamp is negative
 	 */
 	public static PhysicalFileMetadata at(
 			Long id,

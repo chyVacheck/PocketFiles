@@ -1,86 +1,122 @@
 package com.chyvacheck.pocketfiles.storage;
 
-import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
-
 import java.nio.file.Path;
 import java.util.Objects;
 
+import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
+
+/**
+ * Resolves directories and file paths used by PocketFiles local storage.
+ *
+ * <p>
+ * The directory structure consists of:
+ * <ul>
+ * <li>the configured base directory;</li>
+ * <li>a {@code files} directory containing stored physical files;</li>
+ * <li>a {@code .tmp} directory containing staged temporary files;</li>
+ * <li>a {@code metadata.db} SQLite metadata database.</li>
+ * </ul>
+ *
+ * <p>
+ * Relative paths stored in metadata are resolved against the files directory.
+ */
 public final class StorageDirectories {
 
-	// Имя директории, которая содержит файлы.
+	/**
+	 * Name of the directory containing stored physical files.
+	 */
 	private static final String FILES_DIRECTORY = "files";
 
-	// Имя директории, которая содержит временные файлы.
+	/**
+	 * Name of the directory containing staged temporary files.
+	 */
 	private static final String TEMP_DIRECTORY = ".tmp";
 
-	// Имя файла, который содержит метаданные.
+	/**
+	 * Name of the SQLite metadata database file.
+	 */
 	private static final String METADATA_FILE = "metadata.db";
 
-	// Конфигурация, которая содержит настройки генерации пути.
 	private final PocketFilesConfig config;
 
 	/**
-	 * Конструктор, который принимает конфигурацию, которая содержит настройки
-	 * генерации пути.
-	 * 
-	 * @param config конфигурация, которая содержит настройки генерации пути.
+	 * Creates a storage directory resolver.
+	 *
+	 * @param config the PocketFiles storage configuration
+	 * @throws NullPointerException if {@code config} is {@code null}
 	 */
 	public StorageDirectories(PocketFilesConfig config) {
-		this.config = Objects.requireNonNull(config, "config must not be null");
+		this.config = Objects.requireNonNull(
+				config,
+				"config must not be null");
 	}
 
 	/**
-	 * Возвращает директорию, которая содержит все другие директории.
-	 * 
-	 * @return {@link Path} директория, которая содержит все другие директории.
+	 * Returns the configured PocketFiles base directory.
+	 *
+	 * @return the base storage directory
 	 */
 	public Path getBaseDirectory() {
 		return this.config.getBaseDirectory();
 	}
 
 	/**
-	 * Возвращает директорию, которая содержит файлы.
-	 * 
-	 * @return {@link Path} директория, которая содержит файлы.
+	 * Returns the directory containing stored physical files.
+	 *
+	 * @return the physical files directory
 	 */
 	public Path getFilesDirectory() {
 		return this.getBaseDirectory().resolve(FILES_DIRECTORY);
 	}
 
 	/**
-	 * Возвращает директорию, которая содержит временные файлы.
-	 * 
-	 * @return {@link Path} директория, которая содержит временные файлы.
+	 * Returns the directory containing staged temporary files.
+	 *
+	 * @return the temporary files directory
 	 */
 	public Path getTempDirectory() {
 		return this.getBaseDirectory().resolve(TEMP_DIRECTORY);
 	}
 
 	/**
-	 * Возвращает путь к файлу, который содержит метаданные.
-	 * 
-	 * @return {@link Path} путь к файлу, который содержит метаданные.
+	 * Returns the path of the SQLite metadata database.
+	 *
+	 * @return the metadata database path
 	 */
 	public Path getDatabasePath() {
 		return this.getBaseDirectory().resolve(METADATA_FILE);
 	}
 
 	/**
-	 * Resolves a file relative path against the files directory.
+	 * Resolves a storage-relative file path against the physical files
+	 * directory.
 	 *
-	 * @param relativePath relative path stored in metadata, for example
-	 *                     2026/01/02/file.png
-	 * @return absolute path inside the files directory
+	 * <p>
+	 * The resolved path is normalized and verified to remain inside the files
+	 * directory. Paths containing traversal segments that escape the files
+	 * directory are rejected.
+	 *
+	 * @param relativePath the path stored in metadata, for example
+	 *                     {@code 2026/01/02/file.png}
+	 * @return the normalized path inside the physical files directory
+	 * @throws NullPointerException     if {@code relativePath} is {@code null}
+	 * @throws IllegalArgumentException if the resolved path escapes the physical
+	 *                                  files directory
 	 */
 	public Path resolveFilePath(String relativePath) {
-		Objects.requireNonNull(relativePath, "relativePath must not be null");
+		Objects.requireNonNull(
+				relativePath,
+				"relativePath must not be null");
 
 		Path filesDirectory = this.getFilesDirectory().normalize();
-		Path resolvedPath = filesDirectory.resolve(relativePath).normalize();
 
-		// Проверяем, что путь начинается с директории, которая содержит файлы.
-		if (!resolvedPath.toString().startsWith(filesDirectory.toString())) {
-			throw new IllegalArgumentException("relativePath escapes files directory");
+		Path resolvedPath = filesDirectory
+				.resolve(relativePath)
+				.normalize();
+
+		if (!resolvedPath.startsWith(filesDirectory)) {
+			throw new IllegalArgumentException(
+					"relativePath escapes files directory");
 		}
 
 		return resolvedPath;

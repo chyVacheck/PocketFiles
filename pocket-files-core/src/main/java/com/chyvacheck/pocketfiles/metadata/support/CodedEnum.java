@@ -1,11 +1,18 @@
 package com.chyvacheck.pocketfiles.metadata.support;
 
+/**
+ * Represents an enum value that has a stable numeric code.
+ *
+ * <p>
+ * The code is used to store enum values in metadata storage independently
+ * from their Java enum names.
+ */
 public interface CodedEnum {
 
 	/**
-	 * Get the code of the enum.
+	 * Returns the persistent numeric code of this enum value.
 	 *
-	 * @return The code of the enum.
+	 * @return the numeric code of this enum value
 	 */
 	int getCode();
 }

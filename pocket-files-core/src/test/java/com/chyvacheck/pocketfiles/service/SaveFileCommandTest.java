@@ -56,7 +56,7 @@ class SaveFileCommandTest {
 	void shouldCreateSaveFileCommandWithRequiredFieldsOnly() {
 		InputStream inputStream = this.createInputStream();
 
-		SaveFileCommand command = SaveFileCommand.of(inputStream, ORIGINAL_NAME);
+		SaveFileCommand command = SaveFileCommand.at(inputStream, ORIGINAL_NAME);
 
 		assertSame(inputStream, command.inputStream());
 		assertEquals(ORIGINAL_NAME, command.originalName());
@@ -95,7 +95,7 @@ class SaveFileCommandTest {
 	void shouldThrowExceptionWhenInputStreamIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> SaveFileCommand.of(null, ORIGINAL_NAME));
+				() -> SaveFileCommand.at(null, ORIGINAL_NAME));
 
 		assertEquals("inputStream must not be null", exception.getMessage());
 	}
@@ -104,7 +104,7 @@ class SaveFileCommandTest {
 	void shouldThrowExceptionWhenOriginalNameIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> SaveFileCommand.of(this.createInputStream(), null));
+				() -> SaveFileCommand.at(this.createInputStream(), null));
 
 		assertEquals("originalName must not be null", exception.getMessage());
 	}
@@ -113,7 +113,7 @@ class SaveFileCommandTest {
 	void shouldThrowExceptionWhenOriginalNameIsBlank() {
 		IllegalArgumentException exception = assertThrows(
 				IllegalArgumentException.class,
-				() -> SaveFileCommand.of(this.createInputStream(), "   "));
+				() -> SaveFileCommand.at(this.createInputStream(), "   "));
 
 		assertEquals("originalName must not be blank", exception.getMessage());
 	}

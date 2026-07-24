@@ -12,6 +12,11 @@ import java.util.Objects;
  * <p>
  * This record contains the logical file usage metadata, the related physical
  * file metadata and the resolved absolute path to the stored file.
+ *
+ * @param fileUsageMetadata    the metadata associated with the requested file
+ *                             usage
+ * @param physicalFileMetadata the metadata associated with the physical file
+ * @param absolutePath         the resolved absolute path to the stored file
  */
 public record OpenFileResult(
 		FileUsageMetadata fileUsageMetadata,
@@ -21,7 +26,11 @@ public record OpenFileResult(
 	/**
 	 * Creates a validated open file result.
 	 *
-	 * @throws NullPointerException if one of the result parts is null
+	 * @param fileUsageMetadata    the metadata associated with the requested file
+	 *                             usage
+	 * @param physicalFileMetadata the metadata associated with the physical file
+	 * @param absolutePath         the resolved absolute path to the stored file
+	 * @throws NullPointerException if one of the result parts is {@code null}
 	 */
 	public OpenFileResult {
 		Objects.requireNonNull(fileUsageMetadata, "fileUsageMetadata must not be null");
@@ -37,7 +46,7 @@ public record OpenFileResult(
 	 * @param absolutePath         resolved absolute path to the stored file
 	 * @return open file result
 	 */
-	public static OpenFileResult of(
+	public static OpenFileResult at(
 			FileUsageMetadata fileUsageMetadata,
 			PhysicalFileMetadata physicalFileMetadata,
 			Path absolutePath) {

@@ -4,6 +4,22 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Represents a physical file that has been written to its final storage
+ * location.
+ *
+ * <p>
+ * This record contains the generated physical file identifier, storage paths,
+ * content information and integrity metadata.
+ *
+ * @param uuid         the public UUID of the stored physical file
+ * @param originalName the original name of the uploaded file
+ * @param relativePath the path of the file relative to the storage root
+ * @param extension    the file extension, or {@code null} when absent
+ * @param sizeBytes    the size of the stored file in bytes
+ * @param sha256       the SHA-256 hash of the stored file contents
+ * @param absolutePath the resolved path to the stored file
+ */
 public record StoredFile(
 		UUID uuid,
 		String originalName,
@@ -13,6 +29,23 @@ public record StoredFile(
 		String sha256,
 		Path absolutePath) {
 
+	/**
+	 * Creates, validates and normalizes stored file information.
+	 *
+	 * @param uuid         the public UUID of the stored physical file
+	 * @param originalName the original name of the uploaded file
+	 * @param relativePath the path of the file relative to the storage root
+	 * @param extension    the file extension, or {@code null} when absent
+	 * @param sizeBytes    the size of the stored file in bytes
+	 * @param sha256       the SHA-256 hash of the stored file contents
+	 * @param absolutePath the resolved path to the stored file
+	 * @throws NullPointerException     if {@code uuid}, {@code originalName},
+	 *                                  {@code relativePath}, {@code sha256} or
+	 *                                  {@code absolutePath} is {@code null}
+	 * @throws IllegalArgumentException if a required string is blank,
+	 *                                  {@code extension} is blank when present or
+	 *                                  {@code sizeBytes} is negative
+	 */
 	public StoredFile {
 		Objects.requireNonNull(uuid, "uuid must not be null");
 		Objects.requireNonNull(originalName, "originalName must not be null");
@@ -49,6 +82,24 @@ public record StoredFile(
 		}
 	}
 
+	/**
+	 * Creates stored file information from all available values.
+	 *
+	 * @param uuid         the public UUID of the stored physical file
+	 * @param originalName the original name of the uploaded file
+	 * @param relativePath the path of the file relative to the storage root
+	 * @param extension    the file extension, or {@code null} when absent
+	 * @param sizeBytes    the size of the stored file in bytes
+	 * @param sha256       the SHA-256 hash of the stored file contents
+	 * @param absolutePath the resolved path to the stored file
+	 * @return a stored file instance containing the supplied values
+	 * @throws NullPointerException     if {@code uuid}, {@code originalName},
+	 *                                  {@code relativePath}, {@code sha256} or
+	 *                                  {@code absolutePath} is {@code null}
+	 * @throws IllegalArgumentException if a required string is blank,
+	 *                                  {@code extension} is blank when present or
+	 *                                  {@code sizeBytes} is negative
+	 */
 	public static StoredFile at(UUID uuid,
 			String originalName,
 			String relativePath,

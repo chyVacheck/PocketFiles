@@ -5,30 +5,46 @@ import java.nio.file.Files;
 import java.util.Objects;
 
 /**
- * Deletes files from local storage.
+ * Deletes staged and stored files from local storage.
+ *
+ * <p>
+ * Deletion is idempotent: no exception is raised when the target file does
+ * not exist.
  */
 public final class LocalFileDeleter {
 
 	/**
-	 * Deletes the stored file from disk if it exists.
+	 * Creates a stateless local file deleter.
+	 */
+	public LocalFileDeleter() {
+	}
+
+	/**
+	 * Deletes a stored file from disk when it exists.
 	 *
-	 * @param storedFile stored file to delete
-	 * @throws IOException if the file cannot be deleted
+	 * @param storedFile the stored file to delete
+	 * @throws NullPointerException if {@code storedFile} is {@code null}
+	 * @throws IOException          if the file exists but cannot be deleted
 	 */
 	public void deleteIfExists(StoredFile storedFile) throws IOException {
-		Objects.requireNonNull(storedFile, "storedFile must not be null");
+		Objects.requireNonNull(
+				storedFile,
+				"storedFile must not be null");
 
 		Files.deleteIfExists(storedFile.absolutePath());
 	}
 
 	/**
-	 * Deletes the staged file from disk if it exists.
+	 * Deletes a staged temporary file from disk when it exists.
 	 *
-	 * @param stagedFile {@link StagedFile} staged file to delete
-	 * @throws IOException if the file cannot be deleted
+	 * @param stagedFile the staged file to delete
+	 * @throws NullPointerException if {@code stagedFile} is {@code null}
+	 * @throws IOException          if the file exists but cannot be deleted
 	 */
 	public void deleteIfExists(StagedFile stagedFile) throws IOException {
-		Objects.requireNonNull(stagedFile, "stagedFile must not be null");
+		Objects.requireNonNull(
+				stagedFile,
+				"stagedFile must not be null");
 
 		Files.deleteIfExists(stagedFile.tempFilePath());
 	}

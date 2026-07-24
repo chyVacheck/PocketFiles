@@ -7,35 +7,70 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Objects;
 
+/**
+ * Writes incoming file content to the PocketFiles temporary storage
+ * directory.
+ *
+ * <p>
+ * Each invocation creates a uniquely named temporary file and copies all
+ * bytes from the supplied input stream into it. The returned file remains in
+ * temporary storage until it is moved or deleted by another storage
+ * component.
+ *
+ * <p>
+ * This class does not close the supplied input stream. Stream lifecycle
+ * management remains the responsibility of the caller.
+ */
 public final class TempFileWriter {
 
 	private final StorageDirectories storageDirectories;
 
+	/**
+	 * Creates a temporary file writer.
+	 *
+	 * @param storageDirectories the storage directory resolver used to locate
+	 *                           the temporary directory
+	 * @throws NullPointerException if {@code storageDirectories} is
+	 *                              {@code null}
+	 */
 	public TempFileWriter(StorageDirectories storageDirectories) {
-		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
+		this.storageDirectories = Objects.requireNonNull(
+				storageDirectories,
+				"storageDirectories must not be null");
 	}
 
 	/**
-	 * Write the content of the input stream to a temporary file.
-	 * 
-	 * @param inputStream The input stream to read from.
-	 * @return The path of the temporary file.
-	 * @throws IOException If an I/O error occurs.
+	 * Writes all content from an input stream to a newly created temporary
+	 * file.
+	 *
+	 * <p>
+	 * The temporary file is created inside the PocketFiles temporary
+	 * directory with a generated name beginning with {@code pocket-files-}
+	 * and ending with {@code .tmp}.
+	 *
+	 * @param inputStream the input stream whose content will be written
+	 * @return the absolute path of the created temporary file
+	 * @throws NullPointerException if {@code inputStream} is {@code null}
+	 * @throws IOException          if the temporary file cannot be created or the
+	 *                              stream content cannot be copied
 	 */
 	public Path write(InputStream inputStream) throws IOException {
-		// проверяем входные данные
-		Objects.requireNonNull(inputStream, "inputStream must not be null");
+		Objects.requireNonNull(
+				inputStream,
+				"inputStream must not be null");
 
-		// получаем директорию для временных файлов
-		Path tempFileDir = this.storageDirectories.getTempDirectory();
+		Path tempDirectory = this.storageDirectories.getTempDirectory();
 
-		// создаем временный файл
-		Path tempFilePath = Files.createTempFile(tempFileDir, "pocket-files-", ".tmp");
+		Path tempFilePath = Files.createTempFile(
+				tempDirectory,
+				"pocket-files-",
+				".tmp");
 
-		// копируем содержимое в временный файл
-		Files.copy(inputStream, tempFilePath, StandardCopyOption.REPLACE_EXISTING);
+		Files.copy(
+				inputStream,
+				tempFilePath,
+				StandardCopyOption.REPLACE_EXISTING);
 
-		// возвращаем путь к временному файлу
 		return tempFilePath;
 	}
 }

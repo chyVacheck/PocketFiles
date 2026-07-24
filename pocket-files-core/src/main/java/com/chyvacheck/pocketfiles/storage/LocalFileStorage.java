@@ -8,6 +8,28 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Coordinates local file staging and final storage operations.
+ *
+ * <p>
+ * Saving a file is divided into two steps:
+ * <ol>
+ * <li>
+ * {@link #stage(InputStream, String)} writes the incoming content to a
+ * temporary file and calculates its extension, size and SHA-256 hash.
+ * </li>
+ * <li>
+ * {@link #store(StagedFile, LocalDateTime)} assigns a physical file
+ * UUID, generates the final relative path and moves the staged file to
+ * its final location.
+ * </li>
+ * </ol>
+ *
+ * <p>
+ * This class does not close input streams supplied to
+ * {@link #stage(InputStream, String)}. Stream lifecycle management remains the
+ * responsibility of the caller.
+ */
 public final class LocalFileStorage {
 
 	private final TempFileWriter tempFileWriter;
@@ -19,55 +41,85 @@ public final class LocalFileStorage {
 	private final FinalFileMover finalFileMover;
 
 	/**
-	 * Constructor, which creates a new instance of LocalFileStorage.
+	 * Creates a local file storage coordinator.
 	 *
-	 * @param tempFileWriter    TempFileWriter instance, which will be used to
-	 *                          create temporary files.
-	 * @param sha256Calculator  Sha256Calculator instance, which will be used to
-	 *                          calculate SHA-256 hash.
-	 * @param localPathStrategy LocalPathStrategy instance, which will be used to
-	 *                          generate
-	 *                          relative path to the file.
-	 * @param finalFileMover    FinalFileMover instance, which will be used to
-	 *                          move file to final directory.
+	 * @param tempFileWriter    the component used to write incoming content to
+	 *                          temporary storage
+	 * @param sha256Calculator  the component used to calculate SHA-256 hashes
+	 * @param localPathStrategy the component used to generate final relative
+	 *                          paths
+	 * @param finalFileMover    the component used to move staged files to final
+	 *                          storage
+	 * @throws NullPointerException if any supplied dependency is {@code null}
 	 */
 	public LocalFileStorage(
 			TempFileWriter tempFileWriter,
 			Sha256Calculator sha256Calculator,
 			LocalPathStrategy localPathStrategy,
 			FinalFileMover finalFileMover) {
-		this.tempFileWriter = Objects.requireNonNull(tempFileWriter, "tempFileWriter must not be null");
-		this.sha256Calculator = Objects.requireNonNull(sha256Calculator, "sha256Calculator must not be null");
-		this.localPathStrategy = Objects.requireNonNull(localPathStrategy, "localPathStrategy must not be null");
-		this.finalFileMover = Objects.requireNonNull(finalFileMover, "finalFileMover must not be null");
+
+		this.tempFileWriter = Objects.requireNonNull(
+				tempFileWriter,
+				"tempFileWriter must not be null");
+
+		this.sha256Calculator = Objects.requireNonNull(
+				sha256Calculator,
+				"sha256Calculator must not be null");
+
+		this.localPathStrategy = Objects.requireNonNull(
+				localPathStrategy,
+				"localPathStrategy must not be null");
+
+		this.finalFileMover = Objects.requireNonNull(
+				finalFileMover,
+				"finalFileMover must not be null");
 	}
 
 	/**
-	 * Stages file to local storage.
+	 * Writes incoming file content to temporary storage and calculates its
+	 * storage metadata.
 	 *
-	 * @param inputStream  Input stream, which will be used to read file content.
-	 * @param originalName Original name of the file.
-	 * @return {@link StagedFile} instance, which contains information about the
-	 *         staged file.
-	 * @throws IOException If an I/O error occurs.
+	 * <p>
+	 * The original file name is trimmed before use. The returned staged file
+	 * contains the normalized original name, extracted extension, file size,
+	 * SHA-256 hash and temporary file path.
+	 *
+	 * @param inputStream  the stream containing the file content
+	 * @param originalName the original file name
+	 * @return metadata describing the staged temporary file
+	 * @throws NullPointerException     if {@code inputStream} or
+	 *                                  {@code originalName} is {@code null}
+	 * @throws IllegalArgumentException if {@code originalName} is blank
+	 * @throws IOException              if the temporary file cannot be created,
+	 *                                  written,
+	 *                                  inspected or read for hashing
 	 */
-	public StagedFile stage(InputStream inputStream, String originalName) throws IOException {
-		Objects.requireNonNull(inputStream, "inputStream must not be null");
-		Objects.requireNonNull(originalName, "originalName must not be null");
+	public StagedFile stage(
+			InputStream inputStream,
+			String originalName) throws IOException {
+
+		Objects.requireNonNull(
+				inputStream,
+				"inputStream must not be null");
+		Objects.requireNonNull(
+				originalName,
+				"originalName must not be null");
 
 		String trimmedOriginalName = originalName.trim();
 
 		if (trimmedOriginalName.isBlank()) {
-			throw new IllegalArgumentException("originalName must not be blank");
+			throw new IllegalArgumentException(
+					"originalName must not be blank");
 		}
 
-		// generate file info
 		String extension = FileExtensionExtractor.extract(trimmedOriginalName);
+
 		Path tempFilePath = this.tempFileWriter.write(inputStream);
+
 		long sizeBytes = Files.size(tempFilePath);
+
 		String sha256 = this.sha256Calculator.calculate(tempFilePath);
 
-		// return staged file
 		return StagedFile.at(
 				trimmedOriginalName,
 				extension,
@@ -77,33 +129,43 @@ public final class LocalFileStorage {
 	}
 
 	/**
-	 * Moves a staged file to final local storage.
+	 * Moves a staged file to its final local storage location.
 	 *
-	 * @param stagedFile {@link StagedFile} instance, which contains information
-	 *                   about the staged file.
-	 * @param dateTime   Date and time of the file.
-	 * @return {@link StoredFile} instance, which contains information about the
-	 *         saved file.
-	 * @throws IOException If an I/O error occurs.
+	 * <p>
+	 * A new UUID is generated for the physical file. The supplied date and time
+	 * are used to generate its date-based relative path.
+	 *
+	 * @param stagedFile the staged file to move to final storage
+	 * @param dateTime   the date and time used to generate the final path
+	 * @return metadata describing the stored physical file
+	 * @throws NullPointerException if {@code stagedFile} or {@code dateTime} is
+	 *                              {@code null}
+	 * @throws IOException          if the final directories cannot be created or
+	 *                              the
+	 *                              staged file cannot be moved
 	 */
-	public StoredFile store(StagedFile stagedFile, LocalDateTime dateTime) throws IOException {
-		Objects.requireNonNull(stagedFile, "stagedFile must not be null");
-		Objects.requireNonNull(dateTime, "dateTime must not be null");
+	public StoredFile store(
+			StagedFile stagedFile,
+			LocalDateTime dateTime) throws IOException {
+
+		Objects.requireNonNull(
+				stagedFile,
+				"stagedFile must not be null");
+		Objects.requireNonNull(
+				dateTime,
+				"dateTime must not be null");
 
 		UUID physicalFileUuid = UUID.randomUUID();
 
-		// generate relative path
 		String relativePath = this.localPathStrategy.generateRelativePath(
 				physicalFileUuid,
 				stagedFile.extension(),
 				dateTime);
 
-		// move file to final path
 		Path absolutePath = this.finalFileMover.move(
 				stagedFile.tempFilePath(),
 				relativePath);
 
-		// return stored file
 		return StoredFile.at(
 				physicalFileUuid,
 				stagedFile.originalName(),

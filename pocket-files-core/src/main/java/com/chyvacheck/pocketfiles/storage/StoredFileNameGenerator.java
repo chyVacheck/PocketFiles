@@ -4,40 +4,80 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Generates deterministic storage file names for physical files.
+ *
+ * <p>
+ * The physical file UUID is used as the base name. When an extension is
+ * supplied, the resulting name has the format {@code uuid.extension}.
+ * Otherwise, the file is stored using only its UUID.
+ *
+ * <p>
+ * The original uploaded file name is intentionally not included in the stored
+ * file name.
+ */
 public final class StoredFileNameGenerator {
 
-    private StoredFileNameGenerator() {
-        // Utility-класс не должен создаваться через new.
-    }
+	/**
+	 * Prevents creation of utility class instances.
+	 */
+	private StoredFileNameGenerator() {
+	}
 
-    public static String generate(UUID physicalFileUuid, String extension) {
-        // UUID физического файла обязателен, потому что именно он становится основой
-        // имени файла.
-        Objects.requireNonNull(physicalFileUuid, "physicalFileUuid must not be null");
+	/**
+	 * Generates a stored file name from a physical file UUID and an optional
+	 * extension.
+	 *
+	 * <p>
+	 * The extension is trimmed, converted to lowercase using
+	 * {@link Locale#ROOT} and may be supplied either with or without a leading
+	 * dot.
+	 *
+	 * <p>
+	 * Examples:
+	 * <ul>
+	 * <li>{@code generate(uuid, "PNG")} produces {@code uuid.png}</li>
+	 * <li>{@code generate(uuid, ".pdf")} produces {@code uuid.pdf}</li>
+	 * <li>{@code generate(uuid, null)} produces {@code uuid}</li>
+	 * </ul>
+	 *
+	 * @param physicalFileUuid the UUID used as the base of the stored file name
+	 * @param extension        the file extension with or without a leading dot, or
+	 *                         {@code null} when the file has no extension
+	 * @return the generated stored file name
+	 * @throws NullPointerException if {@code physicalFileUuid} is {@code null}
+	 */
+	public static String generate(UUID physicalFileUuid, String extension) {
+		Objects.requireNonNull(
+				physicalFileUuid,
+				"physicalFileUuid must not be null");
 
-        // Если расширения нет, сохраняем файл просто под UUID без точки в конце.
-        if (extension == null || extension.isBlank()) {
-            return physicalFileUuid.toString();
-        }
+		if (extension == null || extension.isBlank()) {
+			return physicalFileUuid.toString();
+		}
 
-        // Приводим расширение к единому формату: без точки, без пробелов, в нижнем
-        // регистре.
-        String normalizedExtension = normalizeExtension(extension);
+		String normalizedExtension = normalizeExtension(extension);
 
-        // Собираем итоговое имя файла: uuid.extension.
-        return physicalFileUuid + "." + normalizedExtension;
-    }
+		if (normalizedExtension.isBlank()) {
+			return physicalFileUuid.toString();
+		}
 
-    private static String normalizeExtension(String extension) {
-        // Убираем пробелы в начале и конце.
-        String trimmed = extension.trim();
+		return physicalFileUuid + "." + normalizedExtension;
+	}
 
-        // Позволяем передавать расширение как "png" и как ".png".
-        if (trimmed.startsWith(".")) {
-            trimmed = trimmed.substring(1);
-        }
+	/**
+	 * Normalizes a file extension for use in a stored file name.
+	 *
+	 * @param extension the extension to normalize
+	 * @return the trimmed lowercase extension without its leading dot
+	 */
+	private static String normalizeExtension(String extension) {
+		String trimmed = extension.trim();
 
-        // Используем Locale.ROOT, чтобы результат не зависел от языка системы.
-        return trimmed.toLowerCase(Locale.ROOT);
-    }
+		if (trimmed.startsWith(".")) {
+			trimmed = trimmed.substring(1);
+		}
+
+		return trimmed.toLowerCase(Locale.ROOT);
+	}
 }

@@ -28,7 +28,7 @@ class OpenFileResultTest {
 		FileUsageMetadata fileUsageMetadata = this.createFileUsageMetadata();
 		PhysicalFileMetadata physicalFileMetadata = this.createPhysicalFileMetadata();
 
-		OpenFileResult result = OpenFileResult.of(
+		OpenFileResult result = OpenFileResult.at(
 				fileUsageMetadata,
 				physicalFileMetadata,
 				ABSOLUTE_PATH);
@@ -42,7 +42,7 @@ class OpenFileResultTest {
 	void shouldThrowExceptionWhenFileUsageMetadataIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> OpenFileResult.of(
+				() -> OpenFileResult.at(
 						null,
 						this.createPhysicalFileMetadata(),
 						ABSOLUTE_PATH));
@@ -54,7 +54,7 @@ class OpenFileResultTest {
 	void shouldThrowExceptionWhenPhysicalFileMetadataIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> OpenFileResult.of(
+				() -> OpenFileResult.at(
 						this.createFileUsageMetadata(),
 						null,
 						ABSOLUTE_PATH));
@@ -66,7 +66,7 @@ class OpenFileResultTest {
 	void shouldThrowExceptionWhenAbsolutePathIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> OpenFileResult.of(
+				() -> OpenFileResult.at(
 						this.createFileUsageMetadata(),
 						this.createPhysicalFileMetadata(),
 						null));

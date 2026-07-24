@@ -77,7 +77,7 @@ public final class FileOpenService {
 			Path absolutePath = this.storageDirectories.resolveFilePath(physicalFileMetadata.relativePath());
 			this.requireExistingFile(absolutePath);
 
-			return OpenFileResult.of(
+			return OpenFileResult.at(
 					fileUsageMetadata,
 					physicalFileMetadata,
 					absolutePath);

@@ -1,9 +1,26 @@
 package com.chyvacheck.pocketfiles.metadata.support;
 
+/**
+ * Provides utility operations for enums that implement {@link CodedEnum}.
+ */
 public final class CodedEnums {
+
+	/**
+	 * Prevents creation of utility class instances.
+	 */
 	private CodedEnums() {
 	}
 
+	/**
+	 * Finds an enum value by its persistent numeric code.
+	 *
+	 * @param <T>                the enum type implementing {@link CodedEnum}
+	 * @param values             all available values of the enum type
+	 * @param code               the persistent numeric code to find
+	 * @param errorMessagePrefix the prefix used for the exception message
+	 * @return the enum value whose code matches the supplied code
+	 * @throws IllegalArgumentException if no enum value has the supplied code
+	 */
 	public static <T extends Enum<T> & CodedEnum> T fromCode(
 			T[] values,
 			int code,
@@ -14,6 +31,7 @@ public final class CodedEnums {
 			}
 		}
 
-		throw new IllegalArgumentException(errorMessagePrefix + ": " + code);
+		throw new IllegalArgumentException(
+				errorMessagePrefix + ": " + code);
 	}
 }

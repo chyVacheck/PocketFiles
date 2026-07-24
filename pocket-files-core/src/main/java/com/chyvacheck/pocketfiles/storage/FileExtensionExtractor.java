@@ -2,42 +2,62 @@ package com.chyvacheck.pocketfiles.storage;
 
 import java.util.Locale;
 
+/**
+ * Provides utility operations for extracting file extensions from original
+ * file names.
+ *
+ * <p>
+ * Extensions are extracted from the part after the final dot and normalized
+ * to lowercase using {@link Locale#ROOT}.
+ *
+ * <p>
+ * Hidden files whose names begin with a dot, such as {@code .env}, are treated
+ * as files without an extension.
+ */
 public final class FileExtensionExtractor {
-    private FileExtensionExtractor() {
-        // Utility-класс не должен создаваться через new.
-    }
 
-    public static String extract(String originalName) {
-        // Если имени нет или оно пустое, расширение определить нельзя.
-        if (originalName == null || originalName.isBlank()) {
-            return null;
-        }
+	/**
+	 * Prevents creation of utility class instances.
+	 */
+	private FileExtensionExtractor() {
+	}
 
-        // Убираем пробелы вокруг имени файла.
-        String trimmedName = originalName.trim();
+	/**
+	 * Extracts and normalizes the extension from the supplied file name.
+	 *
+	 * <p>
+	 * For file names containing multiple dots, only the part after the final
+	 * dot is returned. For example, {@code archive.tar.gz} produces
+	 * {@code gz}.
+	 *
+	 * @param originalName the original file name
+	 * @return the lowercase file extension without the leading dot, or
+	 *         {@code null} when the name is null, blank, has no extension,
+	 *         represents a hidden file or ends with a dot
+	 */
+	public static String extract(String originalName) {
+		if (originalName == null || originalName.isBlank()) {
+			return null;
+		}
 
-        // Ищем последнюю точку в имени файла.
-        int lastDotIndex = trimmedName.lastIndexOf('.');
+		String trimmedName = originalName.trim();
 
-        // Если точки нет, значит расширения нет.
-        if (lastDotIndex == -1) {
-            return null;
-        }
+		int lastDotIndex = trimmedName.lastIndexOf('.');
 
-        // Если точка первая, например ".env", считаем это hidden-файлом без расширения.
-        if (lastDotIndex == 0) {
-            return null;
-        }
+		if (lastDotIndex == -1) {
+			return null;
+		}
 
-        // Если точка последняя, например "file.", расширения тоже нет.
-        if (lastDotIndex == trimmedName.length() - 1) {
-            return null;
-        }
+		if (lastDotIndex == 0) {
+			return null;
+		}
 
-        // Берем всё после последней точки.
-        String extension = trimmedName.substring(lastDotIndex + 1);
+		if (lastDotIndex == trimmedName.length() - 1) {
+			return null;
+		}
 
-        // Для технических значений используем Locale.ROOT.
-        return extension.toLowerCase(Locale.ROOT);
-    }
+		String extension = trimmedName.substring(lastDotIndex + 1);
+
+		return extension.toLowerCase(Locale.ROOT);
+	}
 }

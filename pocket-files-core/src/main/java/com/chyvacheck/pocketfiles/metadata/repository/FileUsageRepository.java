@@ -12,6 +12,19 @@ import java.util.UUID;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 
+/**
+ * Provides JDBC operations for storing and retrieving logical file usage
+ * metadata.
+ *
+ * <p>
+ * This repository works with records from the {@code file_usages} table and
+ * maps them to {@link FileUsageMetadata} instances.
+ *
+ * <p>
+ * The repository does not create, commit, roll back or close database
+ * connections. Connection and transaction lifecycle management remains the
+ * responsibility of the caller.
+ */
 public final class FileUsageRepository {
 
 	/**
@@ -104,15 +117,29 @@ public final class FileUsageRepository {
 			  AND status = ?
 			""";
 
+	/**
+	 * Creates a stateless file usage repository.
+	 */
+	public FileUsageRepository() {
+	}
+
 	// ? methods
 
 	/**
-	 * Inserts a file usage metadata into the database.
+	 * Inserts a file usage metadata record into the database.
 	 *
-	 * @param connection The database connection to use.
-	 * @param metadata   The file usage metadata to insert.
-	 * @return The inserted file usage metadata.
-	 * @throws SQLException If an SQL error occurs.
+	 * <p>
+	 * The returned instance contains the database identifier generated during
+	 * insertion.
+	 *
+	 * @param connection the database connection to use
+	 * @param metadata   the file usage metadata to insert
+	 * @return the inserted metadata containing its generated database identifier
+	 * @throws NullPointerException if {@code connection} or {@code metadata} is
+	 *                              {@code null}
+	 * @throws SQLException         if the record cannot be inserted or its
+	 *                              generated
+	 *                              identifier cannot be retrieved
 	 */
 	public FileUsageMetadata insert(Connection connection, FileUsageMetadata metadata) throws SQLException {
 		Objects.requireNonNull(connection, "connection must not be null");
@@ -164,12 +191,14 @@ public final class FileUsageRepository {
 	}
 
 	/**
-	 * Finds a file usage metadata by ID.
+	 * Finds file usage metadata by its database identifier.
 	 *
-	 * @param connection The database connection to use.
-	 * @param id         The ID of the file usage metadata to find.
-	 * @return The file usage metadata if found, or an empty optional otherwise.
-	 * @throws SQLException If an SQL error occurs.
+	 * @param connection the database connection to use
+	 * @param id         the database identifier to find
+	 * @return the matching metadata, or an empty optional when no record exists
+	 * @throws NullPointerException     if {@code connection} is {@code null}
+	 * @throws IllegalArgumentException if {@code id} is not positive
+	 * @throws SQLException             if the query cannot be executed
 	 */
 	public Optional<FileUsageMetadata> findById(Connection connection, long id) throws SQLException {
 		Objects.requireNonNull(connection, "connection must not be null");
@@ -192,12 +221,14 @@ public final class FileUsageRepository {
 	}
 
 	/**
-	 * Finds a file usage metadata by UUID.
+	 * Finds file usage metadata by its public UUID.
 	 *
-	 * @param connection The database connection to use.
-	 * @param uuid       The UUID of the file usage metadata to find.
-	 * @return The file usage metadata if found, or an empty optional otherwise.
-	 * @throws SQLException If an SQL error occurs.
+	 * @param connection the database connection to use
+	 * @param uuid       the public UUID to find
+	 * @return the matching metadata, or an empty optional when no record exists
+	 * @throws NullPointerException if {@code connection} or {@code uuid} is
+	 *                              {@code null}
+	 * @throws SQLException         if the query cannot be executed
 	 */
 	public Optional<FileUsageMetadata> findByUuid(Connection connection, UUID uuid) throws SQLException {
 		Objects.requireNonNull(connection, "connection must not be null");
@@ -217,14 +248,22 @@ public final class FileUsageRepository {
 	}
 
 	/**
-	 * Marks a file usage metadata as deleted.
+	 * Marks file usage metadata as logically deleted.
 	 *
-	 * @param connection The database connection to use.
-	 * @param id         The ID of the file usage metadata to mark as deleted.
-	 * @param deletedAt  The timestamp in epoch milliseconds when the file usage
-	 *                   metadata was deleted.
-	 * @return The updated file usage metadata.
-	 * @throws SQLException If an SQL error occurs.
+	 * <p>
+	 * The status is changed to {@link FileUsageStatus#DELETED}, and the supplied
+	 * deletion timestamp is stored in the record.
+	 *
+	 * @param connection the database connection to use
+	 * @param id         the database identifier of the file usage
+	 * @param deletedAt  the deletion timestamp in milliseconds since the Unix epoch
+	 * @return the updated file usage metadata
+	 * @throws NullPointerException     if {@code connection} is {@code null}
+	 * @throws IllegalArgumentException if {@code id} is not positive or
+	 *                                  {@code deletedAt} is negative
+	 * @throws SQLException             if the update fails or the updated record
+	 *                                  cannot be
+	 *                                  found
 	 */
 	public FileUsageMetadata markDeleted(Connection connection, long id, long deletedAt) throws SQLException {
 		Objects.requireNonNull(connection, "connection must not be null");
@@ -250,12 +289,20 @@ public final class FileUsageRepository {
 	}
 
 	/**
-	 * Marks a file usage metadata as active.
+	 * Restores logically deleted file usage metadata to the active state.
 	 *
-	 * @param connection The database connection to use.
-	 * @param id         The ID of the file usage metadata to mark as active.
-	 * @return The updated file usage metadata.
-	 * @throws SQLException If an SQL error occurs.
+	 * <p>
+	 * The status is changed to {@link FileUsageStatus#ACTIVE}, and the deletion
+	 * timestamp is cleared.
+	 *
+	 * @param connection the database connection to use
+	 * @param id         the database identifier of the file usage
+	 * @return the updated file usage metadata
+	 * @throws NullPointerException     if {@code connection} is {@code null}
+	 * @throws IllegalArgumentException if {@code id} is not positive
+	 * @throws SQLException             if the update fails or the updated record
+	 *                                  cannot be
+	 *                                  found
 	 */
 	public FileUsageMetadata markActive(Connection connection, long id) throws SQLException {
 		Objects.requireNonNull(connection, "connection must not be null");
@@ -278,14 +325,14 @@ public final class FileUsageRepository {
 	}
 
 	/**
-	 * Counts the number of active file usage metadata for a given physical file ID.
+	 * Counts active file usages associated with a physical file.
 	 *
-	 * @param connection     The database connection to use.
-	 * @param physicalFileId The ID of the physical file to count active file usage
-	 *                       metadata for.
-	 * @return The number of active file usage metadata for the given physical file
-	 *         ID.
-	 * @throws SQLException If an SQL error occurs.
+	 * @param connection     the database connection to use
+	 * @param physicalFileId the database identifier of the physical file
+	 * @return the number of active file usages associated with the physical file
+	 * @throws NullPointerException     if {@code connection} is {@code null}
+	 * @throws IllegalArgumentException if {@code physicalFileId} is not positive
+	 * @throws SQLException             if the query cannot be executed
 	 */
 	public long countActiveByPhysicalFileId(Connection connection, long physicalFileId) throws SQLException {
 		Objects.requireNonNull(connection, "connection must not be null");

@@ -27,7 +27,7 @@ class SaveFileResultTest {
 		PhysicalFileMetadata physicalFileMetadata = this.createPhysicalFileMetadata();
 		FileUsageMetadata fileUsageMetadata = this.createFileUsageMetadata();
 
-		SaveFileResult result = SaveFileResult.of(
+		SaveFileResult result = SaveFileResult.at(
 				storedFile,
 				physicalFileMetadata,
 				fileUsageMetadata);
@@ -41,7 +41,7 @@ class SaveFileResultTest {
 	void shouldThrowExceptionWhenStoredFileIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> SaveFileResult.of(
+				() -> SaveFileResult.at(
 						null,
 						this.createPhysicalFileMetadata(),
 						this.createFileUsageMetadata()));
@@ -53,7 +53,7 @@ class SaveFileResultTest {
 	void shouldThrowExceptionWhenPhysicalFileMetadataIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> SaveFileResult.of(
+				() -> SaveFileResult.at(
 						this.createStoredFile(),
 						null,
 						this.createFileUsageMetadata()));
@@ -65,7 +65,7 @@ class SaveFileResultTest {
 	void shouldThrowExceptionWhenFileUsageMetadataIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> SaveFileResult.of(
+				() -> SaveFileResult.at(
 						this.createStoredFile(),
 						this.createPhysicalFileMetadata(),
 						null));

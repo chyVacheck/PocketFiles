@@ -5,25 +5,63 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 
+/**
+ * Moves staged files from temporary storage to their final storage location.
+ *
+ * <p>
+ * The final absolute path is resolved through {@link StorageDirectories}
+ * using the supplied storage-relative path. Missing parent directories are
+ * created before the file is moved.
+ */
 public final class FinalFileMover {
 
 	private final StorageDirectories storageDirectories;
 
+	/**
+	 * Creates a final file mover.
+	 *
+	 * @param storageDirectories the storage directory resolver used to build
+	 *                           final file paths
+	 * @throws NullPointerException if {@code storageDirectories} is
+	 *                              {@code null}
+	 */
 	public FinalFileMover(StorageDirectories storageDirectories) {
-		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
+		this.storageDirectories = Objects.requireNonNull(
+				storageDirectories,
+				"storageDirectories must not be null");
 	}
 
+	/**
+	 * Moves a staged file to its final storage location.
+	 *
+	 * <p>
+	 * Parent directories of the final path are created when they do not
+	 * already exist.
+	 *
+	 * @param tempFilePath the current path of the staged temporary file
+	 * @param relativePath the destination path relative to the files directory
+	 * @return the absolute path of the moved file
+	 * @throws NullPointerException if {@code tempFilePath} or
+	 *                              {@code relativePath} is {@code null}
+	 * @throws IOException          if the destination directories cannot be created
+	 *                              or
+	 *                              the file cannot be moved
+	 */
 	public Path move(Path tempFilePath, String relativePath) throws IOException {
-		Objects.requireNonNull(tempFilePath, "tempFilePath must not be null");
-		Objects.requireNonNull(relativePath, "relativePath must not be null");
+		Objects.requireNonNull(
+				tempFilePath,
+				"tempFilePath must not be null");
+		Objects.requireNonNull(
+				relativePath,
+				"relativePath must not be null");
 
-		// Resolve the final path inside the files directory
+		// Resolve the final path inside the files directory.
 		Path finalPath = this.storageDirectories.resolveFilePath(relativePath);
 
-		// Create date-based parent directories if they do not exist yet
+		// Create date-based parent directories if they do not exist yet.
 		Files.createDirectories(finalPath.getParent());
 
-		// Move the temporary file to its final location
+		// Move the temporary file to its final location.
 		Files.move(tempFilePath, finalPath);
 
 		return finalPath;

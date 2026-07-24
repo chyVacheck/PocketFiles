@@ -12,6 +12,19 @@ import java.util.UUID;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 
+/**
+ * Provides JDBC operations for storing, finding and updating physical file
+ * metadata.
+ *
+ * <p>
+ * This repository works with records from the {@code physical_files} table
+ * and maps them to {@link PhysicalFileMetadata} instances.
+ *
+ * <p>
+ * The repository is stateless and does not manage the lifecycle of database
+ * connections or transactions. The caller is responsible for creating,
+ * committing, rolling back and closing supplied connections.
+ */
 public final class PhysicalFileRepository {
 
 	/**
@@ -55,7 +68,7 @@ public final class PhysicalFileRepository {
 			""";
 
 	/**
-	 * The SQL statement to find a physical file metadata by its ID.
+	 * The SQL statement to find a physical file metadata by its UUID.
 	 */
 	private static final String FIND_BY_UUID_SQL = """
 			SELECT
@@ -76,7 +89,8 @@ public final class PhysicalFileRepository {
 			""";
 
 	/**
-	 * SQL statement to find a file usage metadata by SHA-256 and size bytes.
+	 * The SQL statement to find a physical file metadata by its SHA-256 and size
+	 * bytes.
 	 */
 	private static final String FIND_BY_SHA256_AND_SIZE_BYTES_SQL = """
 			SELECT
@@ -135,6 +149,14 @@ public final class PhysicalFileRepository {
 			    deleted_at = ?
 			WHERE id = ?
 			""";
+
+	// ? constructor
+
+	/**
+	 * Creates a stateless physical file repository.
+	 */
+	public PhysicalFileRepository() {
+	}
 
 	// ? methods
 
@@ -251,13 +273,24 @@ public final class PhysicalFileRepository {
 	}
 
 	/**
-	 * Finds a file usage metadata by SHA-256 and size bytes.
+	 * Finds reusable physical file metadata by SHA-256 hash and file size.
 	 *
-	 * @param connection The database connection to use.
-	 * @param sha256     The SHA-256 hash of the file to find.
-	 * @param sizeBytes  The size of the file to find.
-	 * @return The file usage metadata if found, or an empty optional otherwise.
-	 * @throws SQLException If an SQL error occurs.
+	 * <p>
+	 * The search considers physical files whose status is
+	 * {@link PhysicalFileStatus#ACTIVE} or
+	 * {@link PhysicalFileStatus#ORPHANED}. When multiple records match, the
+	 * oldest record is returned.
+	 *
+	 * @param connection the database connection to use
+	 * @param sha256     the SHA-256 hash to find
+	 * @param sizeBytes  the file size in bytes
+	 * @return matching physical file metadata, or an empty optional when no
+	 *         matching record exists
+	 * @throws NullPointerException     if {@code connection} or {@code sha256} is
+	 *                                  {@code null}
+	 * @throws IllegalArgumentException if {@code sha256} is blank or
+	 *                                  {@code sizeBytes} is negative
+	 * @throws SQLException             if the query cannot be executed
 	 */
 	public Optional<PhysicalFileMetadata> findBySha256AndSizeBytes(
 			Connection connection,

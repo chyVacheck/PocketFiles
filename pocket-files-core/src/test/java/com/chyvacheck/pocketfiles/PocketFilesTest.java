@@ -142,7 +142,7 @@ class PocketFilesTest {
 		SaveFileResult result;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			SaveFileCommand command = SaveFileCommand.of(inputStream, ORIGINAL_NAME);
+			SaveFileCommand command = SaveFileCommand.at(inputStream, ORIGINAL_NAME);
 
 			result = pocketFiles.save(command);
 		}
@@ -212,7 +212,7 @@ class PocketFilesTest {
 		SaveFileResult saveResult;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			SaveFileCommand command = SaveFileCommand.of(inputStream, ORIGINAL_NAME);
+			SaveFileCommand command = SaveFileCommand.at(inputStream, ORIGINAL_NAME);
 
 			saveResult = pocketFiles.save(command);
 		}
@@ -234,7 +234,7 @@ class PocketFilesTest {
 		SaveFileResult saveResult;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			SaveFileCommand command = SaveFileCommand.of(inputStream, ORIGINAL_NAME);
+			SaveFileCommand command = SaveFileCommand.at(inputStream, ORIGINAL_NAME);
 
 			saveResult = pocketFiles.save(command);
 		}
@@ -257,7 +257,7 @@ class PocketFilesTest {
 		SaveFileResult saveResult;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			SaveFileCommand command = SaveFileCommand.of(inputStream, ORIGINAL_NAME);
+			SaveFileCommand command = SaveFileCommand.at(inputStream, ORIGINAL_NAME);
 
 			saveResult = pocketFiles.save(command);
 		}
@@ -283,7 +283,7 @@ class PocketFilesTest {
 		SaveFileResult saveResult;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			SaveFileCommand command = SaveFileCommand.of(inputStream, ORIGINAL_NAME);
+			SaveFileCommand command = SaveFileCommand.at(inputStream, ORIGINAL_NAME);
 
 			saveResult = pocketFiles.save(command);
 		}
@@ -307,7 +307,7 @@ class PocketFilesTest {
 		SaveFileResult saveResult;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			SaveFileCommand command = SaveFileCommand.of(inputStream, ORIGINAL_NAME);
+			SaveFileCommand command = SaveFileCommand.at(inputStream, ORIGINAL_NAME);
 
 			saveResult = pocketFiles.save(command);
 		}
