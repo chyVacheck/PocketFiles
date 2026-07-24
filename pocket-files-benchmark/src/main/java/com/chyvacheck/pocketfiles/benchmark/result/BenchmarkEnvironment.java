@@ -12,7 +12,10 @@ import java.util.Objects;
  * @param architecture          processor architecture
  * @param availableProcessors   number of processors available to the JVM
  * @param maximumJvmMemoryBytes maximum memory available to the JVM
+ * @param filesystemName        filesystem storage name
  * @param filesystemType        filesystem type used by benchmark storage
+ * @param totalDiskSpaceBytes   total filesystem capacity
+ * @param usableDiskSpaceBytes  filesystem space available to the current user
  */
 public record BenchmarkEnvironment(
 		String javaVersion,
@@ -22,7 +25,10 @@ public record BenchmarkEnvironment(
 		String architecture,
 		int availableProcessors,
 		long maximumJvmMemoryBytes,
-		String filesystemType) {
+		String filesystemName,
+		String filesystemType,
+		long totalDiskSpaceBytes,
+		long usableDiskSpaceBytes) {
 
 	/**
 	 * Validates benchmark environment information.
@@ -44,17 +50,51 @@ public record BenchmarkEnvironment(
 				architecture,
 				"architecture must not be null");
 		Objects.requireNonNull(
+				filesystemName,
+				"filesystemName must not be null");
+		Objects.requireNonNull(
 				filesystemType,
 				"filesystemType must not be null");
+
+		javaVersion = normalize(javaVersion);
+		javaVendor = normalize(javaVendor);
+		osName = normalize(osName);
+		osVersion = normalize(osVersion);
+		architecture = normalize(architecture);
+		filesystemName = normalize(filesystemName);
+		filesystemType = normalize(filesystemType);
 
 		if (availableProcessors <= 0) {
 			throw new IllegalArgumentException(
 					"availableProcessors must be greater than zero");
 		}
 
-		if (maximumJvmMemoryBytes < 0) {
+		if (maximumJvmMemoryBytes <= 0) {
 			throw new IllegalArgumentException(
-					"maximumJvmMemoryBytes must not be negative");
+					"maximumJvmMemoryBytes must be greater than zero");
 		}
+
+		if (totalDiskSpaceBytes < 0) {
+			throw new IllegalArgumentException(
+					"totalDiskSpaceBytes must not be negative");
+		}
+
+		if (usableDiskSpaceBytes < 0) {
+			throw new IllegalArgumentException(
+					"usableDiskSpaceBytes must not be negative");
+		}
+
+		if (usableDiskSpaceBytes > totalDiskSpaceBytes) {
+			throw new IllegalArgumentException(
+					"usableDiskSpaceBytes must not exceed totalDiskSpaceBytes");
+		}
+	}
+
+	private static String normalize(String value) {
+		String normalized = value.trim();
+
+		return normalized.isEmpty()
+				? "unknown"
+				: normalized;
 	}
 }
