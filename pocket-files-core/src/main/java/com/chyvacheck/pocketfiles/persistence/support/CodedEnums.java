@@ -1,4 +1,4 @@
-package com.chyvacheck.pocketfiles.metadata.support;
+package com.chyvacheck.pocketfiles.persistence.support;
 
 /**
  * Provides utility operations for enums that implement {@link CodedEnum}.

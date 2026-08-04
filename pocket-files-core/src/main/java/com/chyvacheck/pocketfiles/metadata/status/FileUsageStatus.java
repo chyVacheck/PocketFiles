@@ -1,7 +1,7 @@
 package com.chyvacheck.pocketfiles.metadata.status;
 
-import com.chyvacheck.pocketfiles.metadata.support.CodedEnum;
-import com.chyvacheck.pocketfiles.metadata.support.CodedEnums;
+import com.chyvacheck.pocketfiles.persistence.support.CodedEnum;
+import com.chyvacheck.pocketfiles.persistence.support.CodedEnums;
 
 /**
  * Represents the lifecycle status of a logical file usage.

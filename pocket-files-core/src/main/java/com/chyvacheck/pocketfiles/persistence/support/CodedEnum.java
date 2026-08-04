@@ -1,4 +1,4 @@
-package com.chyvacheck.pocketfiles.metadata.support;
+package com.chyvacheck.pocketfiles.persistence.support;
 
 /**
  * Represents an enum value that has a stable numeric code.

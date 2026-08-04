@@ -2,18 +2,29 @@
 
 All notable changes to PocketFiles will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Configurable date-based and SHA-256-based file path layouts.
+- Configurable SHA-256 directory segment lengths.
+
+### Changed
+
+- Moved coded enum persistence utilities to a shared persistence package.
+
 ## [0.1.1] - 2026-07-24
 
 ### Added
 
-- Maven Central publication
-- Source and Javadoc artifacts
-- Signed release artifacts
+- Maven Central publication.
+- Source and Javadoc artifacts.
+- Signed release artifacts.
 
 ### Improved
 
-- Public API JavaDocs
-- Storage path validation
+- Public API JavaDocs.
+- Storage path validation.
 
 ## [0.1.0] - 2026-07-24
 
