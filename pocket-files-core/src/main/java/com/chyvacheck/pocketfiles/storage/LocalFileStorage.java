@@ -8,6 +8,10 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
+import com.chyvacheck.pocketfiles.storage.path.DateFilePathStrategy;
+import com.chyvacheck.pocketfiles.storage.path.FilePathStrategy;
+import com.chyvacheck.pocketfiles.storage.path.Sha256FilePathStrategy;
+
 /**
  * Coordinates local file staging and final storage operations.
  *
@@ -36,26 +40,28 @@ public final class LocalFileStorage {
 
 	private final Sha256Calculator sha256Calculator;
 
-	private final LocalPathStrategy localPathStrategy;
+	/**
+	 * Strategy used to generate final storage-relative paths.
+	 */
+	private final FilePathStrategy filePathStrategy;
 
 	private final FinalFileMover finalFileMover;
 
 	/**
 	 * Creates a local file storage coordinator.
 	 *
-	 * @param tempFileWriter    the component used to write incoming content to
-	 *                          temporary storage
-	 * @param sha256Calculator  the component used to calculate SHA-256 hashes
-	 * @param localPathStrategy the component used to generate final relative
-	 *                          paths
-	 * @param finalFileMover    the component used to move staged files to final
-	 *                          storage
+	 * @param tempFileWriter   the component used to write incoming content to
+	 *                         temporary storage
+	 * @param sha256Calculator the component used to calculate SHA-256 hashes
+	 * @param filePathStrategy strategy used to generate final relative paths
+	 * @param finalFileMover   the component used to move staged files to final
+	 *                         storage
 	 * @throws NullPointerException if any supplied dependency is {@code null}
 	 */
 	public LocalFileStorage(
 			TempFileWriter tempFileWriter,
 			Sha256Calculator sha256Calculator,
-			LocalPathStrategy localPathStrategy,
+			FilePathStrategy filePathStrategy,
 			FinalFileMover finalFileMover) {
 
 		this.tempFileWriter = Objects.requireNonNull(
@@ -66,9 +72,9 @@ public final class LocalFileStorage {
 				sha256Calculator,
 				"sha256Calculator must not be null");
 
-		this.localPathStrategy = Objects.requireNonNull(
-				localPathStrategy,
-				"localPathStrategy must not be null");
+		this.filePathStrategy = Objects.requireNonNull(
+				filePathStrategy,
+				"filePathStrategy must not be null");
 
 		this.finalFileMover = Objects.requireNonNull(
 				finalFileMover,
@@ -144,10 +150,7 @@ public final class LocalFileStorage {
 	 *                              the
 	 *                              staged file cannot be moved
 	 */
-	public StoredFile store(
-			StagedFile stagedFile,
-			LocalDateTime dateTime) throws IOException {
-
+	public StoredFile store(StagedFile stagedFile, LocalDateTime dateTime) throws IOException {
 		Objects.requireNonNull(
 				stagedFile,
 				"stagedFile must not be null");
@@ -157,9 +160,9 @@ public final class LocalFileStorage {
 
 		UUID physicalFileUuid = UUID.randomUUID();
 
-		String relativePath = this.localPathStrategy.generateRelativePath(
+		String relativePath = this.generateRelativePath(
 				physicalFileUuid,
-				stagedFile.extension(),
+				stagedFile,
 				dateTime);
 
 		Path absolutePath = this.finalFileMover.move(
@@ -174,5 +177,33 @@ public final class LocalFileStorage {
 				stagedFile.sizeBytes(),
 				stagedFile.sha256(),
 				absolutePath);
+	}
+
+	/**
+	 * Generates the final storage-relative path using the configured strategy.
+	 *
+	 * @param physicalFileUuid physical file UUID used as the stored file name
+	 * @param stagedFile       staged file containing extension and SHA-256 metadata
+	 * @param dateTime         date and time used by date-based strategies
+	 * @return generated storage-relative path
+	 */
+	private String generateRelativePath(
+			UUID physicalFileUuid,
+			StagedFile stagedFile,
+			LocalDateTime dateTime) {
+
+		return switch (this.filePathStrategy) {
+			case DateFilePathStrategy strategy ->
+				strategy.generateRelativePath(
+						physicalFileUuid,
+						stagedFile.extension(),
+						dateTime);
+
+			case Sha256FilePathStrategy strategy ->
+				strategy.generateRelativePath(
+						physicalFileUuid,
+						stagedFile.extension(),
+						stagedFile.sha256());
+		};
 	}
 }

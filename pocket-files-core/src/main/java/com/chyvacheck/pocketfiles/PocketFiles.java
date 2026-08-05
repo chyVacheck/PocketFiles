@@ -19,11 +19,12 @@ import com.chyvacheck.pocketfiles.service.SaveFileResult;
 import com.chyvacheck.pocketfiles.storage.FinalFileMover;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
-import com.chyvacheck.pocketfiles.storage.LocalPathStrategy;
 import com.chyvacheck.pocketfiles.storage.Sha256Calculator;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
 import com.chyvacheck.pocketfiles.storage.TempFileWriter;
+import com.chyvacheck.pocketfiles.storage.path.FilePathStrategy;
+import com.chyvacheck.pocketfiles.storage.path.FilePathStrategyFactory;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -115,26 +116,36 @@ public final class PocketFiles {
 	 * @throws SQLException if metadata schema cannot be initialized
 	 */
 	static PocketFiles create(PocketFilesConfig config, Clock clock) throws IOException, SQLException {
-		Objects.requireNonNull(config, "config must not be null");
-		Objects.requireNonNull(clock, "clock must not be null");
+		Objects.requireNonNull(
+				config,
+				"config must not be null");
+		Objects.requireNonNull(
+				clock,
+				"clock must not be null");
 
 		StorageDirectories storageDirectories = new StorageDirectories(config);
 
 		StorageInitializer storageInitializer = new StorageInitializer(storageDirectories);
+
 		storageInitializer.initialize();
 
 		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
 
 		PhysicalFileRepository physicalFileRepository = new PhysicalFileRepository();
+
 		FileUsageRepository fileUsageRepository = new FileUsageRepository();
+
 		MetadataSchemaInitializer metadataSchemaInitializer = new MetadataSchemaInitializer(databaseConnectionFactory);
 
 		metadataSchemaInitializer.initialize();
 
+		FilePathStrategy filePathStrategy = FilePathStrategyFactory.at(
+				config.getFilePathLayout());
+
 		LocalFileStorage localFileStorage = new LocalFileStorage(
 				new TempFileWriter(storageDirectories),
 				new Sha256Calculator(),
-				new LocalPathStrategy(config),
+				filePathStrategy,
 				new FinalFileMover(storageDirectories));
 
 		LocalFileDeleter localFileDeleter = new LocalFileDeleter();
@@ -175,7 +186,7 @@ public final class PocketFiles {
 				new MetadataTransactionManager(databaseConnectionFactory),
 				fileUsageRepository,
 				physicalFileRepository,
-				new LocalFileDeleter(),
+				localFileDeleter,
 				storageDirectories,
 				clock);
 

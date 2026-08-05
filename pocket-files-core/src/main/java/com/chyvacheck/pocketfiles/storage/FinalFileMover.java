@@ -41,24 +41,21 @@ public final class FinalFileMover {
 	 * @param tempFilePath the current path of the staged temporary file
 	 * @param relativePath the destination path relative to the files directory
 	 * @return the absolute path of the moved file
-	 * @throws NullPointerException if {@code tempFilePath} or
-	 *                              {@code relativePath} is {@code null}
-	 * @throws IOException          if the destination directories cannot be created
-	 *                              or
-	 *                              the file cannot be moved
+	 * @throws NullPointerException     if {@code tempFilePath} or
+	 *                                  {@code relativePath} is {@code null}
+	 * @throws IllegalArgumentException if {@code relativePath} resolves outside
+	 *                                  the physical files directory
+	 * @throws IOException              if the destination directories cannot be
+	 *                                  created or the file cannot be moved
 	 */
 	public Path move(Path tempFilePath, String relativePath) throws IOException {
-		Objects.requireNonNull(
-				tempFilePath,
-				"tempFilePath must not be null");
-		Objects.requireNonNull(
-				relativePath,
-				"relativePath must not be null");
+		Objects.requireNonNull(tempFilePath, "tempFilePath must not be null");
+		Objects.requireNonNull(relativePath, "relativePath must not be null");
 
 		// Resolve the final path inside the files directory.
 		Path finalPath = this.storageDirectories.resolveFilePath(relativePath);
 
-		// Create date-based parent directories if they do not exist yet.
+		// Create parent directories if they do not exist yet.
 		Files.createDirectories(finalPath.getParent());
 
 		// Move the temporary file to its final location.

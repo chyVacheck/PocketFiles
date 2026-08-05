@@ -1,5 +1,8 @@
 package com.chyvacheck.pocketfiles.config;
 
+import com.chyvacheck.pocketfiles.config.path.DateFilePathLayout;
+import com.chyvacheck.pocketfiles.config.path.FilePathLayout;
+import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -23,27 +26,84 @@ class PocketFilesConfigTest {
 	}
 
 	@Test
-	void shouldUseDayDirectoryDepthByDefault() {
+	void shouldUseDayDateLayoutByDefault() {
 		// Act
 		PocketFilesConfig config = PocketFilesConfig.builder()
 				.baseDirectory(BASE_DIRECTORY)
 				.build();
 
 		// Assert
-		assertEquals(DirectoryDepth.DAY, config.getDirectoryDepth());
+		assertEquals(DateFilePathLayout.at(DirectoryDepth.DAY), config.getFilePathLayout());
 	}
 
 	@Test
-	void shouldCreateConfigWithCustomDirectoryDepth() {
+	void shouldCreateConfigWithCustomDateLayout() {
+		// Arrange
+		FilePathLayout layout = DateFilePathLayout.at(DirectoryDepth.HOUR);
+
 		// Act
 		PocketFilesConfig config = PocketFilesConfig.builder()
 				.baseDirectory(BASE_DIRECTORY)
-				.directoryDepth(DirectoryDepth.HOUR)
+				.filePathLayout(layout)
 				.build();
 
 		// Assert
-		assertEquals(BASE_DIRECTORY, config.getBaseDirectory());
-		assertEquals(DirectoryDepth.HOUR, config.getDirectoryDepth());
+		assertEquals(
+				layout,
+				config.getFilePathLayout());
+	}
+
+	@Test
+	void shouldCreateConfigWithSha256Layout() {
+		// Arrange
+		FilePathLayout layout = Sha256FilePathLayout.at(2, 2);
+
+		// Act
+		PocketFilesConfig config = PocketFilesConfig.builder()
+				.baseDirectory(BASE_DIRECTORY)
+				.filePathLayout(layout)
+				.build();
+
+		// Assert
+		assertEquals(
+				layout,
+				config.getFilePathLayout());
+	}
+
+	@Test
+	@SuppressWarnings("deprecation")
+	void shouldSupportLegacyDirectoryDepthConfiguration() {
+		// Act
+		PocketFilesConfig config = PocketFilesConfig.builder()
+				.baseDirectory(BASE_DIRECTORY)
+				.directoryDepth(DirectoryDepth.MONTH)
+				.build();
+
+		// Assert
+		assertEquals(
+				DateFilePathLayout.at(DirectoryDepth.MONTH),
+				config.getFilePathLayout());
+
+		assertEquals(
+				DirectoryDepth.MONTH,
+				config.getDirectoryDepth());
+	}
+
+	@Test
+	@SuppressWarnings("deprecation")
+	void shouldThrowExceptionWhenDirectoryDepthIsRequestedForSha256Layout() {
+		// Arrange
+		PocketFilesConfig config = PocketFilesConfig.builder()
+				.baseDirectory(BASE_DIRECTORY)
+				.filePathLayout(Sha256FilePathLayout.at(2, 2))
+				.build();
+
+		// Act + Assert
+		IllegalStateException exception = assertThrows(
+				IllegalStateException.class,
+				config::getDirectoryDepth);
+
+		assertEquals("directoryDepth is available only for DATE file path layout", exception.getMessage());
 	}
 
 	@Test
@@ -57,14 +117,27 @@ class PocketFilesConfigTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenDirectoryDepthIsNull() {
+	void shouldThrowExceptionWhenFilePathLayoutIsNull() {
 		// Act + Assert
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> PocketFilesConfig.builder()
 						.baseDirectory(BASE_DIRECTORY)
-						.directoryDepth(null)
+						.filePathLayout(null)
 						.build());
+
+		assertEquals("filePathLayout must not be null", exception.getMessage());
+	}
+
+	@Test
+	@SuppressWarnings("deprecation")
+	void shouldThrowExceptionWhenLegacyDirectoryDepthIsNull() {
+		// Act + Assert
+		NullPointerException exception = assertThrows(
+				NullPointerException.class,
+				() -> PocketFilesConfig.builder()
+						.baseDirectory(BASE_DIRECTORY)
+						.directoryDepth(null));
 
 		assertEquals("directoryDepth must not be null", exception.getMessage());
 	}

@@ -3,24 +3,37 @@ package com.chyvacheck.pocketfiles.config;
 import java.nio.file.Path;
 import java.util.Objects;
 
+import com.chyvacheck.pocketfiles.config.path.DateFilePathLayout;
+import com.chyvacheck.pocketfiles.config.path.FilePathLayout;
+
 /**
  * Immutable configuration used to initialize PocketFiles.
  *
  * <p>
- * The configuration defines the root storage directory and the depth of
- * date-based directories used to organize physical files.
+ * The configuration defines the root storage directory and the layout used to
+ * distribute physical files across directories.
  *
  * <p>
  * Instances are created through {@link #builder()}. The base directory is
- * required, while the default directory depth is {@link DirectoryDepth#DAY}.
+ * required. By default, PocketFiles uses a date-based layout with
+ * {@link DirectoryDepth#DAY} depth.
  *
  * <p>
- * Example:
+ * Example using the default date-based layout:
  *
  * <pre>{@code
  * PocketFilesConfig config = PocketFilesConfig.builder()
  * 		.baseDirectory(Path.of("./storage"))
- * 		.directoryDepth(DirectoryDepth.DAY)
+ * 		.build();
+ * }</pre>
+ *
+ * <p>
+ * Example using a custom file path layout:
+ *
+ * <pre>{@code
+ * PocketFilesConfig config = PocketFilesConfig.builder()
+ * 		.baseDirectory(Path.of("./storage"))
+ * 		.filePathLayout(Sha256FilePathLayout.at(2, 1))
  * 		.build();
  * }</pre>
  */
@@ -36,25 +49,26 @@ public final class PocketFilesConfig {
 	private final Path baseDirectory;
 
 	/**
-	 * Depth of the date-based directory structure used for physical files.
+	 * Layout used to distribute physical files across directories.
 	 */
-	private final DirectoryDepth directoryDepth;
+	private final FilePathLayout filePathLayout;
 
 	/**
 	 * Creates an immutable configuration from a builder.
 	 *
 	 * @param builder the builder containing configuration values
 	 * @throws NullPointerException if the builder does not contain a base
-	 *                              directory or directory depth
+	 *                              directory or file path layout
 	 */
 	private PocketFilesConfig(Builder builder) {
+
 		this.baseDirectory = Objects.requireNonNull(
 				builder.baseDirectory,
 				"baseDirectory must not be null");
 
-		this.directoryDepth = Objects.requireNonNull(
-				builder.directoryDepth,
-				"directoryDepth must not be null");
+		this.filePathLayout = Objects.requireNonNull(
+				builder.filePathLayout,
+				"filePathLayout must not be null");
 	}
 
 	/**
@@ -67,12 +81,33 @@ public final class PocketFilesConfig {
 	}
 
 	/**
+	 * Returns the configured physical file path layout.
+	 *
+	 * @return the configured file path layout
+	 */
+	public FilePathLayout getFilePathLayout() {
+		return this.filePathLayout;
+	}
+
+	/**
 	 * Returns the configured date-based directory depth.
 	 *
-	 * @return the directory depth
+	 * <p>
+	 * This compatibility method is available only when the configured layout is
+	 * a {@link DateFilePathLayout}. New code should use
+	 * {@link #getFilePathLayout()}.
+	 *
+	 * @return the configured date-based directory depth
+	 * @throws IllegalStateException if the configured layout is not date-based
+	 * @deprecated use {@link #getFilePathLayout()} instead
 	 */
+	@Deprecated(since = "0.2.0")
 	public DirectoryDepth getDirectoryDepth() {
-		return this.directoryDepth;
+		if (this.filePathLayout instanceof DateFilePathLayout dateLayout) {
+			return dateLayout.directoryDepth();
+		}
+
+		throw new IllegalStateException("directoryDepth is available only for DATE file path layout");
 	}
 
 	/**
@@ -88,8 +123,8 @@ public final class PocketFilesConfig {
 	 * Builder for creating immutable {@link PocketFilesConfig} instances.
 	 *
 	 * <p>
-	 * The base directory must be configured explicitly. The directory depth
-	 * defaults to {@link DirectoryDepth#DAY}.
+	 * The base directory must be configured explicitly. The file path layout
+	 * defaults to a date-based layout with {@link DirectoryDepth#DAY} depth.
 	 */
 	public static final class Builder {
 
@@ -99,12 +134,13 @@ public final class PocketFilesConfig {
 		private Path baseDirectory;
 
 		/**
-		 * Date-based directory depth.
+		 * Layout used to distribute physical files across directories.
 		 *
 		 * <p>
-		 * {@link DirectoryDepth#DAY} is used by default.
+		 * A date-based daily layout is used by default to preserve the behavior
+		 * of previous PocketFiles versions.
 		 */
-		private DirectoryDepth directoryDepth = DirectoryDepth.DAY;
+		private FilePathLayout filePathLayout = DateFilePathLayout.at(DirectoryDepth.DAY);
 
 		/**
 		 * Creates an empty configuration builder.
@@ -124,13 +160,31 @@ public final class PocketFilesConfig {
 		}
 
 		/**
-		 * Sets the depth of the date-based directory structure.
+		 * Sets the layout used to distribute physical files across directories.
 		 *
-		 * @param directoryDepth the directory depth
+		 * @param filePathLayout the physical file path layout
 		 * @return this builder
 		 */
+		public Builder filePathLayout(FilePathLayout filePathLayout) {
+			this.filePathLayout = filePathLayout;
+			return this;
+		}
+
+		/**
+		 * Sets a date-based directory layout with the specified depth.
+		 *
+		 * <p>
+		 * This compatibility method creates a {@link DateFilePathLayout}. New
+		 * code should use {@link #filePathLayout(FilePathLayout)}.
+		 *
+		 * @param directoryDepth the deepest date component included in generated
+		 *                       paths
+		 * @return this builder
+		 * @deprecated use {@link #filePathLayout(FilePathLayout)} instead
+		 */
+		@Deprecated(since = "0.2.0")
 		public Builder directoryDepth(DirectoryDepth directoryDepth) {
-			this.directoryDepth = directoryDepth;
+			this.filePathLayout = DateFilePathLayout.at(directoryDepth);
 			return this;
 		}
 
@@ -138,7 +192,7 @@ public final class PocketFilesConfig {
 		 * Builds an immutable PocketFiles configuration.
 		 *
 		 * @return the created configuration
-		 * @throws NullPointerException if the base directory or directory depth
+		 * @throws NullPointerException if the base directory or file path layout
 		 *                              is {@code null}
 		 */
 		public PocketFilesConfig build() {

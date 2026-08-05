@@ -11,6 +11,7 @@ All notable changes to PocketFiles will be documented in this file.
 
 ### Changed
 
+- Integrated configurable SHA-256 physical file paths into the staged storage flow, including path validation and failed-save cleanup.
 - Moved coded enum persistence utilities to a shared persistence package.
 
 ## [0.1.1] - 2026-07-24

@@ -2,6 +2,8 @@ package com.chyvacheck.pocketfiles;
 
 import com.chyvacheck.pocketfiles.config.DirectoryDepth;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
+import com.chyvacheck.pocketfiles.config.path.DateFilePathLayout;
+import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
@@ -82,14 +84,14 @@ class PocketFilesTest {
 	void shouldThrowExceptionWhenClockIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> PocketFiles.create(this.createConfig(), null));
+				() -> PocketFiles.create(this.createDateConfig(), null));
 
 		assertEquals("clock must not be null", exception.getMessage());
 	}
 
 	@Test
 	void shouldCreateStorageDirectoriesAndMetadataDatabase() throws IOException, SQLException {
-		PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		Path baseDirectory = this.getBaseDirectory();
 
@@ -103,7 +105,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldSaveFileThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult result = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
 
@@ -137,7 +139,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldSaveFileWithRequiredFieldsOnlyThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult result;
 
@@ -162,7 +164,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldReuseExistingPhysicalFileWhenSavingSameContentThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult firstResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
 		SaveFileResult secondResult = this.saveFile(pocketFiles, CONTENT, DIFFERENT_ORIGINAL_NAME);
@@ -185,7 +187,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldCreateNewPhysicalFileWhenContentIsDifferentThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult firstResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
 		SaveFileResult secondResult = this.saveFile(pocketFiles, DIFFERENT_CONTENT, ORIGINAL_NAME);
@@ -203,11 +205,37 @@ class PocketFilesTest {
 		assertEquals(0L, this.countRegularFiles(this.getBaseDirectory().resolve(".tmp")));
 	}
 
+	@Test
+	void shouldSaveFileUsingSha256FilePathLayout() throws IOException, SQLException {
+
+		PocketFiles pocketFiles = PocketFiles.create(this.createSha256Config(), FIXED_CLOCK);
+
+		SaveFileResult result = this.saveFile(
+				pocketFiles,
+				CONTENT,
+				ORIGINAL_NAME);
+
+		assertEquals(HELLO_SHA256, result.physicalFileMetadata().sha256());
+
+		assertTrue(
+				result.storedFile()
+						.relativePath()
+						.startsWith("18/5/"));
+
+		assertEquals(
+				result.storedFile().relativePath(),
+				result.physicalFileMetadata().relativePath());
+
+		assertTrue(Files.isRegularFile(result.storedFile().absolutePath()));
+
+		assertEquals(CONTENT, Files.readString(result.storedFile().absolutePath()));
+	}
+
 	// ? open
 
 	@Test
 	void shouldOpenFileThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
 
@@ -228,8 +256,53 @@ class PocketFilesTest {
 	}
 
 	@Test
+	void shouldOpenFileUsingSha256FilePathLayout() throws IOException, SQLException {
+		PocketFiles pocketFiles = PocketFiles.create(
+				this.createSha256Config(),
+				FIXED_CLOCK);
+
+		SaveFileResult saveResult = this.saveFile(
+				pocketFiles,
+				CONTENT,
+				ORIGINAL_NAME);
+
+		OpenFileResult openResult = pocketFiles.open(
+				saveResult.fileUsageMetadata().uuid());
+
+		assertTrue(
+				saveResult.storedFile()
+						.relativePath()
+						.startsWith("18/5/"));
+
+		assertEquals(
+				saveResult.storedFile().relativePath(),
+				saveResult.physicalFileMetadata().relativePath());
+
+		assertEquals(
+				saveResult.storedFile().absolutePath(),
+				openResult.absolutePath());
+
+		assertEquals(
+				saveResult.fileUsageMetadata(),
+				openResult.fileUsageMetadata());
+
+		assertEquals(
+				saveResult.physicalFileMetadata(),
+				openResult.physicalFileMetadata());
+
+		assertTrue(
+				Files.isRegularFile(
+						openResult.absolutePath()));
+
+		assertEquals(
+				CONTENT,
+				Files.readString(
+						openResult.absolutePath()));
+	}
+
+	@Test
 	void shouldNotOpenDeletedFileUsageThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
 
@@ -252,7 +325,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldOpenRestoredFileUsageThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
 
@@ -278,7 +351,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldDeleteFileUsageThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
 
@@ -302,7 +375,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldRestoreFileUsageThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
 
@@ -330,9 +403,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldPurgeDeletedFileUsageThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
-		// PocketFiles pocketFiles = PocketFiles.create(this.createConfig(),
-		// FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
 
@@ -354,7 +425,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldThrowExceptionWhenPurgingActiveFileUsageThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
 
@@ -374,7 +445,7 @@ class PocketFilesTest {
 	@Test
 	void shouldReturnDeletedPhysicalFileWhenPurgingAlreadyPurgedFileUsageThroughFacade()
 			throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
 
@@ -423,10 +494,17 @@ class PocketFilesTest {
 		}
 	}
 
-	private PocketFilesConfig createConfig() {
+	private PocketFilesConfig createDateConfig() {
 		return PocketFilesConfig.builder()
 				.baseDirectory(this.getBaseDirectory())
-				.directoryDepth(DirectoryDepth.DAY)
+				.filePathLayout(DateFilePathLayout.at(DirectoryDepth.DAY))
+				.build();
+	}
+
+	private PocketFilesConfig createSha256Config() {
+		return PocketFilesConfig.builder()
+				.baseDirectory(this.getBaseDirectory())
+				.filePathLayout(Sha256FilePathLayout.at(2, 1))
 				.build();
 	}
 

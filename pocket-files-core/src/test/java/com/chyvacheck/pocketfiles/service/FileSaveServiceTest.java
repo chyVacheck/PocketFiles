@@ -1,7 +1,7 @@
 package com.chyvacheck.pocketfiles.service;
 
-import com.chyvacheck.pocketfiles.config.DirectoryDepth;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
+import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
 import com.chyvacheck.pocketfiles.metadata.MetadataSchemaInitializer;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -14,11 +14,12 @@ import com.chyvacheck.pocketfiles.metadata.transaction.MetadataTransactionManage
 import com.chyvacheck.pocketfiles.storage.FinalFileMover;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
-import com.chyvacheck.pocketfiles.storage.LocalPathStrategy;
 import com.chyvacheck.pocketfiles.storage.Sha256Calculator;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
 import com.chyvacheck.pocketfiles.storage.TempFileWriter;
+import com.chyvacheck.pocketfiles.storage.path.FilePathStrategyFactory;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,6 +32,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -102,7 +104,9 @@ class FileSaveServiceTest {
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
-		assertEquals("localFileStorage must not be null", exception.getMessage());
+		assertEquals(
+				"localFileStorage must not be null",
+				exception.getMessage());
 	}
 
 	@Test
@@ -118,7 +122,9 @@ class FileSaveServiceTest {
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
-		assertEquals("localFileDeleter must not be null", exception.getMessage());
+		assertEquals(
+				"localFileDeleter must not be null",
+				exception.getMessage());
 	}
 
 	@Test
@@ -134,7 +140,9 @@ class FileSaveServiceTest {
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
-		assertEquals("transactionManager must not be null", exception.getMessage());
+		assertEquals(
+				"transactionManager must not be null",
+				exception.getMessage());
 	}
 
 	@Test
@@ -150,7 +158,9 @@ class FileSaveServiceTest {
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
-		assertEquals("physicalFileRepository must not be null", exception.getMessage());
+		assertEquals(
+				"physicalFileRepository must not be null",
+				exception.getMessage());
 	}
 
 	@Test
@@ -166,7 +176,9 @@ class FileSaveServiceTest {
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
-		assertEquals("fileUsageRepository must not be null", exception.getMessage());
+		assertEquals(
+				"fileUsageRepository must not be null",
+				exception.getMessage());
 	}
 
 	@Test
@@ -182,7 +194,9 @@ class FileSaveServiceTest {
 						null,
 						FIXED_CLOCK));
 
-		assertEquals("storageDirectories must not be null", exception.getMessage());
+		assertEquals(
+				"storageDirectories must not be null",
+				exception.getMessage());
 	}
 
 	@Test
@@ -198,61 +212,124 @@ class FileSaveServiceTest {
 						this.createStorageDirectories(),
 						null));
 
-		assertEquals("clock must not be null", exception.getMessage());
+		assertEquals(
+				"clock must not be null",
+				exception.getMessage());
 	}
 
 	// ? save
 
 	@Test
-	void shouldThrowExceptionWhenCommandIsNull() throws IOException, SQLException {
+	void shouldThrowExceptionWhenCommandIsNull()
+			throws IOException, SQLException {
+
 		FileSaveService fileSaveService = this.createInitializedFileSaveService();
 
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> fileSaveService.save(null));
 
-		assertEquals("command must not be null", exception.getMessage());
+		assertEquals(
+				"command must not be null",
+				exception.getMessage());
 	}
 
 	@Test
 	void shouldSaveFile() throws IOException, SQLException {
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
-		FileSaveService fileSaveService = this.createFileSaveService(databaseConnectionFactory);
 
-		SaveFileResult result = this.saveFile(fileSaveService, CONTENT, ORIGINAL_NAME);
+		FileSaveService fileSaveService = this.createFileSaveService(
+				databaseConnectionFactory);
+
+		SaveFileResult result = this.saveFile(
+				fileSaveService,
+				CONTENT,
+				ORIGINAL_NAME);
 
 		assertNotNull(result.storedFile());
 		assertNotNull(result.physicalFileMetadata());
 		assertNotNull(result.fileUsageMetadata());
 
-		assertTrue(Files.exists(result.storedFile().absolutePath()));
-		assertEquals(CONTENT, Files.readString(result.storedFile().absolutePath()));
+		assertTrue(
+				Files.exists(result.storedFile().absolutePath()));
 
-		assertEquals(result.storedFile().uuid(), result.physicalFileMetadata().uuid());
-		assertEquals(ORIGINAL_NAME, result.physicalFileMetadata().originalName());
-		assertEquals(result.storedFile().relativePath(), result.physicalFileMetadata().relativePath());
-		assertEquals(MIME_TYPE, result.physicalFileMetadata().mimeType());
-		assertEquals("png", result.physicalFileMetadata().extension());
-		assertEquals(5L, result.physicalFileMetadata().sizeBytes());
-		assertEquals(HELLO_SHA256, result.physicalFileMetadata().sha256());
-		assertEquals(PhysicalFileStatus.ACTIVE, result.physicalFileMetadata().status());
-		assertEquals(CREATED_AT, result.physicalFileMetadata().createdAt());
-		assertEquals(CREATED_AT, result.physicalFileMetadata().statusChangedAt());
+		assertEquals(
+				CONTENT,
+				Files.readString(result.storedFile().absolutePath()));
+
+		assertTrue(
+				result.storedFile()
+						.relativePath()
+						.startsWith("18/5/"));
+
+		assertEquals(
+				result.storedFile().uuid(),
+				result.physicalFileMetadata().uuid());
+
+		assertEquals(
+				ORIGINAL_NAME,
+				result.physicalFileMetadata().originalName());
+
+		assertEquals(
+				result.storedFile().relativePath(),
+				result.physicalFileMetadata().relativePath());
+
+		assertEquals(
+				MIME_TYPE,
+				result.physicalFileMetadata().mimeType());
+
+		assertEquals(
+				"png",
+				result.physicalFileMetadata().extension());
+
+		assertEquals(
+				5L,
+				result.physicalFileMetadata().sizeBytes());
+
+		assertEquals(
+				HELLO_SHA256,
+				result.physicalFileMetadata().sha256());
+
+		assertEquals(
+				PhysicalFileStatus.ACTIVE,
+				result.physicalFileMetadata().status());
+
+		assertEquals(
+				CREATED_AT,
+				result.physicalFileMetadata().createdAt());
+
+		assertEquals(
+				CREATED_AT,
+				result.physicalFileMetadata().statusChangedAt());
+
 		assertNull(result.physicalFileMetadata().deletedAt());
 
 		assertNotNull(result.fileUsageMetadata().uuid());
-		assertEquals(result.physicalFileMetadata().id(), result.fileUsageMetadata().physicalFileId());
+
+		assertEquals(
+				result.physicalFileMetadata().id(),
+				result.fileUsageMetadata().physicalFileId());
+
 		assertEquals(USAGE_TYPE, result.fileUsageMetadata().usageType());
+
 		assertEquals(OWNER_TYPE, result.fileUsageMetadata().ownerType());
+
 		assertEquals(OWNER_ID, result.fileUsageMetadata().ownerId());
+
 		assertEquals(DISPLAY_NAME, result.fileUsageMetadata().displayName());
+
 		assertEquals(METADATA_JSON.trim(), result.fileUsageMetadata().metadataJson());
+
 		assertEquals(FileUsageStatus.ACTIVE, result.fileUsageMetadata().status());
+
 		assertEquals(CREATED_AT, result.fileUsageMetadata().createdAt());
+
 		assertNull(result.fileUsageMetadata().deletedAt());
 
 		try (Connection connection = databaseConnectionFactory.createConnection()) {
+
 			PhysicalFileRepository physicalFileRepository = new PhysicalFileRepository();
+
 			FileUsageRepository fileUsageRepository = new FileUsageRepository();
 
 			Optional<PhysicalFileMetadata> foundPhysicalFile = physicalFileRepository.findByUuid(
@@ -265,85 +342,197 @@ class FileSaveServiceTest {
 
 			assertTrue(foundPhysicalFile.isPresent());
 			assertTrue(foundFileUsage.isPresent());
-			assertEquals(result.physicalFileMetadata(), foundPhysicalFile.get());
-			assertEquals(result.fileUsageMetadata(), foundFileUsage.get());
+
+			assertEquals(
+					result.physicalFileMetadata(),
+					foundPhysicalFile.get());
+
+			assertEquals(
+					result.fileUsageMetadata(),
+					foundFileUsage.get());
 		}
 	}
 
 	@Test
-	void shouldSaveFileWithRequiredFieldsOnly() throws IOException, SQLException {
+	void shouldSaveFileWithRequiredFieldsOnly()
+			throws IOException, SQLException {
+
 		FileSaveService fileSaveService = this.createInitializedFileSaveService();
 
 		SaveFileResult result;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			SaveFileCommand command = SaveFileCommand.at(inputStream, ORIGINAL_NAME);
+
+			SaveFileCommand command = SaveFileCommand.at(
+					inputStream,
+					ORIGINAL_NAME);
 
 			result = fileSaveService.save(command);
 		}
 
-		assertEquals("default", result.fileUsageMetadata().usageType());
-		assertNull(result.fileUsageMetadata().ownerType());
-		assertNull(result.fileUsageMetadata().ownerId());
-		assertNull(result.fileUsageMetadata().displayName());
-		assertNull(result.fileUsageMetadata().metadataJson());
-		assertEquals(ORIGINAL_NAME, result.physicalFileMetadata().originalName());
-		assertEquals("png", result.physicalFileMetadata().extension());
-		assertEquals(HELLO_SHA256, result.physicalFileMetadata().sha256());
-		assertTrue(Files.exists(result.storedFile().absolutePath()));
+		assertEquals(
+				"default",
+				result.fileUsageMetadata().usageType());
+
+		assertNull(
+				result.fileUsageMetadata().ownerType());
+
+		assertNull(
+				result.fileUsageMetadata().ownerId());
+
+		assertNull(
+				result.fileUsageMetadata().displayName());
+
+		assertNull(
+				result.fileUsageMetadata().metadataJson());
+
+		assertEquals(
+				ORIGINAL_NAME,
+				result.physicalFileMetadata().originalName());
+
+		assertEquals(
+				"png",
+				result.physicalFileMetadata().extension());
+
+		assertEquals(
+				HELLO_SHA256,
+				result.physicalFileMetadata().sha256());
+
+		assertTrue(
+				Files.exists(
+						result.storedFile().absolutePath()));
 	}
 
 	@Test
-	void shouldReuseExistingPhysicalFileWhenSavingSameContent() throws IOException, SQLException {
+	void shouldReuseExistingPhysicalFileWhenSavingSameContent()
+			throws IOException, SQLException {
+
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
-		FileSaveService fileSaveService = this.createFileSaveService(databaseConnectionFactory);
 
-		SaveFileResult firstResult = this.saveFile(fileSaveService, CONTENT, ORIGINAL_NAME);
-		SaveFileResult secondResult = this.saveFile(fileSaveService, CONTENT, DIFFERENT_ORIGINAL_NAME);
+		FileSaveService fileSaveService = this.createFileSaveService(
+				databaseConnectionFactory);
 
-		assertEquals(firstResult.physicalFileMetadata().id(), secondResult.physicalFileMetadata().id());
-		assertEquals(firstResult.physicalFileMetadata().uuid(), secondResult.physicalFileMetadata().uuid());
-		assertEquals(firstResult.physicalFileMetadata().relativePath(),
+		SaveFileResult firstResult = this.saveFile(
+				fileSaveService,
+				CONTENT,
+				ORIGINAL_NAME);
+
+		SaveFileResult secondResult = this.saveFile(
+				fileSaveService,
+				CONTENT,
+				DIFFERENT_ORIGINAL_NAME);
+
+		assertEquals(
+				firstResult.physicalFileMetadata().id(),
+				secondResult.physicalFileMetadata().id());
+
+		assertEquals(
+				firstResult.physicalFileMetadata().uuid(),
+				secondResult.physicalFileMetadata().uuid());
+
+		assertEquals(
+				firstResult.physicalFileMetadata().relativePath(),
 				secondResult.physicalFileMetadata().relativePath());
-		assertEquals(firstResult.storedFile().absolutePath(), secondResult.storedFile().absolutePath());
 
-		assertNotEquals(firstResult.fileUsageMetadata().id(), secondResult.fileUsageMetadata().id());
-		assertNotEquals(firstResult.fileUsageMetadata().uuid(), secondResult.fileUsageMetadata().uuid());
-		assertEquals(firstResult.physicalFileMetadata().id(), secondResult.fileUsageMetadata().physicalFileId());
+		assertEquals(
+				firstResult.storedFile().absolutePath(),
+				secondResult.storedFile().absolutePath());
 
-		assertEquals(1L, this.countRegularFiles(this.createStorageDirectories().getFilesDirectory()));
-		assertEquals(0L, this.countRegularFiles(this.createStorageDirectories().getTempDirectory()));
+		assertNotEquals(
+				firstResult.fileUsageMetadata().id(),
+				secondResult.fileUsageMetadata().id());
+
+		assertNotEquals(
+				firstResult.fileUsageMetadata().uuid(),
+				secondResult.fileUsageMetadata().uuid());
+
+		assertEquals(
+				firstResult.physicalFileMetadata().id(),
+				secondResult.fileUsageMetadata().physicalFileId());
+
+		assertEquals(
+				1L,
+				this.countRegularFiles(
+						this.createStorageDirectories()
+								.getFilesDirectory()));
+
+		assertEquals(
+				0L,
+				this.countRegularFiles(
+						this.createStorageDirectories()
+								.getTempDirectory()));
 	}
 
 	@Test
-	void shouldCreateNewPhysicalFileWhenContentIsDifferent() throws IOException, SQLException {
+	void shouldCreateNewPhysicalFileWhenContentIsDifferent()
+			throws IOException, SQLException {
+
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
-		FileSaveService fileSaveService = this.createFileSaveService(databaseConnectionFactory);
 
-		SaveFileResult firstResult = this.saveFile(fileSaveService, CONTENT, ORIGINAL_NAME);
-		SaveFileResult secondResult = this.saveFile(fileSaveService, DIFFERENT_CONTENT, ORIGINAL_NAME);
+		FileSaveService fileSaveService = this.createFileSaveService(
+				databaseConnectionFactory);
 
-		assertNotEquals(firstResult.physicalFileMetadata().id(), secondResult.physicalFileMetadata().id());
-		assertNotEquals(firstResult.physicalFileMetadata().uuid(), secondResult.physicalFileMetadata().uuid());
-		assertNotEquals(firstResult.physicalFileMetadata().relativePath(),
+		SaveFileResult firstResult = this.saveFile(
+				fileSaveService,
+				CONTENT,
+				ORIGINAL_NAME);
+
+		SaveFileResult secondResult = this.saveFile(
+				fileSaveService,
+				DIFFERENT_CONTENT,
+				ORIGINAL_NAME);
+
+		assertNotEquals(
+				firstResult.physicalFileMetadata().id(),
+				secondResult.physicalFileMetadata().id());
+
+		assertNotEquals(
+				firstResult.physicalFileMetadata().uuid(),
+				secondResult.physicalFileMetadata().uuid());
+
+		assertNotEquals(
+				firstResult.physicalFileMetadata().relativePath(),
 				secondResult.physicalFileMetadata().relativePath());
-		assertNotEquals(firstResult.physicalFileMetadata().sha256(), secondResult.physicalFileMetadata().sha256());
 
-		assertNotEquals(firstResult.fileUsageMetadata().id(), secondResult.fileUsageMetadata().id());
-		assertNotEquals(firstResult.fileUsageMetadata().uuid(), secondResult.fileUsageMetadata().uuid());
+		assertNotEquals(
+				firstResult.physicalFileMetadata().sha256(),
+				secondResult.physicalFileMetadata().sha256());
 
-		assertEquals(2L, this.countRegularFiles(this.createStorageDirectories().getFilesDirectory()));
-		assertEquals(0L, this.countRegularFiles(this.createStorageDirectories().getTempDirectory()));
+		assertNotEquals(
+				firstResult.fileUsageMetadata().id(),
+				secondResult.fileUsageMetadata().id());
+
+		assertNotEquals(
+				firstResult.fileUsageMetadata().uuid(),
+				secondResult.fileUsageMetadata().uuid());
+
+		assertEquals(
+				2L,
+				this.countRegularFiles(
+						this.createStorageDirectories()
+								.getFilesDirectory()));
+
+		assertEquals(
+				0L,
+				this.countRegularFiles(
+						this.createStorageDirectories()
+								.getTempDirectory()));
 	}
 
 	@Test
 	void shouldMarkOrphanedPhysicalFileAsActiveWhenSavingSameContent() throws IOException, SQLException {
+
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
 		FileSaveService firstFileSaveService = this.createFileSaveService(databaseConnectionFactory);
-		SaveFileResult firstResult = this.saveFile(firstFileSaveService, CONTENT, ORIGINAL_NAME);
+
+		SaveFileResult firstResult = this.saveFile(
+				firstFileSaveService,
+				CONTENT,
+				ORIGINAL_NAME);
 
 		try (Connection connection = databaseConnectionFactory.createConnection()) {
+
 			this.markPhysicalFileAsOrphaned(
 					connection,
 					firstResult.physicalFileMetadata().id());
@@ -353,17 +542,36 @@ class FileSaveServiceTest {
 				databaseConnectionFactory,
 				SECOND_FIXED_CLOCK);
 
-		SaveFileResult secondResult = this.saveFile(secondFileSaveService, CONTENT, DIFFERENT_ORIGINAL_NAME);
+		SaveFileResult secondResult = this.saveFile(
+				secondFileSaveService,
+				CONTENT,
+				DIFFERENT_ORIGINAL_NAME);
 
-		assertEquals(firstResult.physicalFileMetadata().id(), secondResult.physicalFileMetadata().id());
-		assertEquals(PhysicalFileStatus.ACTIVE, secondResult.physicalFileMetadata().status());
-		assertEquals(SECOND_CREATED_AT, secondResult.physicalFileMetadata().statusChangedAt());
-		assertNull(secondResult.physicalFileMetadata().deletedAt());
+		assertEquals(
+				firstResult.physicalFileMetadata().id(),
+				secondResult.physicalFileMetadata().id());
 
-		assertNotEquals(firstResult.fileUsageMetadata().id(), secondResult.fileUsageMetadata().id());
-		assertEquals(firstResult.physicalFileMetadata().id(), secondResult.fileUsageMetadata().physicalFileId());
+		assertEquals(
+				PhysicalFileStatus.ACTIVE,
+				secondResult.physicalFileMetadata().status());
+
+		assertEquals(
+				SECOND_CREATED_AT,
+				secondResult.physicalFileMetadata().statusChangedAt());
+
+		assertNull(
+				secondResult.physicalFileMetadata().deletedAt());
+
+		assertNotEquals(
+				firstResult.fileUsageMetadata().id(),
+				secondResult.fileUsageMetadata().id());
+
+		assertEquals(
+				firstResult.physicalFileMetadata().id(),
+				secondResult.fileUsageMetadata().physicalFileId());
 
 		try (Connection connection = databaseConnectionFactory.createConnection()) {
+
 			PhysicalFileRepository physicalFileRepository = new PhysicalFileRepository();
 
 			PhysicalFileMetadata foundPhysicalFile = physicalFileRepository.findById(
@@ -371,22 +579,96 @@ class FileSaveServiceTest {
 					firstResult.physicalFileMetadata().id())
 					.orElseThrow();
 
-			assertEquals(PhysicalFileStatus.ACTIVE, foundPhysicalFile.status());
-			assertEquals(SECOND_CREATED_AT, foundPhysicalFile.statusChangedAt());
-			assertNull(foundPhysicalFile.deletedAt());
+			assertEquals(
+					PhysicalFileStatus.ACTIVE,
+					foundPhysicalFile.status());
+
+			assertEquals(
+					SECOND_CREATED_AT,
+					foundPhysicalFile.statusChangedAt());
+
+			assertNull(
+					foundPhysicalFile.deletedAt());
 		}
 
-		assertEquals(1L, this.countRegularFiles(this.createStorageDirectories().getFilesDirectory()));
-		assertEquals(0L, this.countRegularFiles(this.createStorageDirectories().getTempDirectory()));
+		assertEquals(
+				1L,
+				this.countRegularFiles(
+						this.createStorageDirectories()
+								.getFilesDirectory()));
+
+		assertEquals(
+				0L,
+				this.countRegularFiles(
+						this.createStorageDirectories()
+								.getTempDirectory()));
+	}
+
+	@Test
+	void shouldDeleteStagedFileWhenFinalStorageFails() throws IOException, SQLException {
+		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
+
+		StorageDirectories storageDirectories = this.createStorageDirectories();
+
+		FileSaveService fileSaveService = this.createFileSaveService(databaseConnectionFactory);
+
+		/*
+		 * Replace the physical files directory with a regular file so that
+		 * FinalFileMover cannot create the target hash directories.
+		 */
+		Files.delete(storageDirectories.getFilesDirectory());
+
+		Files.writeString(
+				storageDirectories.getFilesDirectory(),
+				"blocked",
+				StandardCharsets.UTF_8);
+
+		SQLException exception = assertThrows(
+				SQLException.class,
+				() -> this.saveFile(
+						fileSaveService,
+						CONTENT,
+						ORIGINAL_NAME));
+
+		assertEquals("Transaction failed",
+				exception.getMessage());
+
+		assertTrue(exception.getCause() instanceof IOException);
+
+		assertEquals(0L, this.countRegularFiles(storageDirectories.getTempDirectory()));
+	}
+
+	@Test
+	void shouldDeleteStoredFileWhenMetadataPersistenceFails() throws IOException, SQLException {
+
+		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
+
+		this.dropFileUsageTable(databaseConnectionFactory);
+
+		FileSaveService fileSaveService = this.createFileSaveService(databaseConnectionFactory);
+
+		SQLException exception = assertThrows(
+				SQLException.class,
+				() -> this.saveFile(
+						fileSaveService,
+						CONTENT,
+						ORIGINAL_NAME));
+
+		assertTrue(exception.getMessage() != null);
+
+		StorageDirectories storageDirectories = this.createStorageDirectories();
+
+		assertEquals(0L, this.countRegularFiles(storageDirectories.getFilesDirectory()));
+		assertEquals(0L, this.countRegularFiles(storageDirectories.getTempDirectory()));
 	}
 
 	// ? helpers
 
-	private SaveFileResult saveFile(
-			FileSaveService fileSaveService,
-			String content,
-			String originalName) throws IOException, SQLException {
+	private SaveFileResult saveFile(FileSaveService fileSaveService, String content, String originalName)
+			throws IOException, SQLException {
+
 		try (InputStream inputStream = this.createInputStream(content)) {
+
 			SaveFileCommand command = SaveFileCommand.at(
 					inputStream,
 					originalName,
@@ -412,9 +694,18 @@ class FileSaveServiceTest {
 				""";
 
 		try (PreparedStatement statement = connection.prepareStatement(sql)) {
-			statement.setInt(1, PhysicalFileStatus.ORPHANED.getCode());
-			statement.setLong(2, ORPHANED_AT);
-			statement.setLong(3, physicalFileId);
+
+			statement.setInt(
+					1,
+					PhysicalFileStatus.ORPHANED.getCode());
+
+			statement.setLong(
+					2,
+					ORPHANED_AT);
+
+			statement.setLong(
+					3,
+					physicalFileId);
 
 			statement.executeUpdate();
 		}
@@ -442,23 +733,28 @@ class FileSaveServiceTest {
 		return this.createFileSaveService(databaseConnectionFactory, FIXED_CLOCK);
 	}
 
-	private FileSaveService createFileSaveService(
-			DatabaseConnectionFactory databaseConnectionFactory,
-			Clock clock) {
+	private FileSaveService createFileSaveService(DatabaseConnectionFactory databaseConnectionFactory, Clock clock) {
 		return new FileSaveService(
 				this.createLocalFileStorage(),
 				new LocalFileDeleter(),
-				new MetadataTransactionManager(databaseConnectionFactory),
+				new MetadataTransactionManager(
+						databaseConnectionFactory),
 				new PhysicalFileRepository(),
 				new FileUsageRepository(),
 				this.createStorageDirectories(),
 				clock);
 	}
 
-	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException, SQLException {
+	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory()
+			throws IOException, SQLException {
+
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
-		MetadataSchemaInitializer metadataSchemaInitializer = new MetadataSchemaInitializer(databaseConnectionFactory);
+
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(
+				storageDirectories);
+
+		MetadataSchemaInitializer metadataSchemaInitializer = new MetadataSchemaInitializer(
+				databaseConnectionFactory);
 
 		metadataSchemaInitializer.initialize();
 
@@ -466,42 +762,55 @@ class FileSaveServiceTest {
 	}
 
 	private LocalFileStorage createLocalFileStorage() {
-		PocketFilesConfig config = this.createConfig();
+		PocketFilesConfig config = this.createSha256Config();
+
 		StorageDirectories storageDirectories = new StorageDirectories(config);
 
 		return new LocalFileStorage(
 				new TempFileWriter(storageDirectories),
 				new Sha256Calculator(),
-				new LocalPathStrategy(config),
+				FilePathStrategyFactory.at(
+						config.getFilePathLayout()),
 				new FinalFileMover(storageDirectories));
 	}
 
 	private StorageDirectories createInitializedStorageDirectories() throws IOException {
+
 		StorageDirectories storageDirectories = this.createStorageDirectories();
 
-		StorageInitializer storageInitializer = new StorageInitializer(storageDirectories);
+		StorageInitializer storageInitializer = new StorageInitializer(
+				storageDirectories);
+
 		storageInitializer.initialize();
 
 		return storageDirectories;
 	}
 
 	private StorageDirectories createStorageDirectories() {
-		return new StorageDirectories(this.createConfig());
+		return new StorageDirectories(this.createSha256Config());
 	}
 
 	private MetadataTransactionManager createMetadataTransactionManager() {
-		return new MetadataTransactionManager(
-				new DatabaseConnectionFactory(this.createStorageDirectories()));
+		return new MetadataTransactionManager(new DatabaseConnectionFactory(this.createStorageDirectories()));
 	}
 
-	private PocketFilesConfig createConfig() {
+	private PocketFilesConfig createSha256Config() {
 		return PocketFilesConfig.builder()
 				.baseDirectory(this.tempDir.resolve("pocket-files"))
-				.directoryDepth(DirectoryDepth.DAY)
+				.filePathLayout(Sha256FilePathLayout.at(2, 1))
 				.build();
 	}
 
 	private InputStream createInputStream(String content) {
 		return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+	}
+
+	private void dropFileUsageTable(DatabaseConnectionFactory databaseConnectionFactory) throws SQLException {
+		try (
+				Connection connection = databaseConnectionFactory.createConnection();
+
+				Statement statement = connection.createStatement()) {
+			statement.executeUpdate("DROP TABLE file_usages");
+		}
 	}
 }

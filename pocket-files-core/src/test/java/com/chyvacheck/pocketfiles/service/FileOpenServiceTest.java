@@ -1,7 +1,7 @@
 package com.chyvacheck.pocketfiles.service;
 
-import com.chyvacheck.pocketfiles.config.DirectoryDepth;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
+import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
 import com.chyvacheck.pocketfiles.metadata.MetadataSchemaInitializer;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -37,7 +37,7 @@ class FileOpenServiceTest {
 
 	private static final String ORIGINAL_NAME = "photo.png";
 
-	private static final String RELATIVE_PATH = "2026/01/02/550e8400-e29b-41d4-a716-446655440000.png";
+	private static final String RELATIVE_PATH = "18/5/550e8400-e29b-41d4-a716-446655440000.png";
 
 	private static final String MIME_TYPE = "image/png";
 
@@ -53,6 +53,8 @@ class FileOpenServiceTest {
 
 	@TempDir
 	Path tempDir;
+
+	// ? constructor
 
 	@Test
 	void shouldThrowExceptionWhenDatabaseConnectionFactoryIsNull() {
@@ -105,6 +107,8 @@ class FileOpenServiceTest {
 
 		assertEquals("storageDirectories must not be null", exception.getMessage());
 	}
+
+	// ? open
 
 	@Test
 	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException {
@@ -205,6 +209,8 @@ class FileOpenServiceTest {
 				context.storageDirectories().resolveFilePath(RELATIVE_PATH).toString(),
 				exception.getMessage());
 	}
+
+	// ? helpers
 
 	private TestContext createTestContext() throws IOException, SQLException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
@@ -311,13 +317,15 @@ class FileOpenServiceTest {
 	}
 
 	private StorageDirectories createStorageDirectories() {
-		return new StorageDirectories(this.createConfig());
+		return new StorageDirectories(this.createSha256Config());
 	}
 
-	private PocketFilesConfig createConfig() {
+	private PocketFilesConfig createSha256Config() {
 		return PocketFilesConfig.builder()
-				.baseDirectory(this.tempDir.resolve("pocket-files"))
-				.directoryDepth(DirectoryDepth.DAY)
+				.baseDirectory(
+						this.tempDir.resolve("pocket-files"))
+				.filePathLayout(
+						Sha256FilePathLayout.at(2, 1))
 				.build();
 	}
 

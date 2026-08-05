@@ -22,6 +22,8 @@ class FinalFileMoverTest {
 
 	private static final String RELATIVE_PATH = "2026/01/02/file.txt";
 
+	// ? constructor
+
 	@Test
 	void shouldThrowExceptionWhenStorageDirectoriesIsNull() {
 		// Act + Assert
@@ -33,6 +35,8 @@ class FinalFileMoverTest {
 		assertEquals("storageDirectories must not be null", exception.getMessage());
 	}
 
+	// ? move
+
 	@Test
 	void shouldThrowExceptionWhenTempFilePathIsNull() throws IOException {
 		// Arrange
@@ -42,8 +46,7 @@ class FinalFileMoverTest {
 		// Act + Assert
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> finalFileMover.move(null,
-						RELATIVE_PATH));
+				() -> finalFileMover.move(null, RELATIVE_PATH));
 
 		// Assert
 		assertEquals("tempFilePath must not be null", exception.getMessage());
@@ -52,10 +55,10 @@ class FinalFileMoverTest {
 	@Test
 	void shouldThrowExceptionWhenRelativePathIsNull() throws IOException {
 		// Arrange
-		StorageDirectories storageDirectories = createStorageDirectories();
-		FinalFileMover finalFileMover = createInitializedFinalFileMover(storageDirectories);
+		StorageDirectories storageDirectories = this.createStorageDirectories();
+		FinalFileMover finalFileMover = this.createInitializedFinalFileMover(storageDirectories);
 
-		Path tempFilePath = createTempFile(storageDirectories);
+		Path tempFilePath = this.createTempFile(storageDirectories);
 
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
@@ -66,12 +69,30 @@ class FinalFileMoverTest {
 	}
 
 	@Test
+	void shouldThrowExceptionWhenRelativePathIsBlank() throws IOException {
+		// Arrange
+		StorageDirectories storageDirectories = this.createStorageDirectories();
+		FinalFileMover finalFileMover = this.createInitializedFinalFileMover(storageDirectories);
+
+		Path tempFilePath = this.createTempFile(storageDirectories);
+
+		IllegalArgumentException exception = assertThrows(
+				IllegalArgumentException.class,
+				() -> finalFileMover.move(
+						tempFilePath,
+						"   "));
+
+		// Assert
+		assertEquals("relativePath must not be blank", exception.getMessage());
+	}
+
+	@Test
 	void shouldCreateParentDirectories() throws IOException {
 		// Arrange
 		StorageDirectories storageDirectories = createStorageDirectories();
 		FinalFileMover finalFileMover = createInitializedFinalFileMover(storageDirectories);
 
-		Path tempFilePath = createTempFile(storageDirectories);
+		Path tempFilePath = this.createTempFile(storageDirectories);
 
 		// Act
 		Path finalPath = finalFileMover.move(tempFilePath, RELATIVE_PATH);
@@ -86,7 +107,7 @@ class FinalFileMoverTest {
 		StorageDirectories storageDirectories = createStorageDirectories();
 		FinalFileMover finalFileMover = createInitializedFinalFileMover(storageDirectories);
 
-		Path tempFilePath = createTempFile(storageDirectories);
+		Path tempFilePath = this.createTempFile(storageDirectories);
 
 		Files.writeString(tempFilePath, "Hello", StandardCharsets.UTF_8);
 
@@ -107,7 +128,7 @@ class FinalFileMoverTest {
 		StorageDirectories storageDirectories = createStorageDirectories();
 		FinalFileMover finalFileMover = createInitializedFinalFileMover(storageDirectories);
 
-		Path tempFilePath = createTempFile(storageDirectories);
+		Path tempFilePath = this.createTempFile(storageDirectories);
 
 		// Act
 		finalFileMover.move(tempFilePath, RELATIVE_PATH);
@@ -122,7 +143,7 @@ class FinalFileMoverTest {
 		StorageDirectories storageDirectories = createStorageDirectories();
 		FinalFileMover finalFileMover = createInitializedFinalFileMover(storageDirectories);
 
-		Path tempFilePath = createTempFile(storageDirectories);
+		Path tempFilePath = this.createTempFile(storageDirectories);
 
 		// Act + Assert
 		IllegalArgumentException exception = assertThrows(
@@ -132,9 +153,11 @@ class FinalFileMoverTest {
 		assertEquals("relativePath escapes files directory", exception.getMessage());
 	}
 
+	// ? helpers
+
 	/**
 	 * Creates a configuration object that contains storage settings.
-	 * 
+	 *
 	 * @return the configuration object
 	 */
 	private StorageDirectories createStorageDirectories() {
@@ -148,7 +171,7 @@ class FinalFileMoverTest {
 
 	/**
 	 * Creates a temporary file in the temporary directory.
-	 * 
+	 *
 	 * @param storageDirectories the storage directories
 	 * @return the path of the created temporary file
 	 * @throws IOException if the temporary file cannot be created
@@ -162,7 +185,7 @@ class FinalFileMoverTest {
 
 	/**
 	 * Creates an initialized FinalFileMover object.
-	 * 
+	 *
 	 * @param storageDirectories the storage directories
 	 * @return the initialized FinalFileMover object
 	 * @throws IOException if the storage directories cannot be initialized

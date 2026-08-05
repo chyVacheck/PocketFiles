@@ -105,8 +105,10 @@ public final class FileSaveService {
 
 		AtomicReference<StoredFile> storedFileForCleanup = new AtomicReference<>();
 
+		SaveFileResult result;
+
 		try {
-			SaveFileResult result = this.transactionManager.execute(connection -> {
+			result = this.transactionManager.execute(connection -> {
 				Optional<PhysicalFileMetadata> existingPhysicalFile = this.physicalFileRepository
 						.findBySha256AndSizeBytes(
 								connection,
@@ -133,15 +135,20 @@ public final class FileSaveService {
 						storedFile,
 						createdAt);
 			});
-
-			this.localFileDeleter.deleteIfExists(stagedFile);
-
-			return result;
-		} catch (SQLException exception) {
+		} catch (SQLException | RuntimeException exception) {
 			this.cleanupAfterFailedSave(stagedFile, storedFileForCleanup.get(), exception);
 
 			throw exception;
 		}
+
+		/*
+		 * For deduplication, the staged copy still exists because the previously
+		 * stored physical file was reused. For a newly stored file, this operation
+		 * is harmless because the staged file was already moved.
+		 */
+		this.localFileDeleter.deleteIfExists(stagedFile);
+
+		return result;
 	}
 
 	/**
@@ -275,7 +282,7 @@ public final class FileSaveService {
 	private void cleanupAfterFailedSave(
 			StagedFile stagedFile,
 			StoredFile storedFile,
-			SQLException exception) {
+			Exception exception) {
 		try {
 			if (storedFile != null) {
 				this.localFileDeleter.deleteIfExists(storedFile);

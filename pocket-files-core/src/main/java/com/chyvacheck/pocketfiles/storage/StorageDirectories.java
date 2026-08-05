@@ -104,9 +104,11 @@ public final class StorageDirectories {
 	 *                                  files directory
 	 */
 	public Path resolveFilePath(String relativePath) {
-		Objects.requireNonNull(
-				relativePath,
-				"relativePath must not be null");
+		Objects.requireNonNull(relativePath, "relativePath must not be null");
+
+		if (relativePath.isBlank()) {
+			throw new IllegalArgumentException("relativePath must not be blank");
+		}
 
 		Path filesDirectory = this.getFilesDirectory().normalize();
 
@@ -115,8 +117,7 @@ public final class StorageDirectories {
 				.normalize();
 
 		if (!resolvedPath.startsWith(filesDirectory)) {
-			throw new IllegalArgumentException(
-					"relativePath escapes files directory");
+			throw new IllegalArgumentException("relativePath escapes files directory");
 		}
 
 		return resolvedPath;

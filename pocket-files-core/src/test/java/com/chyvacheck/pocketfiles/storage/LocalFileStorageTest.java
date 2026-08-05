@@ -2,6 +2,12 @@ package com.chyvacheck.pocketfiles.storage;
 
 import com.chyvacheck.pocketfiles.config.DirectoryDepth;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
+import com.chyvacheck.pocketfiles.config.path.DateFilePathLayout;
+import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
+import com.chyvacheck.pocketfiles.storage.path.DateFilePathStrategy;
+import com.chyvacheck.pocketfiles.storage.path.FilePathStrategy;
+import com.chyvacheck.pocketfiles.storage.path.Sha256FilePathStrategy;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,10 +49,12 @@ class LocalFileStorageTest {
 				() -> new LocalFileStorage(
 						null,
 						this.createSha256Calculator(),
-						this.createLocalPathStrategy(),
+						this.createDateFilePathStrategy(),
 						this.createFinalFileMover()));
 
-		assertEquals("tempFileWriter must not be null", exception.getMessage());
+		assertEquals(
+				"tempFileWriter must not be null",
+				exception.getMessage());
 	}
 
 	@Test
@@ -56,14 +64,16 @@ class LocalFileStorageTest {
 				() -> new LocalFileStorage(
 						this.createTempFileWriter(),
 						null,
-						this.createLocalPathStrategy(),
+						this.createDateFilePathStrategy(),
 						this.createFinalFileMover()));
 
-		assertEquals("sha256Calculator must not be null", exception.getMessage());
+		assertEquals(
+				"sha256Calculator must not be null",
+				exception.getMessage());
 	}
 
 	@Test
-	void shouldThrowExceptionWhenLocalPathStrategyIsNull() {
+	void shouldThrowExceptionWhenFilePathStrategyIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new LocalFileStorage(
@@ -72,7 +82,9 @@ class LocalFileStorageTest {
 						null,
 						this.createFinalFileMover()));
 
-		assertEquals("localPathStrategy must not be null", exception.getMessage());
+		assertEquals(
+				"filePathStrategy must not be null",
+				exception.getMessage());
 	}
 
 	@Test
@@ -82,48 +94,70 @@ class LocalFileStorageTest {
 				() -> new LocalFileStorage(
 						this.createTempFileWriter(),
 						this.createSha256Calculator(),
-						this.createLocalPathStrategy(),
+						this.createDateFilePathStrategy(),
 						null));
 
-		assertEquals("finalFileMover must not be null", exception.getMessage());
+		assertEquals(
+				"finalFileMover must not be null",
+				exception.getMessage());
 	}
 
 	// ? stage
 
 	@Test
-	void shouldThrowExceptionWhenStageInputStreamIsNull() throws IOException {
+	void shouldThrowExceptionWhenStageInputStreamIsNull()
+			throws IOException {
+
 		LocalFileStorage localFileStorage = this.createInitializedLocalFileStorage();
 
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> localFileStorage.stage(null, ORIGINAL_NAME));
+				() -> localFileStorage.stage(
+						null,
+						ORIGINAL_NAME));
 
-		assertEquals("inputStream must not be null", exception.getMessage());
+		assertEquals(
+				"inputStream must not be null",
+				exception.getMessage());
 	}
 
 	@Test
-	void shouldThrowExceptionWhenStageOriginalNameIsNull() throws IOException {
+	void shouldThrowExceptionWhenStageOriginalNameIsNull()
+			throws IOException {
+
 		LocalFileStorage localFileStorage = this.createInitializedLocalFileStorage();
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
+
 			NullPointerException exception = assertThrows(
 					NullPointerException.class,
-					() -> localFileStorage.stage(inputStream, null));
+					() -> localFileStorage.stage(
+							inputStream,
+							null));
 
-			assertEquals("originalName must not be null", exception.getMessage());
+			assertEquals(
+					"originalName must not be null",
+					exception.getMessage());
 		}
 	}
 
 	@Test
-	void shouldThrowExceptionWhenStageOriginalNameIsBlank() throws IOException {
+	void shouldThrowExceptionWhenStageOriginalNameIsBlank()
+			throws IOException {
+
 		LocalFileStorage localFileStorage = this.createInitializedLocalFileStorage();
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
+
 			IllegalArgumentException exception = assertThrows(
 					IllegalArgumentException.class,
-					() -> localFileStorage.stage(inputStream, "   "));
+					() -> localFileStorage.stage(
+							inputStream,
+							"   "));
 
-			assertEquals("originalName must not be blank", exception.getMessage());
+			assertEquals(
+					"originalName must not be blank",
+					exception.getMessage());
 		}
 	}
 
@@ -134,17 +168,37 @@ class LocalFileStorageTest {
 		StagedFile stagedFile;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			stagedFile = localFileStorage.stage(inputStream, ORIGINAL_NAME);
+
+			stagedFile = localFileStorage.stage(
+					inputStream,
+					ORIGINAL_NAME);
 		}
 
-		assertEquals(ORIGINAL_NAME, stagedFile.originalName());
-		assertEquals("png", stagedFile.extension());
-		assertEquals(5L, stagedFile.sizeBytes());
-		assertEquals(HELLO_SHA256, stagedFile.sha256());
+		assertEquals(
+				ORIGINAL_NAME,
+				stagedFile.originalName());
 
-		assertTrue(Files.exists(stagedFile.tempFilePath()));
-		assertTrue(Files.isRegularFile(stagedFile.tempFilePath()));
-		assertEquals(CONTENT, Files.readString(stagedFile.tempFilePath()));
+		assertEquals(
+				"png",
+				stagedFile.extension());
+
+		assertEquals(
+				5L,
+				stagedFile.sizeBytes());
+
+		assertEquals(
+				HELLO_SHA256,
+				stagedFile.sha256());
+
+		assertTrue(
+				Files.exists(stagedFile.tempFilePath()));
+
+		assertTrue(
+				Files.isRegularFile(stagedFile.tempFilePath()));
+
+		assertEquals(
+				CONTENT,
+				Files.readString(stagedFile.tempFilePath()));
 	}
 
 	@Test
@@ -154,17 +208,35 @@ class LocalFileStorageTest {
 		StagedFile stagedFile;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			stagedFile = localFileStorage.stage(inputStream, ORIGINAL_NAME_WITHOUT_EXTENSION);
+
+			stagedFile = localFileStorage.stage(
+					inputStream,
+					ORIGINAL_NAME_WITHOUT_EXTENSION);
 		}
 
-		assertEquals(ORIGINAL_NAME_WITHOUT_EXTENSION, stagedFile.originalName());
-		assertNull(stagedFile.extension());
-		assertEquals(5L, stagedFile.sizeBytes());
-		assertEquals(HELLO_SHA256, stagedFile.sha256());
+		assertEquals(
+				ORIGINAL_NAME_WITHOUT_EXTENSION,
+				stagedFile.originalName());
 
-		assertTrue(Files.exists(stagedFile.tempFilePath()));
-		assertTrue(Files.isRegularFile(stagedFile.tempFilePath()));
-		assertEquals(CONTENT, Files.readString(stagedFile.tempFilePath()));
+		assertNull(stagedFile.extension());
+
+		assertEquals(
+				5L,
+				stagedFile.sizeBytes());
+
+		assertEquals(
+				HELLO_SHA256,
+				stagedFile.sha256());
+
+		assertTrue(
+				Files.exists(stagedFile.tempFilePath()));
+
+		assertTrue(
+				Files.isRegularFile(stagedFile.tempFilePath()));
+
+		assertEquals(
+				CONTENT,
+				Files.readString(stagedFile.tempFilePath()));
 	}
 
 	@Test
@@ -174,111 +246,246 @@ class LocalFileStorageTest {
 		StagedFile stagedFile;
 
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			stagedFile = localFileStorage.stage(inputStream, " photo.PNG ");
+
+			stagedFile = localFileStorage.stage(
+					inputStream,
+					" photo.PNG ");
 		}
 
-		assertEquals(ORIGINAL_NAME, stagedFile.originalName());
-		assertEquals("png", stagedFile.extension());
+		assertEquals(
+				ORIGINAL_NAME,
+				stagedFile.originalName());
+
+		assertEquals(
+				"png",
+				stagedFile.extension());
 	}
 
 	// ? store
 
 	@Test
-	void shouldThrowExceptionWhenStoreStagedFileIsNull() throws IOException {
+	void shouldThrowExceptionWhenStoreStagedFileIsNull()
+			throws IOException {
+
 		LocalFileStorage localFileStorage = this.createInitializedLocalFileStorage();
 
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> localFileStorage.store(null, DATE_TIME));
+				() -> localFileStorage.store(
+						null,
+						DATE_TIME));
 
-		assertEquals("stagedFile must not be null", exception.getMessage());
+		assertEquals(
+				"stagedFile must not be null",
+				exception.getMessage());
 	}
 
 	@Test
-	void shouldThrowExceptionWhenStoreDateTimeIsNull() throws IOException {
+	void shouldThrowExceptionWhenStoreDateTimeIsNull()
+			throws IOException {
+
 		LocalFileStorage localFileStorage = this.createInitializedLocalFileStorage();
+
 		StagedFile stagedFile = this.stageTestFile(localFileStorage);
 
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> localFileStorage.store(stagedFile, null));
+				() -> localFileStorage.store(
+						stagedFile,
+						null));
 
-		assertEquals("dateTime must not be null", exception.getMessage());
+		assertEquals(
+				"dateTime must not be null",
+				exception.getMessage());
 	}
 
 	@Test
-	void shouldStoreStagedFile() throws IOException {
+	void shouldStoreStagedFileUsingDateFilePathStrategy()
+			throws IOException {
+
 		LocalFileStorage localFileStorage = this.createInitializedLocalFileStorage();
+
 		StagedFile stagedFile = this.stageTestFile(localFileStorage);
 
 		Path tempFilePath = stagedFile.tempFilePath();
 
-		StoredFile storedFile = localFileStorage.store(stagedFile, DATE_TIME);
+		StoredFile storedFile = localFileStorage.store(
+				stagedFile,
+				DATE_TIME);
 
-		assertEquals(ORIGINAL_NAME, storedFile.originalName());
-		assertEquals("png", storedFile.extension());
-		assertEquals(5L, storedFile.sizeBytes());
-		assertEquals(HELLO_SHA256, storedFile.sha256());
+		assertEquals(
+				ORIGINAL_NAME,
+				storedFile.originalName());
 
-		assertTrue(storedFile.relativePath().startsWith("2026/01/02/"));
-		assertTrue(storedFile.relativePath().endsWith(".png"));
+		assertEquals(
+				"png",
+				storedFile.extension());
 
-		assertFalse(Files.exists(tempFilePath));
-		assertTrue(Files.exists(storedFile.absolutePath()));
-		assertTrue(Files.isRegularFile(storedFile.absolutePath()));
-		assertEquals(CONTENT, Files.readString(storedFile.absolutePath()));
+		assertEquals(
+				5L,
+				storedFile.sizeBytes());
+
+		assertEquals(
+				HELLO_SHA256,
+				storedFile.sha256());
+
+		assertTrue(
+				storedFile.relativePath()
+						.startsWith("2026/01/02/"));
+
+		assertTrue(
+				storedFile.relativePath()
+						.endsWith(".png"));
+
+		assertFalse(
+				Files.exists(tempFilePath));
+
+		assertTrue(
+				Files.exists(storedFile.absolutePath()));
+
+		assertTrue(
+				Files.isRegularFile(storedFile.absolutePath()));
+
+		assertEquals(
+				CONTENT,
+				Files.readString(storedFile.absolutePath()));
+	}
+
+	@Test
+	void shouldStoreStagedFileUsingSha256FilePathStrategy()
+			throws IOException {
+
+		LocalFileStorage localFileStorage = this.createInitializedLocalFileStorage(
+				this.createSha256FilePathStrategy());
+
+		StagedFile stagedFile = this.stageTestFile(localFileStorage);
+
+		Path tempFilePath = stagedFile.tempFilePath();
+
+		StoredFile storedFile = localFileStorage.store(
+				stagedFile,
+				DATE_TIME);
+
+		assertEquals(
+				ORIGINAL_NAME,
+				storedFile.originalName());
+
+		assertEquals(
+				"png",
+				storedFile.extension());
+
+		assertEquals(
+				5L,
+				storedFile.sizeBytes());
+
+		assertEquals(
+				HELLO_SHA256,
+				storedFile.sha256());
+
+		assertTrue(
+				storedFile.relativePath()
+						.startsWith("18/5f/"));
+
+		assertTrue(
+				storedFile.relativePath()
+						.endsWith(".png"));
+
+		assertFalse(
+				Files.exists(tempFilePath));
+
+		assertTrue(
+				Files.exists(storedFile.absolutePath()));
+
+		assertTrue(
+				Files.isRegularFile(storedFile.absolutePath()));
+
+		assertEquals(
+				CONTENT,
+				Files.readString(storedFile.absolutePath()));
 	}
 
 	// ? helpers
 
-	private StagedFile stageTestFile(LocalFileStorage localFileStorage) throws IOException {
+	private StagedFile stageTestFile(
+			LocalFileStorage localFileStorage) throws IOException {
+
 		try (InputStream inputStream = this.createInputStream(CONTENT)) {
-			return localFileStorage.stage(inputStream, ORIGINAL_NAME);
+
+			return localFileStorage.stage(
+					inputStream,
+					ORIGINAL_NAME);
 		}
 	}
 
-	private PocketFilesConfig createConfig() {
+	private PocketFilesConfig createStorageConfig() {
 		return PocketFilesConfig.builder()
-				.baseDirectory(this.tempDir.resolve("pocket-files"))
-				.directoryDepth(DirectoryDepth.DAY)
+				.baseDirectory(
+						this.tempDir.resolve("pocket-files"))
+				.filePathLayout(
+						DateFilePathLayout.at(
+								DirectoryDepth.DAY))
 				.build();
 	}
 
 	private StorageDirectories createStorageDirectories() {
-		return new StorageDirectories(this.createConfig());
+		return new StorageDirectories(
+				this.createStorageConfig());
 	}
 
 	private TempFileWriter createTempFileWriter() {
-		return new TempFileWriter(this.createStorageDirectories());
+		return new TempFileWriter(
+				this.createStorageDirectories());
 	}
 
 	private Sha256Calculator createSha256Calculator() {
 		return new Sha256Calculator();
 	}
 
-	private LocalPathStrategy createLocalPathStrategy() {
-		return new LocalPathStrategy(this.createConfig());
+	private FilePathStrategy createDateFilePathStrategy() {
+		return DateFilePathStrategy.at(
+				DateFilePathLayout.at(
+						DirectoryDepth.DAY));
+	}
+
+	private FilePathStrategy createSha256FilePathStrategy() {
+		return Sha256FilePathStrategy.at(
+				Sha256FilePathLayout.at(2, 2));
 	}
 
 	private FinalFileMover createFinalFileMover() {
-		return new FinalFileMover(this.createStorageDirectories());
+		return new FinalFileMover(
+				this.createStorageDirectories());
 	}
 
-	private LocalFileStorage createInitializedLocalFileStorage() throws IOException {
-		PocketFilesConfig config = this.createConfig();
+	private LocalFileStorage createInitializedLocalFileStorage()
+			throws IOException {
+
+		return this.createInitializedLocalFileStorage(
+				this.createDateFilePathStrategy());
+	}
+
+	private LocalFileStorage createInitializedLocalFileStorage(
+			FilePathStrategy filePathStrategy) throws IOException {
+
+		PocketFilesConfig config = this.createStorageConfig();
+
 		StorageDirectories storageDirectories = new StorageDirectories(config);
 
 		StorageInitializer storageInitializer = new StorageInitializer(storageDirectories);
+
 		storageInitializer.initialize();
 
 		return new LocalFileStorage(
 				new TempFileWriter(storageDirectories),
 				new Sha256Calculator(),
-				new LocalPathStrategy(config),
+				filePathStrategy,
 				new FinalFileMover(storageDirectories));
 	}
 
-	private InputStream createInputStream(String content) {
-		return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+	private InputStream createInputStream(
+			String content) {
+
+		return new ByteArrayInputStream(
+				content.getBytes(StandardCharsets.UTF_8));
 	}
 }
