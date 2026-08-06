@@ -26,14 +26,14 @@ class PocketFilesConfigTest {
 	}
 
 	@Test
-	void shouldUseDayDateLayoutByDefault() {
+	void shouldUseSha256LayoutByDefault() {
 		// Act
 		PocketFilesConfig config = PocketFilesConfig.builder()
 				.baseDirectory(BASE_DIRECTORY)
 				.build();
 
 		// Assert
-		assertEquals(DateFilePathLayout.at(DirectoryDepth.DAY), config.getFilePathLayout());
+		assertEquals(Sha256FilePathLayout.standard(), config.getFilePathLayout());
 	}
 
 	@Test
@@ -68,6 +68,20 @@ class PocketFilesConfigTest {
 		assertEquals(
 				layout,
 				config.getFilePathLayout());
+	}
+
+	@Test
+	void shouldUseStandardSha256FilePathLayoutByDefault() {
+		// Arrange
+		FilePathLayout layout = Sha256FilePathLayout.standard();
+
+		// Act
+		PocketFilesConfig config = PocketFilesConfig.builder()
+				.baseDirectory(BASE_DIRECTORY)
+				.build();
+
+		// Assert
+		assertEquals(layout, config.getFilePathLayout());
 	}
 
 	@Test

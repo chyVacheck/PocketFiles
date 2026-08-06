@@ -6,13 +6,24 @@ All notable changes to PocketFiles will be documented in this file.
 
 ### Added
 
-- Configurable date-based and SHA-256-based file path layouts.
+- Configurable date-based and SHA-256-based physical file path layouts.
+- Standard SHA-256 `2 + 1` layout through `Sha256FilePathLayout.standard()`.
 - Configurable SHA-256 directory segment lengths.
+- SHA-256 storage distribution and full file lifecycle integration tests.
+- Validation report for hash-based physical file storage.
 
 ### Changed
 
+- Changed the default physical file path layout from date-based directories to the standard SHA-256 `2 + 1` profile.
 - Integrated configurable SHA-256 physical file paths into the staged storage flow, including path validation and failed-save cleanup.
+- Updated storage benchmark expectations for hash-based directory distribution.
 - Moved coded enum persistence utilities to a shared persistence package.
+
+### Compatibility
+
+- Existing physical files remain accessible through their stored `relativePath`.
+- Changing the configured layout affects only newly created physical files.
+- Date-based layouts remain available through explicit configuration.
 
 ## [0.1.1] - 2026-07-24
 

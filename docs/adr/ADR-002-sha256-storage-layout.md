@@ -2,7 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-05
-- **Storage layout version:** 2
+- **Conceptual storage layout version:** 2
+- **Last updated:** 2026-08-06
 - **Default SHA-256 segment profile:** `2 + 1`
 - **Applies to:** newly created physical files
 - **Related component:** PocketFiles
@@ -37,7 +38,8 @@ The standard SHA-256 layout uses two directory segments:
 2 + 1
 ```
 
-The first segment contains the first two hexadecimal characters of the SHA-256 hash. The second segment contains the next one hexadecimal character.
+The first segment contains the first two hexadecimal characters of the
+SHA-256 hash. The second segment contains the next one hexadecimal character.
 
 For a SHA-256 value beginning with:
 
@@ -54,7 +56,7 @@ ab/4/
 The stored `relativePath` format is:
 
 ```text
-{hash[0..2]}/{hash[2..3]}/{physicalFileUuid}.{extension}
+{first 2 SHA-256 characters}/{third SHA-256 character}/{physicalFileUuid}.{extension}
 ```
 
 Example:
@@ -81,23 +83,27 @@ Example:
 /var/lib/pocket-files/files/ab/4/550e8400-e29b-41d4-a716-446655440000.pdf
 ```
 
-The `files/` prefix is not stored inside `relativePath`. It is provided by the configured physical files directory.
+The `files/` prefix is not stored inside `relativePath`. It is provided by the
+configured physical files directory.
 
 ---
 
 ## 3. Storage layout version
 
-The existing date-based layout is treated as:
+The existing date-based layout is treated conceptually as:
 
 ```text
 Storage layout version 1
 ```
 
-The SHA-256-based layout defined by this ADR is:
+The SHA-256-based layout defined by this ADR is treated conceptually as:
 
 ```text
 Storage layout version 2
 ```
+
+These version numbers identify architectural layout families. PocketFiles does
+not currently persist or validate a runtime storage-layout version marker.
 
 Version 2 identifies the SHA-256-based layout family.
 
@@ -107,16 +113,21 @@ The default version 2 segment profile is:
 [2, 1]
 ```
 
-PocketFiles may allow other segment profiles through configuration, but `[2, 1]` is the standard profile and should be used unless an installation has a documented capacity reason to use another layout.
+PocketFiles allows other segment profiles through configuration, but `[2, 1]`
+is the standard profile and should be used unless an installation has a
+documented capacity reason to use another layout.
 
-A separate `storage_layout_version` database column is not required for the current implementation because:
+A separate `storage_layout_version` database column or filesystem marker is
+not required for the current implementation because:
 
 - every physical file already stores its exact immutable `relativePath`;
 - open, purge and delete operations use the stored `relativePath`;
 - existing files do not need to be reinterpreted using the current configuration;
 - migration can operate from the stored source path and explicitly write the new target path.
 
-An explicit persisted layout version may be introduced later if migration tooling, auditing or layout-specific runtime behavior requires it.
+An explicit persisted layout version may be introduced later if migration
+tooling, auditing, incompatible storage formats or layout-specific runtime
+behavior requires it.
 
 ---
 
@@ -316,6 +327,12 @@ The SHA-256 layout is configured through a segment-length list.
 Standard configuration:
 
 ```java
+Sha256FilePathLayout.standard()
+```
+
+The standard factory is equivalent to:
+
+```java
 Sha256FilePathLayout.at(2, 1)
 ```
 
@@ -336,7 +353,8 @@ The segment list must not be empty.
 
 The layout configuration must be immutable after creation.
 
-The standard profile remains `[2, 1]`, even though the implementation supports other valid profiles.
+The standard profile remains `[2, 1]`, even though the implementation supports
+other valid profiles.
 
 Examples of supported alternative profiles:
 
@@ -346,7 +364,8 @@ Examples of supported alternative profiles:
 [1, 1]
 ```
 
-Alternative profiles must be treated as explicit deployment decisions and documented before use.
+Alternative profiles must be treated as explicit deployment decisions and
+documented before use.
 
 ---
 
@@ -440,15 +459,32 @@ The physical file UUID must not change during migration.
 
 ## 12. Compatibility with date-based storage
 
-Date-based storage remains supported for backward compatibility.
+Date-based storage remains supported for backward compatibility and explicit
+deployment configuration.
 
-Default behavior for existing installations must remain predictable:
+Starting with PocketFiles `0.2.0`, the standard SHA-256 `2 + 1` layout is used
+by default when a new `PocketFilesConfig` does not specify `filePathLayout`.
 
-- existing configurations using date-based layout continue to work;
+The compatibility rules are:
+
+- existing configurations that explicitly select a date-based layout continue to work;
 - deprecated date-depth configuration may map to the date-based layout;
-- existing date-based files remain accessible through stored metadata;
-- the SHA-256 layout is selected explicitly through configuration;
-- no existing file is moved merely because the library version changes.
+- existing date-based files remain accessible through their stored `relativePath`;
+- changing the default affects only newly created physical files;
+- no existing file is moved merely because the library version changes;
+- date-based and SHA-256-based files may coexist in one storage.
+
+The SHA-256 default is equivalent to:
+
+```java
+Sha256FilePathLayout.standard()
+```
+
+A date-based layout can still be selected explicitly:
+
+```java
+DateFilePathLayout.at(DirectoryDepth.DAY)
+```
 
 Conceptual mapping:
 
@@ -642,7 +678,7 @@ Rejected because fallback paths would hide data-integrity problems and create fi
 | Deduplication is considered | Existing physical file and existing path are reused |
 | Purge is considered | Purge uses stored `relativePath` and never recalculates it |
 | Migration is considered | Migration is explicit, preserves UUID and updates `relativePath` safely |
-| New storage layout version is defined | SHA-256 storage layout is version 2 |
+| Conceptual storage layout version is defined | SHA-256 storage layout family is version 2; no runtime marker is persisted yet |
 | Missing or invalid SHA-256 behavior is defined | Operation fails without fallback |
 
 ---
@@ -654,13 +690,22 @@ PocketFiles storage layout version 2 uses SHA-256-based directory distribution.
 The standard configuration is:
 
 ```java
+Sha256FilePathLayout.standard()
+```
+
+It is equivalent to:
+
+```java
 Sha256FilePathLayout.at(2, 1)
 ```
+
+Starting with PocketFiles `0.2.0`, this standard SHA-256 layout is the default
+for newly created physical files.
 
 The stored path format is:
 
 ```text
-{sha256[0..2]}/{sha256[2..3]}/{physicalFileUuid}.{normalizedExtension}
+{first 2 SHA-256 characters}/{third SHA-256 character}/{physicalFileUuid}.{normalizedExtension}
 ```
 
 Example:
@@ -675,7 +720,8 @@ The absolute local-storage path is:
 {baseDirectory}/files/ab/4/550e8400-e29b-41d4-a716-446655440000.pdf
 ```
 
-SHA-256 is normalized to lowercase and must contain exactly 64 hexadecimal characters.
+SHA-256 is normalized to lowercase and must contain exactly 64 hexadecimal
+characters.
 
 The physical file UUID remains stable.
 
@@ -683,8 +729,12 @@ Files without an extension are stored without a trailing dot.
 
 Deduplication reuses the existing physical file and its stored path.
 
-Purge and orphan cleanup use the stored `relativePath`.
+Open, delete, restore, purge and orphan cleanup use the stored `relativePath`.
 
 Existing files are never moved automatically.
 
-The default `2 + 1` profile is intended for installations with up to approximately 100 million physical files. Larger deployments should review `2 + 2` or a deeper profile.
+Date-based storage remains available through explicit configuration.
+
+The default `2 + 1` profile is intended for installations with up to
+approximately 100 million physical files. Larger deployments should review
+`2 + 2` or a deeper profile.

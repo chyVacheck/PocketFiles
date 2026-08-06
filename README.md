@@ -152,11 +152,21 @@ PocketFiles is built around several core principles:
 
 PocketFiles Core is available from Maven Central.
 
-Current version:
+Latest public release:
 
 ```text
 0.1.1
 ```
+
+Current development version:
+
+```text
+0.2.0-SNAPSHOT
+```
+
+> The SHA-256 path layout examples below describe the current development
+> branch and the upcoming `0.2.0` release. The latest Maven Central release
+> remains `0.1.1`.
 
 Maven coordinates:
 
@@ -218,33 +228,29 @@ Create a `PocketFilesConfig` and initialize the main facade:
 
 ```java
 import com.chyvacheck.pocketfiles.PocketFiles;
-import com.chyvacheck.pocketfiles.config.DirectoryDepth;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 
 import java.nio.file.Path;
 
 PocketFilesConfig config = PocketFilesConfig.builder()
         .baseDirectory(Path.of("./pocket-files"))
-        .directoryDepth(DirectoryDepth.DAY)
         .build();
 
 PocketFiles pocketFiles = PocketFiles.create(config);
 ```
 
-`DirectoryDepth.DAY` stores physical files using a date-based directory structure:
+The standard SHA-256 `2 + 1` path layout is used by default.
+
+For a SHA-256 value beginning with:
 
 ```text
-yyyy/MM/dd/file.ext
+185...
 ```
 
-It is the default directory depth, so the configuration can also be shortened:
+the physical file is stored under:
 
-```java
-PocketFilesConfig config = PocketFilesConfig.builder()
-        .baseDirectory(Path.of("./pocket-files"))
-        .build();
-
-PocketFiles pocketFiles = PocketFiles.create(config);
+```text
+18/5/physical-file-uuid.ext
 ```
 
 PocketFiles initializes the required local storage structure:
@@ -255,6 +261,9 @@ pocket-files/
 ├── .tmp/
 └── metadata.db
 ```
+
+The active path layout affects only newly created physical files. Existing
+files continue to use the immutable `relativePath` stored in metadata.
 
 ---
 
@@ -277,7 +286,7 @@ UUID fileUsageUuid;
 
 try (InputStream inputStream = Files.newInputStream(sourcePath)) {
     SaveFileResult result = pocketFiles.save(
-            SaveFileCommand.of(
+            SaveFileCommand.at(
                     inputStream,
                     "invoice.pdf"
             )
@@ -459,34 +468,79 @@ File usage metadata remains available as a historical record after the binary co
 
 ## Storage Structure
 
-By default, files are stored using a date-based directory structure:
+By default, PocketFiles distributes physical files using the standard
+SHA-256 `2 + 1` layout:
 
 ```text
 base-directory/
 ├── files/
-│   └── 2026/
-│       └── 07/
-│           └── 24/
-│               └── physical-file-uuid.pdf
+│   └── 18/
+│       └── 5/
+│           └── physical-file-uuid.pdf
 ├── .tmp/
 └── metadata.db
 ```
 
-The storage depth can be configured using `DirectoryDepth`:
+The first directory contains the first two SHA-256 characters. The second
+directory contains the next one SHA-256 character.
+
+The default configuration is equivalent to:
+
+```java
+import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
+import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
+
+PocketFilesConfig config = PocketFilesConfig.builder()
+        .baseDirectory(Path.of("./pocket-files"))
+        .filePathLayout(Sha256FilePathLayout.standard())
+        .build();
+```
+
+### Custom SHA-256 layout
+
+Alternative segment profiles can be configured explicitly:
 
 ```java
 PocketFilesConfig config = PocketFilesConfig.builder()
         .baseDirectory(Path.of("./pocket-files"))
-        .directoryDepth(DirectoryDepth.MONTH)
+        .filePathLayout(Sha256FilePathLayout.at(2, 2))
         .build();
 ```
 
-Available values:
+For a SHA-256 value beginning with `185f...`, the `2 + 2` profile produces:
+
+```text
+18/5f/physical-file-uuid.ext
+```
+
+The standard `2 + 1` profile provides `4,096` possible leaf directories and
+should be used unless a deployment has a documented reason to select another
+profile.
+
+### Date-based layout
+
+Date-based storage remains available through explicit configuration:
+
+```java
+import com.chyvacheck.pocketfiles.config.DirectoryDepth;
+import com.chyvacheck.pocketfiles.config.path.DateFilePathLayout;
+
+PocketFilesConfig config = PocketFilesConfig.builder()
+        .baseDirectory(Path.of("./pocket-files"))
+        .filePathLayout(DateFilePathLayout.at(DirectoryDepth.DAY))
+        .build();
+```
+
+Available date depths:
 
 - `YEAR`
 - `MONTH`
 - `DAY`
 - `HOUR`
+
+Changing the configured layout does not move existing files. Save creates new
+physical files using the active layout, while open, delete, restore and purge
+continue to resolve existing files through their stored `relativePath`.
 
 ---
 
@@ -552,11 +606,18 @@ pocket-files-core/build/libs/
 
 🟢 **Active development**
 
-PocketFiles `0.1.1` is the first public release available from Maven Central.
+PocketFiles `0.1.1` is the latest public release available from Maven Central.
 
-The project already provides a functional core for local file management, metadata persistence, file usage relationships, lifecycle operations and binary deduplication.
+The current development branch targets `0.2.0` and introduces configurable
+date-based and SHA-256-based path layouts. The standard SHA-256 `2 + 1`
+profile is the default for newly created physical files.
 
-The public API is still evolving and should not yet be considered stable. Breaking changes may occur between `0.x` releases.
+The project already provides a functional core for local file management,
+metadata persistence, file usage relationships, lifecycle operations and
+binary deduplication.
+
+The public API is still evolving and should not yet be considered stable.
+Breaking changes may occur between `0.x` releases.
 
 ---
 
@@ -570,6 +631,8 @@ The public API is still evolving and should not yet be considered stable. Breaki
 - [x] Delete, restore and purge lifecycle
 - [x] Maven Central publication
 - [x] Source and Javadoc artifacts
+- [x] Configurable physical file path layouts
+- [x] SHA-256-based storage distribution
 - [ ] Storage provider abstraction
 - [ ] Spring Boot Starter
 - [ ] Configurable file validation

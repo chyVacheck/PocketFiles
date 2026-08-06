@@ -5,6 +5,7 @@ import java.util.Objects;
 
 import com.chyvacheck.pocketfiles.config.path.DateFilePathLayout;
 import com.chyvacheck.pocketfiles.config.path.FilePathLayout;
+import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 
 /**
  * Immutable configuration used to initialize PocketFiles.
@@ -137,10 +138,10 @@ public final class PocketFilesConfig {
 		 * Layout used to distribute physical files across directories.
 		 *
 		 * <p>
-		 * A date-based daily layout is used by default to preserve the behavior
-		 * of previous PocketFiles versions.
+		 * The standard SHA-256 layout {@code [2, 1]} is used by default.
+		 * A date-based layout can be configured explicitly when required.
 		 */
-		private FilePathLayout filePathLayout = DateFilePathLayout.at(DirectoryDepth.DAY);
+		private FilePathLayout filePathLayout = Sha256FilePathLayout.standard();
 
 		/**
 		 * Creates an empty configuration builder.

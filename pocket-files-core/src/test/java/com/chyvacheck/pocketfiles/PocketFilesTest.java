@@ -24,6 +24,9 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,7 +41,17 @@ class PocketFilesTest {
 
 	private static final Instant FIXED_INSTANT = Instant.parse("2026-01-02T03:15:00Z");
 
+	private static final Instant SECOND_FIXED_INSTANT = Instant.parse("2030-06-15T18:45:00Z");
+
+	private static final int DISTRIBUTION_FILE_COUNT = 256;
+
+	private static final int EXPECTED_DISTRIBUTION_DIRECTORY_COUNT = 249;
+
+	private static final int EXPECTED_MAX_FILES_PER_DIRECTORY = 2;
+
 	private static final Clock FIXED_CLOCK = Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC);
+
+	private static final Clock SECOND_FIXED_CLOCK = Clock.fixed(SECOND_FIXED_INSTANT, ZoneOffset.UTC);
 
 	private static final long CREATED_AT = FIXED_INSTANT.toEpochMilli();
 
@@ -164,7 +177,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldReuseExistingPhysicalFileWhenSavingSameContentThroughFacade() throws IOException, SQLException {
-		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
+		PocketFiles pocketFiles = PocketFiles.create(this.createSha256Config(), FIXED_CLOCK);
 
 		SaveFileResult firstResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
 		SaveFileResult secondResult = this.saveFile(pocketFiles, CONTENT, DIFFERENT_ORIGINAL_NAME);
@@ -183,6 +196,8 @@ class PocketFilesTest {
 
 		assertEquals(1L, this.countRegularFiles(this.getBaseDirectory().resolve("files")));
 		assertEquals(0L, this.countRegularFiles(this.getBaseDirectory().resolve(".tmp")));
+
+		assertTrue(firstResult.storedFile().relativePath().startsWith("18/5/"));
 	}
 
 	@Test
@@ -229,6 +244,99 @@ class PocketFilesTest {
 		assertTrue(Files.isRegularFile(result.storedFile().absolutePath()));
 
 		assertEquals(CONTENT, Files.readString(result.storedFile().absolutePath()));
+	}
+
+	@Test
+	void shouldDistributeManyFilesAcrossSha256Directories() throws IOException, SQLException {
+		PocketFiles pocketFiles = PocketFiles.create(
+				this.createSha256Config(),
+				FIXED_CLOCK);
+
+		Map<String, Integer> filesByDirectory = new HashMap<>();
+
+		for (int index = 0; index < DISTRIBUTION_FILE_COUNT; index++) {
+
+			String content = "distribution-content-" + index;
+
+			String originalName = "file-" + index + ".PNG";
+
+			SaveFileResult result = this.saveFile(
+					pocketFiles,
+					content,
+					originalName);
+
+			String sha256 = result.physicalFileMetadata().sha256();
+
+			String expectedDirectory = sha256.substring(0, 2)
+					+ "/"
+					+ sha256.substring(2, 3);
+
+			String actualDirectory = this.extractDirectoryPath(result.storedFile().relativePath());
+
+			assertEquals(expectedDirectory, actualDirectory);
+
+			assertEquals(result.storedFile().relativePath(), result.physicalFileMetadata().relativePath());
+
+			assertTrue(Files.isRegularFile(result.storedFile().absolutePath()));
+
+			filesByDirectory.merge(
+					actualDirectory,
+					1,
+					Integer::sum);
+		}
+
+		int maximumFilesPerDirectory = filesByDirectory.values()
+				.stream()
+				.mapToInt(Integer::intValue)
+				.max()
+				.orElse(0);
+
+		assertEquals(EXPECTED_DISTRIBUTION_DIRECTORY_COUNT, filesByDirectory.size());
+
+		assertEquals(EXPECTED_MAX_FILES_PER_DIRECTORY, maximumFilesPerDirectory);
+
+		assertEquals(DISTRIBUTION_FILE_COUNT, this.countRegularFiles(this.getBaseDirectory().resolve("files")));
+
+		assertEquals(0L, this.countRegularFiles(this.getBaseDirectory().resolve(".tmp")));
+	}
+
+	@Test
+	void shouldGenerateSameHashDirectoryAtDifferentTimes()
+			throws IOException, SQLException {
+
+		Path firstBaseDirectory = this.tempDir.resolve("first-storage");
+
+		Path secondBaseDirectory = this.tempDir.resolve("second-storage");
+
+		PocketFiles firstPocketFiles = PocketFiles.create(this.createSha256Config(firstBaseDirectory), FIXED_CLOCK);
+
+		PocketFiles secondPocketFiles = PocketFiles.create(this.createSha256Config(secondBaseDirectory),
+				SECOND_FIXED_CLOCK);
+
+		SaveFileResult firstResult = this.saveFile(
+				firstPocketFiles,
+				CONTENT,
+				ORIGINAL_NAME);
+
+		SaveFileResult secondResult = this.saveFile(
+				secondPocketFiles,
+				CONTENT,
+				ORIGINAL_NAME);
+
+		String firstDirectory = this.extractDirectoryPath(firstResult.storedFile().relativePath());
+
+		String secondDirectory = this.extractDirectoryPath(secondResult.storedFile().relativePath());
+
+		assertEquals(HELLO_SHA256, firstResult.physicalFileMetadata().sha256());
+
+		assertEquals(HELLO_SHA256, secondResult.physicalFileMetadata().sha256());
+
+		assertEquals("18/5", firstDirectory);
+
+		assertEquals(firstDirectory, secondDirectory);
+
+		assertNotEquals(firstResult.physicalFileMetadata().createdAt(),
+				secondResult.physicalFileMetadata().createdAt());
 	}
 
 	// ? open
@@ -461,7 +569,86 @@ class PocketFilesTest {
 		assertEquals(firstPurge.deletedAt(), secondPurge.deletedAt());
 	}
 
+	// ? lifecycle
+
+	@Test
+	void shouldCompleteFileLifecycleUsingSha256FilePathLayout() throws IOException, SQLException {
+		PocketFiles pocketFiles = PocketFiles.create(
+				this.createSha256Config(),
+				FIXED_CLOCK);
+
+		// Save
+		SaveFileResult saveResult = this.saveFile(
+				pocketFiles,
+				CONTENT,
+				ORIGINAL_NAME);
+
+		Path absolutePath = saveResult.storedFile().absolutePath();
+
+		String relativePath = saveResult.storedFile().relativePath();
+
+		assertTrue(relativePath.startsWith("18/5/"));
+
+		assertEquals(relativePath, saveResult.physicalFileMetadata().relativePath());
+
+		assertTrue(Files.isRegularFile(absolutePath));
+
+		// Open
+		OpenFileResult firstOpenResult = pocketFiles.open(saveResult.fileUsageMetadata().uuid());
+
+		assertEquals(absolutePath, firstOpenResult.absolutePath());
+
+		assertEquals(relativePath, firstOpenResult.physicalFileMetadata().relativePath());
+
+		assertEquals(CONTENT, Files.readString(firstOpenResult.absolutePath()));
+
+		// Delete
+		FileUsageMetadata deletedMetadata = pocketFiles.delete(saveResult.fileUsageMetadata().uuid());
+
+		assertEquals(FileUsageStatus.DELETED, deletedMetadata.status());
+
+		assertTrue(Files.isRegularFile(absolutePath));
+
+		assertThrows(
+				IllegalArgumentException.class,
+				() -> pocketFiles.open(deletedMetadata.uuid()));
+
+		// Restore
+		FileUsageMetadata restoredMetadata = pocketFiles.restore(deletedMetadata.uuid());
+
+		assertEquals(FileUsageStatus.ACTIVE, restoredMetadata.status());
+
+		OpenFileResult restoredOpenResult = pocketFiles.open(restoredMetadata.uuid());
+
+		assertEquals(absolutePath, restoredOpenResult.absolutePath());
+
+		assertEquals(relativePath, restoredOpenResult.physicalFileMetadata().relativePath());
+
+		assertEquals(CONTENT, Files.readString(restoredOpenResult.absolutePath()));
+
+		// Delete and purge
+		FileUsageMetadata deletedAgainMetadata = pocketFiles.delete(
+				restoredMetadata.uuid());
+
+		PhysicalFileMetadata purgedMetadata = pocketFiles.purge(
+				deletedAgainMetadata.uuid());
+
+		assertEquals(PhysicalFileStatus.DELETED, purgedMetadata.status());
+
+		assertEquals(relativePath, purgedMetadata.relativePath());
+
+		assertFalse(Files.exists(absolutePath));
+
+		assertEquals(0L, this.countRegularFiles(this.getBaseDirectory().resolve(".tmp")));
+	}
+
 	// ? helpers
+
+	private String extractDirectoryPath(String relativePath) {
+		int fileSeparatorIndex = relativePath.lastIndexOf('/');
+
+		return relativePath.substring(0, fileSeparatorIndex);
+	}
 
 	private SaveFileResult saveFile(
 			PocketFiles pocketFiles,
@@ -502,8 +689,14 @@ class PocketFilesTest {
 	}
 
 	private PocketFilesConfig createSha256Config() {
+		return this.createSha256Config(this.getBaseDirectory());
+	}
+
+	private PocketFilesConfig createSha256Config(Path baseDirectory) {
+		Objects.requireNonNull(baseDirectory, "baseDirectory must not be null");
+
 		return PocketFilesConfig.builder()
-				.baseDirectory(this.getBaseDirectory())
+				.baseDirectory(baseDirectory)
 				.filePathLayout(Sha256FilePathLayout.at(2, 1))
 				.build();
 	}

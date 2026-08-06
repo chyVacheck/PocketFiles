@@ -58,6 +58,16 @@ public record Sha256FilePathLayout(List<Integer> segmentLengths) implements File
 	private static final int MAX_SEGMENT_LENGTH = 4;
 
 	/**
+	 * Standard first segment length.
+	 */
+	private static final int STANDARD_FIRST_SEGMENT_LENGTH = 2;
+
+	/**
+	 * Standard second segment length.
+	 */
+	private static final int STANDARD_SECOND_SEGMENT_LENGTH = 1;
+
+	/**
 	 * Creates an immutable SHA-256 file path layout.
 	 *
 	 * <p>
@@ -72,6 +82,20 @@ public record Sha256FilePathLayout(List<Integer> segmentLengths) implements File
 	 */
 	public Sha256FilePathLayout {
 		segmentLengths = validateAndCopy(segmentLengths);
+	}
+
+	/**
+	 * Returns the standard SHA-256 file path layout.
+	 *
+	 * <p>
+	 * The standard layout uses segment lengths {@code [2, 1]}.
+	 * For a SHA-256 value beginning with {@code ab4}, physical files
+	 * are stored under the {@code ab/4/} directory.
+	 *
+	 * @return the standard SHA-256 file path layout
+	 */
+	public static Sha256FilePathLayout standard() {
+		return at(STANDARD_FIRST_SEGMENT_LENGTH, STANDARD_SECOND_SEGMENT_LENGTH);
 	}
 
 	/**

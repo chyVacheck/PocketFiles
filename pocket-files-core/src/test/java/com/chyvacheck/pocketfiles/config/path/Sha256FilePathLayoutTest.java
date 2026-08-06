@@ -12,6 +12,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class Sha256FilePathLayoutTest {
 
+	// ? constructor
+
+	@Test
+	void shouldCreateLayoutUsingList() {
+		// Act
+		Sha256FilePathLayout layout = new Sha256FilePathLayout(List.of(2, 2, 1));
+
+		// Assert
+		assertEquals(List.of(2, 2, 1), layout.segmentLengths());
+	}
+
+	// ? at
+
 	@Test
 	void shouldCreateLayoutUsingStaticFactory() {
 		// Act
@@ -22,12 +35,12 @@ class Sha256FilePathLayoutTest {
 	}
 
 	@Test
-	void shouldCreateLayoutUsingList() {
+	void shouldCreateStandardLayout() {
 		// Act
-		Sha256FilePathLayout layout = new Sha256FilePathLayout(List.of(2, 2, 1));
+		Sha256FilePathLayout layout = Sha256FilePathLayout.standard();
 
 		// Assert
-		assertEquals(List.of(2, 2, 1), layout.segmentLengths());
+		assertEquals(List.of(2, 1), layout.segmentLengths());
 	}
 
 	@Test
