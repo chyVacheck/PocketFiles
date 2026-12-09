@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.benchmark.runner;
 
+import java.nio.file.Files;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -124,7 +125,15 @@ public final class BenchmarkRunner {
 
 		StorageStatistics storageStatistics = StorageStatistics.empty();
 
+		boolean storageCreated = false;
 		try {
+			var storageDirectory = this.config.storageDirectory();
+			if (storageDirectory.getParent() != null) {
+				Files.createDirectories(storageDirectory.getParent());
+			}
+			// Atomically claim a new directory. Never initialize or inspect an existing store.
+			Files.createDirectory(storageDirectory);
+			storageCreated = true;
 			environment = this.environmentCollector.collect(
 					this.config.storageDirectory());
 
@@ -194,7 +203,9 @@ public final class BenchmarkRunner {
 					storageStatistics,
 					exception);
 		} catch (Exception exception) {
-			storageStatistics = collectStorageStatisticsSafely();
+			if (storageCreated) {
+				storageStatistics = collectStorageStatisticsSafely();
+			}
 
 			return createFailedReport(
 					startedAt,

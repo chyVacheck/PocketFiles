@@ -168,6 +168,23 @@ class BenchmarkRunnerTest {
 				.isBlank());
 	}
 
+	@Test
+	void shouldNotTouchExistingStorageDirectory() throws Exception {
+		Path storage = Files.createDirectory(this.temporaryDirectory.resolve("existing"));
+		Path marker = Files.writeString(storage.resolve("keep.txt"), "existing data");
+		var config = createConfig(storage, "existing");
+
+		var report = new BenchmarkRunner(config, "test-version").run();
+
+		assertEquals(BenchmarkStatus.FAILED, report.status());
+		assertTrue(report.failure().exceptionType().contains("FileAlreadyExistsException"));
+		assertEquals(0, report.writeStatistics().completedOperations());
+		assertEquals("existing data", Files.readString(marker));
+		try (var entries = Files.list(storage)) {
+			assertEquals(1, entries.count());
+		}
+	}
+
 	private BenchmarkConfig createConfig(
 			Path storageDirectory,
 			String runId) {
