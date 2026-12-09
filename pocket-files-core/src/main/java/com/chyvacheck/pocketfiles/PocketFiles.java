@@ -249,14 +249,15 @@ public final class PocketFiles {
 	}
 
 	/**
-	 * Purges a physical file by UUID.
+	 * Purges the physical file associated with a deleted file usage.
+	 * The physical file must have no active usages.
 	 *
-	 * @param physicalFileUuid {@link UUID} physical file UUID
+	 * @param fileUsageUuid {@link UUID} of a deleted file usage
 	 * @return {@link PhysicalFileMetadata} purged physical file metadata
 	 * @throws SQLException if metadata lookup or update fails
-	 * @throws IOException  if the physical file is missing on disk
+	 * @throws IOException  if the physical file cannot be deleted
 	 */
-	public PhysicalFileMetadata purge(UUID physicalFileUuid) throws IOException, SQLException {
-		return this.filePurgeService.purge(physicalFileUuid);
+	public PhysicalFileMetadata purge(UUID fileUsageUuid) throws IOException, SQLException {
+		return this.filePurgeService.purge(fileUsageUuid);
 	}
 }

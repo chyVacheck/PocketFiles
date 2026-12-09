@@ -66,11 +66,26 @@ public final class TempFileWriter {
 				"pocket-files-",
 				".tmp");
 
-		Files.copy(
-				inputStream,
-				tempFilePath,
-				StandardCopyOption.REPLACE_EXISTING);
+		try {
+			Files.copy(inputStream, tempFilePath, StandardCopyOption.REPLACE_EXISTING);
+			return tempFilePath;
+		} catch (IOException | RuntimeException failure) {
+			deleteAfterFailure(tempFilePath, failure);
+			throw failure;
+		}
+	}
 
-		return tempFilePath;
+	/**
+	 * Removes an incomplete staged file without hiding the original failure.
+	 *
+	 * @param path    temporary path owned by this staging operation
+	 * @param failure error raised while staging the file
+	 */
+	static void deleteAfterFailure(Path path, Exception failure) {
+		try {
+			Files.deleteIfExists(path);
+		} catch (IOException | SecurityException cleanupFailure) {
+			failure.addSuppressed(cleanupFailure);
+		}
 	}
 }

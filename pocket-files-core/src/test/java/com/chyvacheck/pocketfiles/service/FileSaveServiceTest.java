@@ -464,6 +464,32 @@ class FileSaveServiceTest {
 	}
 
 	@Test
+	void shouldNotCreateUsageWhenDeduplicationTargetIsMissingOrTruncated() throws IOException, SQLException {
+		var database = this.createInitializedDatabaseConnectionFactory();
+		var service = this.createFileSaveService(database);
+		var first = this.saveFile(service, CONTENT, ORIGINAL_NAME);
+		var storedPath = first.storedFile().absolutePath();
+		Files.delete(storedPath);
+
+		var missing = assertThrows(SQLException.class,
+				() -> this.saveFile(service, CONTENT, DIFFERENT_ORIGINAL_NAME));
+		assertTrue(missing.getMessage().contains("Cannot reuse stored content"));
+
+		Files.createFile(storedPath);
+		var truncated = assertThrows(SQLException.class,
+				() -> this.saveFile(service, CONTENT, DIFFERENT_ORIGINAL_NAME));
+		assertTrue(truncated.getMessage().contains("Cannot reuse stored content"));
+
+		try (var connection = database.createConnection();
+				var statement = connection.createStatement();
+				var rows = statement.executeQuery("SELECT COUNT(*) FROM file_usages")) {
+			assertTrue(rows.next());
+			assertEquals(1, rows.getLong(1));
+		}
+		assertEquals(0, this.countRegularFiles(this.createStorageDirectories().getTempDirectory()));
+	}
+
+	@Test
 	void shouldCreateNewPhysicalFileWhenContentIsDifferent()
 			throws IOException, SQLException {
 

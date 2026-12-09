@@ -122,16 +122,17 @@ public final class LocalFileStorage {
 
 		Path tempFilePath = this.tempFileWriter.write(inputStream);
 
-		long sizeBytes = Files.size(tempFilePath);
-
-		String sha256 = this.sha256Calculator.calculate(tempFilePath);
-
-		return StagedFile.at(
-				trimmedOriginalName,
-				extension,
-				sizeBytes,
-				sha256,
-				tempFilePath);
+		try {
+			return StagedFile.at(
+					trimmedOriginalName,
+					extension,
+					Files.size(tempFilePath),
+					this.sha256Calculator.calculate(tempFilePath),
+					tempFilePath);
+		} catch (IOException | RuntimeException failure) {
+			TempFileWriter.deleteAfterFailure(tempFilePath, failure);
+			throw failure;
+		}
 	}
 
 	/**

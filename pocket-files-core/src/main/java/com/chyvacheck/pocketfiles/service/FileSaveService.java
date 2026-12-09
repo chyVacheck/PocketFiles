@@ -13,6 +13,9 @@ import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StoredFile;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -33,6 +36,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * and SQLite metadata persistence.
  */
 public final class FileSaveService {
+
+	private static final System.Logger LOGGER = System.getLogger(FileSaveService.class.getName());
 
 	private final LocalFileStorage localFileStorage;
 
@@ -89,7 +94,7 @@ public final class FileSaveService {
 	 *
 	 * @param command save file command
 	 * @return result containing stored file and created metadata records
-	 * @throws IOException  if local file storage or cleanup fails
+	 * @throws IOException  if local file storage fails
 	 * @throws SQLException if metadata persistence fails
 	 */
 	public SaveFileResult save(SaveFileCommand command) throws IOException, SQLException {
@@ -146,7 +151,12 @@ public final class FileSaveService {
 		 * stored physical file was reused. For a newly stored file, this operation
 		 * is harmless because the staged file was already moved.
 		 */
-		this.localFileDeleter.deleteIfExists(stagedFile);
+		try {
+			this.localFileDeleter.deleteIfExists(stagedFile);
+		} catch (IOException | SecurityException cleanupFailure) {
+			// A committed save must not look like a failed save that should be retried.
+			LOGGER.log(System.Logger.Level.WARNING, "Could not remove a staged copy after save", cleanupFailure);
+		}
 
 		return result;
 	}
@@ -167,6 +177,17 @@ public final class FileSaveService {
 			PhysicalFileMetadata physicalFileMetadata,
 			long createdAt) throws SQLException {
 
+		StoredFile storedFile = this.createStoredFileFromPhysicalFileMetadata(physicalFileMetadata);
+		try {
+			var attributes = Files.readAttributes(storedFile.absolutePath(), BasicFileAttributes.class,
+					LinkOption.NOFOLLOW_LINKS);
+			if (!attributes.isRegularFile() || attributes.size() != storedFile.sizeBytes()) {
+				throw new IOException("Stored content is not a regular file of the recorded size");
+			}
+		} catch (IOException exception) {
+			throw new SQLException("Cannot reuse stored content for physical file " + storedFile.uuid(), exception);
+		}
+
 		// If the file is orphaned, mark it as active
 		if (physicalFileMetadata.status() == PhysicalFileStatus.ORPHANED) {
 			physicalFileMetadata = this.physicalFileRepository.markActive(
@@ -181,8 +202,6 @@ public final class FileSaveService {
 				createdAt);
 
 		FileUsageMetadata insertedFileUsageMetadata = this.fileUsageRepository.insert(connection, fileUsageMetadata);
-
-		StoredFile storedFile = this.createStoredFileFromPhysicalFileMetadata(physicalFileMetadata);
 
 		return SaveFileResult.at(
 				storedFile,
@@ -283,13 +302,16 @@ public final class FileSaveService {
 			StagedFile stagedFile,
 			StoredFile storedFile,
 			Exception exception) {
-		try {
-			if (storedFile != null) {
+		if (storedFile != null) {
+			try {
 				this.localFileDeleter.deleteIfExists(storedFile);
+			} catch (IOException | SecurityException cleanupException) {
+				exception.addSuppressed(cleanupException);
 			}
-
+		}
+		try {
 			this.localFileDeleter.deleteIfExists(stagedFile);
-		} catch (IOException cleanupException) {
+		} catch (IOException | SecurityException cleanupException) {
 			exception.addSuppressed(cleanupException);
 		}
 	}
