@@ -359,16 +359,15 @@ Open a physical file through its file usage identifier:
 
 ```java
 import java.io.InputStream;
-import java.util.UUID;
+import java.nio.file.Files;
 
-try (InputStream inputStream = pocketFiles.open(fileUsageUuid).inputStream()) {
+try (InputStream inputStream = Files.newInputStream(pocketFiles.open(fileUsageUuid).absolutePath())) {
     byte[] content = inputStream.readAllBytes();
 }
 ```
 
-Business code does not need to know the physical storage path.
-
-PocketFiles resolves the physical file internally from the supplied file usage UUID.
+PocketFiles resolves the path from the file usage UUID. The caller opens and
+closes the stream.
 
 ---
 
@@ -395,7 +394,10 @@ Email ──────────┘
 
 Each business context receives its own file usage identifier while sharing the same physical binary object.
 
-File names and business metadata do not affect binary deduplication.
+File names and business metadata do not affect binary deduplication. If an
+existing metadata record points to missing content or the file size no longer
+matches, saving fails without creating a new usage. Restore the stored
+content before retrying.
 
 ---
 
@@ -408,8 +410,13 @@ Available operations:
 ```java
 pocketFiles.delete(fileUsageUuid);
 pocketFiles.restore(fileUsageUuid);
+// Requires a deleted usage and no active usages of the same physical file.
 pocketFiles.purge(fileUsageUuid);
 ```
+
+Do not run `purge` concurrently with saves or restores against the same
+store. Run permanent cleanup in a maintenance window until those operations
+share an atomic lifecycle transition.
 
 The lifecycle is intentionally explicit:
 
@@ -565,6 +572,12 @@ The database contains information about:
 Application code does not need to work with the database directly.
 
 ---
+
+## Benchmark Storage
+
+The benchmark requires a new storage directory for every run. When supplying
+`--storage=...`, choose a path that does not exist. Do not point it at
+application data.
 
 ## Building from Source
 
