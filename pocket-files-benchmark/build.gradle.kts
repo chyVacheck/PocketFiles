@@ -19,7 +19,7 @@ repositories {
 
 dependencies {
 	// Benchmark the current local PocketFiles Core module.
-	implementation(project(":pocket-files-core"))
+	implementation(project(":pocket-files-sqlite"))
 
 	// Benchmark module tests.
 	testImplementation(libs.junit.jupiter)

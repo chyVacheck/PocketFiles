@@ -1,10 +1,8 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
-import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
-import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
-import com.chyvacheck.pocketfiles.metadata.transaction.MetadataTransactionManager;
 
 import java.sql.SQLException;
 import java.time.Clock;
@@ -22,32 +20,23 @@ import java.util.UUID;
  */
 public final class FileDeleteService {
 
-	private final MetadataTransactionManager transactionManager;
-
-	private final FileUsageRepository fileUsageRepository;
-
-	private final PhysicalFileRepository physicalFileRepository;
+	private final MetadataStore metadataStore;
 
 	private final Clock clock;
 
 	/**
 	 * Creates a new file delete service.
 	 *
-	 * @param transactionManager     metadata transaction manager
-	 * @param fileUsageRepository    repository for file usage metadata
-	 * @param physicalFileRepository repository for physical file metadata
+	 * @param metadataStore metadata backend
+
 	 * @param clock                  clock used to generate deletion timestamps
 	 * @throws NullPointerException if one of the dependencies is null
 	 */
 	public FileDeleteService(
-			MetadataTransactionManager transactionManager,
-			FileUsageRepository fileUsageRepository,
-			PhysicalFileRepository physicalFileRepository,
+			MetadataStore metadataStore,
 			Clock clock) {
-		this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager must not be null");
-		this.fileUsageRepository = Objects.requireNonNull(fileUsageRepository, "fileUsageRepository must not be null");
-		this.physicalFileRepository = Objects.requireNonNull(physicalFileRepository,
-				"physicalFileRepository must not be null");
+		this.metadataStore = Objects.requireNonNull(metadataStore, "metadataStore must not be null");
+
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
 	}
 
@@ -70,26 +59,23 @@ public final class FileDeleteService {
 		// Generate the current timestamp
 		long deletedAt = Instant.now(this.clock).toEpochMilli();
 
-		return this.transactionManager.execute(connection -> {
-			FileUsageMetadata fileUsageMetadata = this.fileUsageRepository.findByUuid(connection, fileUsageUuid)
+		return this.metadataStore.inTransaction(session -> {
+			FileUsageMetadata fileUsageMetadata = session.findUsageByUuid(fileUsageUuid)
 					.orElseThrow(() -> new IllegalArgumentException("File usage not found: " + fileUsageUuid));
 
 			if (fileUsageMetadata.status() == FileUsageStatus.DELETED) {
 				return fileUsageMetadata;
 			}
 
-			FileUsageMetadata deletedFileUsageMetadata = this.fileUsageRepository.markDeleted(
-					connection,
+			FileUsageMetadata deletedFileUsageMetadata = session.markUsageDeleted(
 					fileUsageMetadata.id(),
 					deletedAt);
 
-			long activeUsagesCount = this.fileUsageRepository.countActiveByPhysicalFileId(
-					connection,
+			long activeUsagesCount = session.countActiveUsages(
 					deletedFileUsageMetadata.physicalFileId());
 
 			if (activeUsagesCount == 0L) {
-				this.physicalFileRepository.markOrphaned(
-						connection,
+				session.markPhysicalOrphaned(
 						deletedFileUsageMetadata.physicalFileId(),
 						deletedAt);
 			}

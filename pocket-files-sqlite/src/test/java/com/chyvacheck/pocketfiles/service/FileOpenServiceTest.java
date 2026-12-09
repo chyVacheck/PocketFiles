@@ -3,6 +3,7 @@ package com.chyvacheck.pocketfiles.service;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
+import com.chyvacheck.pocketfiles.sqlite.SqliteMetadataStore;
 import com.chyvacheck.pocketfiles.metadata.MetadataSchemaInitializer;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
@@ -57,42 +58,14 @@ class FileOpenServiceTest {
 	// ? constructor
 
 	@Test
-	void shouldThrowExceptionWhenDatabaseConnectionFactoryIsNull() {
+	void shouldThrowExceptionWhenMetadataStoreIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FileOpenService(
 						null,
-						new FileUsageRepository(),
-						new PhysicalFileRepository(),
 						this.createStorageDirectories()));
 
-		assertEquals("databaseConnectionFactory must not be null", exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenFileUsageRepositoryIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FileOpenService(
-						this.createDatabaseConnectionFactory(),
-						null,
-						new PhysicalFileRepository(),
-						this.createStorageDirectories()));
-
-		assertEquals("fileUsageRepository must not be null", exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenPhysicalFileRepositoryIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FileOpenService(
-						this.createDatabaseConnectionFactory(),
-						new FileUsageRepository(),
-						null,
-						this.createStorageDirectories()));
-
-		assertEquals("physicalFileRepository must not be null", exception.getMessage());
+		assertEquals("metadataStore must not be null", exception.getMessage());
 	}
 
 	@Test
@@ -100,9 +73,7 @@ class FileOpenServiceTest {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FileOpenService(
-						this.createDatabaseConnectionFactory(),
-						new FileUsageRepository(),
-						new PhysicalFileRepository(),
+						new SqliteMetadataStore(this.createDatabaseConnectionFactory()),
 						null));
 
 		assertEquals("storageDirectories must not be null", exception.getMessage());
@@ -219,9 +190,7 @@ class FileOpenServiceTest {
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 
 		FileOpenService fileOpenService = new FileOpenService(
-				databaseConnectionFactory,
-				new FileUsageRepository(),
-				new PhysicalFileRepository(),
+				new SqliteMetadataStore(databaseConnectionFactory),
 				storageDirectories);
 
 		return new TestContext(

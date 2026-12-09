@@ -2,6 +2,7 @@ package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
+import com.chyvacheck.pocketfiles.sqlite.SqliteMetadataStore;
 import com.chyvacheck.pocketfiles.metadata.MetadataSchemaInitializer;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
@@ -9,7 +10,6 @@ import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
 import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.metadata.transaction.MetadataTransactionManager;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
 import org.junit.jupiter.api.Test;
@@ -28,13 +28,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class FileRestoreServiceTest {
+class FileDeleteServiceTest {
 
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
 	private static final UUID FILE_USAGE_UUID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
-	private static final UUID MISSING_FILE_USAGE_UUID = UUID.fromString("22222222-2222-2222-2222-222222222222");
+	private static final UUID SECOND_FILE_USAGE_UUID = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
+	private static final UUID MISSING_FILE_USAGE_UUID = UUID.fromString("33333333-3333-3333-3333-333333333333");
 
 	private static final String ORIGINAL_NAME = "photo.png";
 
@@ -62,13 +64,11 @@ class FileRestoreServiceTest {
 
 	private static final long CREATED_AT = 1760000000000L;
 
-	private static final long DELETED_AT = 1760000005000L;
-
 	private static final Instant FIXED_INSTANT = Instant.parse("2026-01-02T03:15:05Z");
 
 	private static final Clock FIXED_CLOCK = Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC);
 
-	private static final long STATUS_CHANGED_AT = FIXED_INSTANT.toEpochMilli();
+	private static final long DELETED_AT = FIXED_INSTANT.toEpochMilli();
 
 	@TempDir
 	Path tempDir;
@@ -76,77 +76,47 @@ class FileRestoreServiceTest {
 	// ? constructor
 
 	@Test
-	void shouldThrowExceptionWhenTransactionManagerIsNull() {
+	void shouldThrowExceptionWhenMetadataStoreIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> new FileRestoreService(
-						null,
-						new FileUsageRepository(),
-						new PhysicalFileRepository(),
-						FIXED_CLOCK));
-
-		assertEquals("transactionManager must not be null", exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenFileUsageRepositoryIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FileRestoreService(
-						this.createTransactionManager(),
-						null,
-						new PhysicalFileRepository(),
-						FIXED_CLOCK));
-
-		assertEquals("fileUsageRepository must not be null", exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenPhysicalFileRepositoryIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FileRestoreService(
-						this.createTransactionManager(),
-						new FileUsageRepository(),
+				() -> new FileDeleteService(
 						null,
 						FIXED_CLOCK));
 
-		assertEquals("physicalFileRepository must not be null", exception.getMessage());
+		assertEquals("metadataStore must not be null", exception.getMessage());
 	}
 
 	@Test
 	void shouldThrowExceptionWhenClockIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> new FileRestoreService(
-						this.createTransactionManager(),
-						new FileUsageRepository(),
-						new PhysicalFileRepository(),
+				() -> new FileDeleteService(
+						new SqliteMetadataStore(this.createDatabaseConnectionFactory()),
 						null));
 
 		assertEquals("clock must not be null", exception.getMessage());
 	}
 
-	// ? restore
+	// ? delete
 
 	@Test
 	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException {
-		FileRestoreService fileRestoreService = this.createInitializedFileRestoreService();
+		FileDeleteService fileDeleteService = this.createInitializedFileDeleteService();
 
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
-				() -> fileRestoreService.restore(null));
+				() -> fileDeleteService.delete(null));
 
 		assertEquals("fileUsageUuid must not be null", exception.getMessage());
 	}
 
 	@Test
 	void shouldThrowExceptionWhenFileUsageIsNotFound() throws IOException, SQLException {
-		FileRestoreService fileRestoreService = this.createInitializedFileRestoreService();
+		FileDeleteService fileDeleteService = this.createInitializedFileDeleteService();
 
 		SQLException exception = assertThrows(
 				SQLException.class,
-				() -> fileRestoreService.restore(MISSING_FILE_USAGE_UUID));
+				() -> fileDeleteService.delete(MISSING_FILE_USAGE_UUID));
 
 		assertEquals("Transaction failed", exception.getMessage());
 		assertEquals(IllegalArgumentException.class, exception.getCause().getClass());
@@ -154,131 +124,147 @@ class FileRestoreServiceTest {
 	}
 
 	@Test
-	void shouldRestoreDeletedFileUsage() throws IOException, SQLException {
+	void shouldDeleteFileUsage() throws IOException, SQLException {
 		TestContext context = this.createTestContext();
-		FileUsageMetadata deletedMetadata = this.insertDeletedFileUsage(context.databaseConnectionFactory());
+		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
-		FileUsageMetadata restoredMetadata = context.fileRestoreService().restore(deletedMetadata.uuid());
+		FileUsageMetadata deletedMetadata = context.fileDeleteService().delete(insertedMetadata.uuid());
 
-		assertEquals(deletedMetadata.id(), restoredMetadata.id());
-		assertEquals(deletedMetadata.uuid(), restoredMetadata.uuid());
-		assertEquals(deletedMetadata.physicalFileId(), restoredMetadata.physicalFileId());
-		assertEquals(deletedMetadata.usageType(), restoredMetadata.usageType());
-		assertEquals(deletedMetadata.ownerType(), restoredMetadata.ownerType());
-		assertEquals(deletedMetadata.ownerId(), restoredMetadata.ownerId());
-		assertEquals(deletedMetadata.displayName(), restoredMetadata.displayName());
-		assertEquals(deletedMetadata.metadataJson(), restoredMetadata.metadataJson());
-		assertEquals(FileUsageStatus.ACTIVE, restoredMetadata.status());
-		assertEquals(deletedMetadata.createdAt(), restoredMetadata.createdAt());
-		assertNull(restoredMetadata.deletedAt());
+		assertEquals(insertedMetadata.id(), deletedMetadata.id());
+		assertEquals(insertedMetadata.uuid(), deletedMetadata.uuid());
+		assertEquals(insertedMetadata.physicalFileId(), deletedMetadata.physicalFileId());
+		assertEquals(insertedMetadata.usageType(), deletedMetadata.usageType());
+		assertEquals(insertedMetadata.ownerType(), deletedMetadata.ownerType());
+		assertEquals(insertedMetadata.ownerId(), deletedMetadata.ownerId());
+		assertEquals(insertedMetadata.displayName(), deletedMetadata.displayName());
+		assertEquals(insertedMetadata.metadataJson(), deletedMetadata.metadataJson());
+		assertEquals(FileUsageStatus.DELETED, deletedMetadata.status());
+		assertEquals(insertedMetadata.createdAt(), deletedMetadata.createdAt());
+		assertEquals(DELETED_AT, deletedMetadata.deletedAt());
 	}
 
 	@Test
-	void shouldReturnFileUsageWhenItIsAlreadyActive() throws IOException, SQLException {
+	void shouldKeepDeletedAtWhenFileUsageIsAlreadyDeleted() throws IOException, SQLException {
 		TestContext context = this.createTestContext();
-		FileUsageMetadata activeMetadata = this.insertActiveFileUsage(context.databaseConnectionFactory());
+		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
-		FileUsageMetadata restoredMetadata = context.fileRestoreService().restore(activeMetadata.uuid());
+		FileUsageMetadata firstDelete = context.fileDeleteService().delete(insertedMetadata.uuid());
+		FileUsageMetadata secondDelete = context.fileDeleteService().delete(insertedMetadata.uuid());
 
-		assertEquals(activeMetadata, restoredMetadata);
-		assertEquals(FileUsageStatus.ACTIVE, restoredMetadata.status());
-		assertNull(restoredMetadata.deletedAt());
+		assertEquals(FileUsageStatus.DELETED, secondDelete.status());
+		assertEquals(firstDelete.deletedAt(), secondDelete.deletedAt());
 	}
 
 	@Test
-	void shouldPersistRestoredFileUsage() throws IOException, SQLException {
+	void shouldPersistDeletedFileUsage() throws IOException, SQLException {
 		TestContext context = this.createTestContext();
-		FileUsageMetadata deletedMetadata = this.insertDeletedFileUsage(context.databaseConnectionFactory());
+		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
-		context.fileRestoreService().restore(deletedMetadata.uuid());
+		context.fileDeleteService().delete(insertedMetadata.uuid());
 
 		try (Connection connection = context.databaseConnectionFactory().createConnection()) {
 			FileUsageRepository fileUsageRepository = new FileUsageRepository();
 
 			FileUsageMetadata foundMetadata = fileUsageRepository.findByUuid(
 					connection,
-					deletedMetadata.uuid())
+					insertedMetadata.uuid())
 					.orElseThrow();
 
-			assertEquals(FileUsageStatus.ACTIVE, foundMetadata.status());
-			assertNull(foundMetadata.deletedAt());
+			assertEquals(FileUsageStatus.DELETED, foundMetadata.status());
+			assertEquals(DELETED_AT, foundMetadata.deletedAt());
 		}
 	}
 
 	@Test
-	void shouldMarkOrphanedPhysicalFileAsActiveWhenRestoringDeletedFileUsage() throws IOException, SQLException {
+	void shouldMarkPhysicalFileAsOrphanedWhenLastActiveFileUsageIsDeleted() throws IOException, SQLException {
 		TestContext context = this.createTestContext();
-		FileUsageMetadata deletedMetadata = this.insertDeletedFileUsage(context.databaseConnectionFactory());
+		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
-		context.fileRestoreService().restore(deletedMetadata.uuid());
+		context.fileDeleteService().delete(insertedMetadata.uuid());
 
 		try (Connection connection = context.databaseConnectionFactory().createConnection()) {
 			PhysicalFileRepository physicalFileRepository = new PhysicalFileRepository();
 
 			PhysicalFileMetadata foundPhysicalFile = physicalFileRepository.findById(
 					connection,
-					deletedMetadata.physicalFileId())
+					insertedMetadata.physicalFileId())
+					.orElseThrow();
+
+			assertEquals(PhysicalFileStatus.ORPHANED, foundPhysicalFile.status());
+			assertEquals(DELETED_AT, foundPhysicalFile.statusChangedAt());
+			assertNull(foundPhysicalFile.deletedAt());
+		}
+	}
+
+	@Test
+	void shouldKeepPhysicalFileActiveWhenOtherActiveFileUsagesExist() throws IOException, SQLException {
+		TestContext context = this.createTestContext();
+		PhysicalFileMetadata physicalFileMetadata = this.insertPhysicalFile(context.databaseConnectionFactory());
+
+		FileUsageMetadata firstFileUsage = this.insertFileUsage(
+				context.databaseConnectionFactory(),
+				physicalFileMetadata.id(),
+				FILE_USAGE_UUID);
+
+		this.insertFileUsage(
+				context.databaseConnectionFactory(),
+				physicalFileMetadata.id(),
+				SECOND_FILE_USAGE_UUID);
+
+		context.fileDeleteService().delete(firstFileUsage.uuid());
+
+		try (Connection connection = context.databaseConnectionFactory().createConnection()) {
+			PhysicalFileRepository physicalFileRepository = new PhysicalFileRepository();
+
+			PhysicalFileMetadata foundPhysicalFile = physicalFileRepository.findById(
+					connection,
+					physicalFileMetadata.id())
 					.orElseThrow();
 
 			assertEquals(PhysicalFileStatus.ACTIVE, foundPhysicalFile.status());
-			assertEquals(STATUS_CHANGED_AT, foundPhysicalFile.statusChangedAt());
+			assertEquals(CREATED_AT, foundPhysicalFile.statusChangedAt());
+			assertNull(foundPhysicalFile.deletedAt());
+		}
+	}
+
+	@Test
+	void shouldNotChangePhysicalFileWhenFileUsageIsAlreadyDeleted() throws IOException, SQLException {
+		TestContext context = this.createTestContext();
+		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
+
+		context.fileDeleteService().delete(insertedMetadata.uuid());
+		context.fileDeleteService().delete(insertedMetadata.uuid());
+
+		try (Connection connection = context.databaseConnectionFactory().createConnection()) {
+			PhysicalFileRepository physicalFileRepository = new PhysicalFileRepository();
+
+			PhysicalFileMetadata foundPhysicalFile = physicalFileRepository.findById(
+					connection,
+					insertedMetadata.physicalFileId())
+					.orElseThrow();
+
+			assertEquals(PhysicalFileStatus.ORPHANED, foundPhysicalFile.status());
+			assertEquals(DELETED_AT, foundPhysicalFile.statusChangedAt());
 			assertNull(foundPhysicalFile.deletedAt());
 		}
 	}
 
 	// ? helpers
 
-	private FileRestoreService createInitializedFileRestoreService() throws IOException, SQLException {
+	private FileDeleteService createInitializedFileDeleteService() throws IOException, SQLException {
 		TestContext context = this.createTestContext();
 
-		return context.fileRestoreService();
+		return context.fileDeleteService();
 	}
 
 	private TestContext createTestContext() throws IOException, SQLException {
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
-		FileRestoreService fileRestoreService = new FileRestoreService(
-				new MetadataTransactionManager(databaseConnectionFactory),
-				new FileUsageRepository(),
-				new PhysicalFileRepository(),
+		FileDeleteService fileDeleteService = new FileDeleteService(
+				new SqliteMetadataStore(databaseConnectionFactory),
 				FIXED_CLOCK);
 
-		return new TestContext(fileRestoreService, databaseConnectionFactory);
-	}
-
-	private FileUsageMetadata insertActiveFileUsage(DatabaseConnectionFactory databaseConnectionFactory)
-			throws SQLException {
-		PhysicalFileMetadata physicalFileMetadata = this.insertPhysicalFile(databaseConnectionFactory);
-
-		return this.insertFileUsage(
-				databaseConnectionFactory,
-				physicalFileMetadata.id());
-	}
-
-	private FileUsageMetadata insertDeletedFileUsage(DatabaseConnectionFactory databaseConnectionFactory)
-			throws SQLException {
-		PhysicalFileMetadata physicalFileMetadata = this.insertPhysicalFile(databaseConnectionFactory);
-
-		try (Connection connection = databaseConnectionFactory.createConnection()) {
-			FileUsageRepository fileUsageRepository = new FileUsageRepository();
-			PhysicalFileRepository physicalFileRepository = new PhysicalFileRepository();
-
-			FileUsageMetadata insertedMetadata = fileUsageRepository.insert(
-					connection,
-					this.createNewFileUsageMetadata(physicalFileMetadata.id()));
-
-			FileUsageMetadata deletedMetadata = fileUsageRepository.markDeleted(
-					connection,
-					insertedMetadata.id(),
-					DELETED_AT);
-
-			physicalFileRepository.markOrphaned(
-					connection,
-					physicalFileMetadata.id(),
-					DELETED_AT);
-
-			return deletedMetadata;
-		}
+		return new TestContext(fileDeleteService, databaseConnectionFactory);
 	}
 
 	private PhysicalFileMetadata insertPhysicalFile(DatabaseConnectionFactory databaseConnectionFactory)
@@ -292,15 +278,25 @@ class FileRestoreServiceTest {
 		}
 	}
 
+	private FileUsageMetadata insertFileUsage(DatabaseConnectionFactory databaseConnectionFactory) throws SQLException {
+		PhysicalFileMetadata physicalFileMetadata = this.insertPhysicalFile(databaseConnectionFactory);
+
+		return this.insertFileUsage(
+				databaseConnectionFactory,
+				physicalFileMetadata.id(),
+				FILE_USAGE_UUID);
+	}
+
 	private FileUsageMetadata insertFileUsage(
 			DatabaseConnectionFactory databaseConnectionFactory,
-			long physicalFileId) throws SQLException {
+			long physicalFileId,
+			UUID fileUsageUuid) throws SQLException {
 		FileUsageRepository fileUsageRepository = new FileUsageRepository();
 
 		try (Connection connection = databaseConnectionFactory.createConnection()) {
 			return fileUsageRepository.insert(
 					connection,
-					this.createNewFileUsageMetadata(physicalFileId));
+					this.createNewFileUsageMetadata(physicalFileId, fileUsageUuid));
 		}
 	}
 
@@ -316,9 +312,9 @@ class FileRestoreServiceTest {
 				CREATED_AT);
 	}
 
-	private FileUsageMetadata createNewFileUsageMetadata(long physicalFileId) {
+	private FileUsageMetadata createNewFileUsageMetadata(long physicalFileId, UUID fileUsageUuid) {
 		return FileUsageMetadata.newUsage(
-				FILE_USAGE_UUID,
+				fileUsageUuid,
 				physicalFileId,
 				USAGE_TYPE,
 				OWNER_TYPE,
@@ -335,10 +331,6 @@ class FileRestoreServiceTest {
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 
 		return databaseConnectionFactory;
-	}
-
-	private MetadataTransactionManager createTransactionManager() {
-		return new MetadataTransactionManager(this.createDatabaseConnectionFactory());
 	}
 
 	private DatabaseConnectionFactory createDatabaseConnectionFactory() {
@@ -364,7 +356,7 @@ class FileRestoreServiceTest {
 	}
 
 	private record TestContext(
-			FileRestoreService fileRestoreService,
+			FileDeleteService fileDeleteService,
 			DatabaseConnectionFactory databaseConnectionFactory) {
 	}
 }

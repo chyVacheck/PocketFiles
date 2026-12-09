@@ -2,13 +2,13 @@ package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
+import com.chyvacheck.pocketfiles.sqlite.SqliteMetadataStore;
 import com.chyvacheck.pocketfiles.metadata.MetadataSchemaInitializer;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
 import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.metadata.transaction.MetadataTransactionManager;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
@@ -79,48 +79,16 @@ class FilePurgeServiceTest {
 	// ? constructor
 
 	@Test
-	void shouldThrowExceptionWhenTransactionManagerIsNull() {
+	void shouldThrowExceptionWhenMetadataStoreIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FilePurgeService(
-						null,
-						new FileUsageRepository(),
-						new PhysicalFileRepository(),
-						new LocalFileDeleter(),
-						this.createStorageDirectories(),
-						FIXED_CLOCK));
-
-		assertEquals("transactionManager must not be null", exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenFileUsageRepositoryIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FilePurgeService(
-						this.createTransactionManager(),
-						null,
-						new PhysicalFileRepository(),
-						new LocalFileDeleter(),
-						this.createStorageDirectories(),
-						FIXED_CLOCK));
-
-		assertEquals("fileUsageRepository must not be null", exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenPhysicalFileRepositoryIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FilePurgeService(
-						this.createTransactionManager(),
-						new FileUsageRepository(),
 						null,
 						new LocalFileDeleter(),
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
-		assertEquals("physicalFileRepository must not be null", exception.getMessage());
+		assertEquals("metadataStore must not be null", exception.getMessage());
 	}
 
 	@Test
@@ -128,9 +96,7 @@ class FilePurgeServiceTest {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FilePurgeService(
-						this.createTransactionManager(),
-						new FileUsageRepository(),
-						new PhysicalFileRepository(),
+						new SqliteMetadataStore(this.createDatabaseConnectionFactory()),
 						null,
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
@@ -143,9 +109,7 @@ class FilePurgeServiceTest {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FilePurgeService(
-						this.createTransactionManager(),
-						new FileUsageRepository(),
-						new PhysicalFileRepository(),
+						new SqliteMetadataStore(this.createDatabaseConnectionFactory()),
 						new LocalFileDeleter(),
 						null,
 						FIXED_CLOCK));
@@ -158,9 +122,7 @@ class FilePurgeServiceTest {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FilePurgeService(
-						this.createTransactionManager(),
-						new FileUsageRepository(),
-						new PhysicalFileRepository(),
+						new SqliteMetadataStore(this.createDatabaseConnectionFactory()),
 						new LocalFileDeleter(),
 						this.createStorageDirectories(),
 						null));
@@ -313,9 +275,7 @@ class FilePurgeServiceTest {
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 
 		FilePurgeService filePurgeService = new FilePurgeService(
-				new MetadataTransactionManager(databaseConnectionFactory),
-				new FileUsageRepository(),
-				new PhysicalFileRepository(),
+				new SqliteMetadataStore(databaseConnectionFactory),
 				new LocalFileDeleter(),
 				storageDirectories,
 				FIXED_CLOCK);
@@ -506,10 +466,6 @@ class FilePurgeServiceTest {
 				DISPLAY_NAME,
 				METADATA_JSON,
 				CREATED_AT);
-	}
-
-	private MetadataTransactionManager createTransactionManager() {
-		return new MetadataTransactionManager(this.createDatabaseConnectionFactory());
 	}
 
 	private DatabaseConnectionFactory createDatabaseConnectionFactory() {

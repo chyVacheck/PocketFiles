@@ -1,13 +1,10 @@
 package com.chyvacheck.pocketfiles;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
-import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
-import com.chyvacheck.pocketfiles.metadata.MetadataSchemaInitializer;
+import com.chyvacheck.pocketfiles.metadata.MetadataStore;
+import com.chyvacheck.pocketfiles.metadata.MetadataStoreProvider;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
-import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
-import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
-import com.chyvacheck.pocketfiles.metadata.transaction.MetadataTransactionManager;
 import com.chyvacheck.pocketfiles.service.FileDeleteService;
 import com.chyvacheck.pocketfiles.service.FileOpenService;
 import com.chyvacheck.pocketfiles.service.FilePurgeService;
@@ -30,6 +27,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.util.Objects;
+import java.util.ServiceLoader;
 import java.util.UUID;
 
 /**
@@ -91,7 +89,7 @@ public final class PocketFiles {
 	 * Creates and initializes a PocketFiles instance.
 	 *
 	 * <p>
-	 * This method creates required storage directories and initializes the SQLite
+	 * This method creates required storage directories and initializes the selected
 	 * metadata schema.
 	 *
 	 * @param config {@link PocketFilesConfig} PocketFiles configuration
@@ -123,21 +121,42 @@ public final class PocketFiles {
 				clock,
 				"clock must not be null");
 
+		var providers = ServiceLoader.load(MetadataStoreProvider.class).iterator();
+		if (!providers.hasNext()) {
+			throw new IllegalStateException("No metadata backend found. Add pocket-files-sqlite or supply a MetadataStore.");
+		}
+		var provider = providers.next();
+		if (providers.hasNext()) {
+			throw new IllegalStateException("Multiple metadata backends found. Supply a MetadataStore explicitly.");
+		}
+		return createWithStore(config, provider.createStore(config), clock);
+	}
+
+	/**
+	 * Creates PocketFiles with an explicit metadata store, without service discovery.
+	 *
+	 * @param config local file storage configuration
+	 * @param store  metadata backend for this instance
+	 * @return the initialized PocketFiles facade
+	 * @throws IOException if a local storage directory cannot be initialized
+	 * @throws SQLException if the metadata backend cannot be initialized
+	 */
+	public static PocketFiles createWithStore(PocketFilesConfig config, MetadataStore store)
+			throws IOException, SQLException {
+		return createWithStore(config, store, Clock.systemUTC());
+	}
+
+	private static PocketFiles createWithStore(PocketFilesConfig config, MetadataStore store, Clock clock)
+			throws IOException, SQLException {
+		Objects.requireNonNull(config, "config must not be null");
+		Objects.requireNonNull(store, "store must not be null");
 		StorageDirectories storageDirectories = new StorageDirectories(config);
 
 		StorageInitializer storageInitializer = new StorageInitializer(storageDirectories);
 
 		storageInitializer.initialize();
 
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
-
-		PhysicalFileRepository physicalFileRepository = new PhysicalFileRepository();
-
-		FileUsageRepository fileUsageRepository = new FileUsageRepository();
-
-		MetadataSchemaInitializer metadataSchemaInitializer = new MetadataSchemaInitializer(databaseConnectionFactory);
-
-		metadataSchemaInitializer.initialize();
+		store.initialize();
 
 		FilePathStrategy filePathStrategy = FilePathStrategyFactory.at(
 				config.getFilePathLayout());
@@ -147,45 +166,34 @@ public final class PocketFiles {
 				new Sha256Calculator(),
 				filePathStrategy,
 				new FinalFileMover(storageDirectories));
-
 		LocalFileDeleter localFileDeleter = new LocalFileDeleter();
 
 		// File save service
 		FileSaveService fileSaveService = new FileSaveService(
 				localFileStorage,
 				localFileDeleter,
-				new MetadataTransactionManager(databaseConnectionFactory),
-				physicalFileRepository,
-				fileUsageRepository,
+				store,
 				storageDirectories,
 				clock);
 
 		// File open service
 		FileOpenService fileOpenService = new FileOpenService(
-				databaseConnectionFactory,
-				fileUsageRepository,
-				physicalFileRepository,
+				store,
 				storageDirectories);
 
 		// File delete service
 		FileDeleteService fileDeleteService = new FileDeleteService(
-				new MetadataTransactionManager(databaseConnectionFactory),
-				fileUsageRepository,
-				physicalFileRepository,
+				store,
 				clock);
 
 		// File restore service
 		FileRestoreService fileRestoreService = new FileRestoreService(
-				new MetadataTransactionManager(databaseConnectionFactory),
-				fileUsageRepository,
-				physicalFileRepository,
+				store,
 				clock);
 
 		// File purge service
 		FilePurgeService filePurgeService = new FilePurgeService(
-				new MetadataTransactionManager(databaseConnectionFactory),
-				fileUsageRepository,
-				physicalFileRepository,
+				store,
 				localFileDeleter,
 				storageDirectories,
 				clock);

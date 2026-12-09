@@ -222,6 +222,21 @@ https://repo1.maven.org/maven2/com/chyvacheck/pocket-files-core/0.1.1/
 
 ---
 
+## Metadata Backends
+
+Starting with the unreleased 0.2 line, `pocket-files-core` has no SQLite
+driver dependency. Add `com.chyvacheck:pocket-files-sqlite` at the same
+version to use SQLite; it brings in Core transitively. The published 0.1.1
+dependency above still includes SQLite.
+
+`PocketFiles.create(config)` discovers a single backend on the classpath.
+To select a backend explicitly, including a custom implementation of
+`MetadataStore`, call `PocketFiles.createWithStore(config, store)`.
+SQLite keeps using the same `metadata.db` and schema; existing files do not
+need to move. The existing checked `SQLException` API is retained for
+compatibility, but callbacks receive metadata operations rather than JDBC
+connections. A write callback must not be retried automatically.
+
 ## Quick Start
 
 Create a `PocketFilesConfig` and initialize the main facade:
@@ -603,7 +618,7 @@ Generate Javadoc:
 Publish the library to the local Maven repository:
 
 ```bash
-./gradlew :pocket-files-core:publishToMavenLocal \
+./gradlew :pocket-files-core:publishToMavenLocal :pocket-files-sqlite:publishToMavenLocal \
   -PreleaseVersion=0.1.1
 ```
 

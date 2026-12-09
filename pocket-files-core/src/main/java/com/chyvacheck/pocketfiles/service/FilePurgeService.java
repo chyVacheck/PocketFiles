@@ -1,18 +1,16 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataSession;
+import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
-import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
-import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.metadata.transaction.MetadataTransactionManager;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StoredFile;
 
 import java.io.IOException;
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,11 +26,7 @@ import java.util.UUID;
  */
 public final class FilePurgeService {
 
-	private final MetadataTransactionManager transactionManager;
-
-	private final FileUsageRepository fileUsageRepository;
-
-	private final PhysicalFileRepository physicalFileRepository;
+	private final MetadataStore metadataStore;
 
 	private final LocalFileDeleter localFileDeleter;
 
@@ -43,26 +37,20 @@ public final class FilePurgeService {
 	/**
 	 * Creates a new file purge service.
 	 *
-	 * @param transactionManager     metadata transaction manager
-	 * @param fileUsageRepository    repository for file usage metadata
-	 * @param physicalFileRepository repository for physical file metadata
+	 * @param metadataStore metadata backend
+
 	 * @param localFileDeleter       local file deleter
 	 * @param storageDirectories     storage directories
 	 * @param clock                  clock used to generate deletion timestamps
 	 * @throws NullPointerException if one of the dependencies is null
 	 */
 	public FilePurgeService(
-			MetadataTransactionManager transactionManager,
-			FileUsageRepository fileUsageRepository,
-			PhysicalFileRepository physicalFileRepository,
+			MetadataStore metadataStore,
 			LocalFileDeleter localFileDeleter,
 			StorageDirectories storageDirectories,
 			Clock clock) {
-		this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager must not be null");
-		this.fileUsageRepository = Objects.requireNonNull(fileUsageRepository, "fileUsageRepository must not be null");
-		this.physicalFileRepository = Objects.requireNonNull(
-				physicalFileRepository,
-				"physicalFileRepository must not be null");
+		this.metadataStore = Objects.requireNonNull(metadataStore, "metadataStore must not be null");
+
 		this.localFileDeleter = Objects.requireNonNull(localFileDeleter, "localFileDeleter must not be null");
 		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
@@ -84,15 +72,15 @@ public final class FilePurgeService {
 
 		long deletedAt = Instant.now(this.clock).toEpochMilli();
 
-		PhysicalFileMetadata physicalFileMetadata = this.transactionManager.execute(connection -> {
-			FileUsageMetadata fileUsageMetadata = this.findFileUsage(connection, fileUsageUuid);
+		PhysicalFileMetadata physicalFileMetadata = this.metadataStore.inTransaction(session -> {
+			FileUsageMetadata fileUsageMetadata = this.findFileUsage(session, fileUsageUuid);
 
 			if (fileUsageMetadata.status() == FileUsageStatus.ACTIVE) {
 				throw new IllegalStateException("File usage must be deleted before purge: " + fileUsageUuid);
 			}
 
 			PhysicalFileMetadata foundPhysicalFileMetadata = this.findPhysicalFile(
-					connection,
+					session,
 					fileUsageMetadata.physicalFileId());
 
 			if (foundPhysicalFileMetadata.status() == PhysicalFileStatus.DELETED) {
@@ -104,8 +92,7 @@ public final class FilePurgeService {
 						"Physical file must be orphaned before purge: " + foundPhysicalFileMetadata.uuid());
 			}
 
-			long activeUsagesCount = this.fileUsageRepository.countActiveByPhysicalFileId(
-					connection,
+			long activeUsagesCount = session.countActiveUsages(
 					foundPhysicalFileMetadata.id());
 
 			if (activeUsagesCount > 0L) {
@@ -124,21 +111,20 @@ public final class FilePurgeService {
 
 		this.localFileDeleter.deleteIfExists(storedFile);
 
-		return this.transactionManager.execute(connection -> this.physicalFileRepository.markDeleted(
-				connection,
+		return this.metadataStore.inTransaction(session -> session.markPhysicalDeleted(
 				physicalFileMetadata.id(),
 				deletedAt));
 	}
 
 	// ? helpers
 
-	private FileUsageMetadata findFileUsage(Connection connection, UUID fileUsageUuid) throws SQLException {
-		return this.fileUsageRepository.findByUuid(connection, fileUsageUuid)
+	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws SQLException {
+		return session.findUsageByUuid(fileUsageUuid)
 				.orElseThrow(() -> new IllegalArgumentException("File usage not found: " + fileUsageUuid));
 	}
 
-	private PhysicalFileMetadata findPhysicalFile(Connection connection, long physicalFileId) throws SQLException {
-		return this.physicalFileRepository.findById(connection, physicalFileId)
+	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws SQLException {
+		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}
 

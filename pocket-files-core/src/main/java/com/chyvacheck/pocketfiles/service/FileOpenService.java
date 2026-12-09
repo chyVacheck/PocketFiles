@@ -1,10 +1,9 @@
 package com.chyvacheck.pocketfiles.service;
 
-import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
+import com.chyvacheck.pocketfiles.metadata.MetadataSession;
+import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
-import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
-import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
@@ -13,7 +12,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Objects;
 import java.util.UUID;
@@ -22,35 +20,25 @@ import java.util.UUID;
  * Service responsible for resolving existing stored files by file usage UUID.
  */
 public final class FileOpenService {
-	private final DatabaseConnectionFactory databaseConnectionFactory;
-
-	private final FileUsageRepository fileUsageRepository;
-
-	private final PhysicalFileRepository physicalFileRepository;
+	private final MetadataStore metadataStore;
 
 	private final StorageDirectories storageDirectories;
 
 	/**
 	 * Creates a new file open service.
 	 *
-	 * @param databaseConnectionFactory database connection factory
-	 * @param fileUsageRepository       repository for file usage metadata
-	 * @param physicalFileRepository    repository for physical file metadata
+	 * @param metadataStore metadata backend
+
 	 * @param storageDirectories        storage directory resolver
 	 * @throws NullPointerException if one of the dependencies is null
 	 */
 	public FileOpenService(
-			DatabaseConnectionFactory databaseConnectionFactory,
-			FileUsageRepository fileUsageRepository,
-			PhysicalFileRepository physicalFileRepository,
+			MetadataStore metadataStore,
 			StorageDirectories storageDirectories) {
-		this.databaseConnectionFactory = Objects.requireNonNull(
-				databaseConnectionFactory,
-				"databaseConnectionFactory must not be null");
-		this.fileUsageRepository = Objects.requireNonNull(fileUsageRepository, "fileUsageRepository must not be null");
-		this.physicalFileRepository = Objects.requireNonNull(
-				physicalFileRepository,
-				"physicalFileRepository must not be null");
+		this.metadataStore = Objects.requireNonNull(
+				metadataStore,
+				"metadataStore must not be null");
+
 		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
 	}
 
@@ -65,12 +53,12 @@ public final class FileOpenService {
 	public OpenFileResult open(UUID fileUsageUuid) throws SQLException, IOException {
 		Objects.requireNonNull(fileUsageUuid, "fileUsageUuid must not be null");
 
-		try (Connection connection = this.databaseConnectionFactory.createConnection()) {
-			FileUsageMetadata fileUsageMetadata = this.findFileUsage(connection, fileUsageUuid);
+		return this.metadataStore.read(session -> {
+			FileUsageMetadata fileUsageMetadata = this.findFileUsage(session, fileUsageUuid);
 			this.requireActiveFileUsage(fileUsageMetadata);
 
 			PhysicalFileMetadata physicalFileMetadata = this.findPhysicalFile(
-					connection,
+					session,
 					fileUsageMetadata.physicalFileId());
 			this.requireActivePhysicalFile(physicalFileMetadata);
 
@@ -81,16 +69,16 @@ public final class FileOpenService {
 					fileUsageMetadata,
 					physicalFileMetadata,
 					absolutePath);
-		}
+		});
 	}
 
-	private FileUsageMetadata findFileUsage(Connection connection, UUID fileUsageUuid) throws SQLException {
-		return this.fileUsageRepository.findByUuid(connection, fileUsageUuid)
+	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws SQLException {
+		return session.findUsageByUuid(fileUsageUuid)
 				.orElseThrow(() -> new IllegalArgumentException("File usage not found: " + fileUsageUuid));
 	}
 
-	private PhysicalFileMetadata findPhysicalFile(Connection connection, long physicalFileId) throws SQLException {
-		return this.physicalFileRepository.findById(connection, physicalFileId)
+	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws SQLException {
+		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}
 

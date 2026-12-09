@@ -3,6 +3,7 @@ package com.chyvacheck.pocketfiles.service;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
+import com.chyvacheck.pocketfiles.sqlite.SqliteMetadataStore;
 import com.chyvacheck.pocketfiles.metadata.MetadataSchemaInitializer;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
@@ -10,7 +11,6 @@ import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
 import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.metadata.transaction.MetadataTransactionManager;
 import com.chyvacheck.pocketfiles.storage.FinalFileMover;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
@@ -98,9 +98,7 @@ class FileSaveServiceTest {
 				() -> new FileSaveService(
 						null,
 						new LocalFileDeleter(),
-						this.createMetadataTransactionManager(),
-						new PhysicalFileRepository(),
-						new FileUsageRepository(),
+						this.createMetadataStore(),
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
@@ -116,9 +114,7 @@ class FileSaveServiceTest {
 				() -> new FileSaveService(
 						this.createLocalFileStorage(),
 						null,
-						this.createMetadataTransactionManager(),
-						new PhysicalFileRepository(),
-						new FileUsageRepository(),
+						this.createMetadataStore(),
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
@@ -128,56 +124,18 @@ class FileSaveServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenTransactionManagerIsNull() {
+	void shouldThrowExceptionWhenMetadataStoreIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FileSaveService(
 						this.createLocalFileStorage(),
 						new LocalFileDeleter(),
 						null,
-						new PhysicalFileRepository(),
-						new FileUsageRepository(),
 						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
 		assertEquals(
-				"transactionManager must not be null",
-				exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenPhysicalFileRepositoryIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FileSaveService(
-						this.createLocalFileStorage(),
-						new LocalFileDeleter(),
-						this.createMetadataTransactionManager(),
-						null,
-						new FileUsageRepository(),
-						this.createStorageDirectories(),
-						FIXED_CLOCK));
-
-		assertEquals(
-				"physicalFileRepository must not be null",
-				exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenFileUsageRepositoryIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FileSaveService(
-						this.createLocalFileStorage(),
-						new LocalFileDeleter(),
-						this.createMetadataTransactionManager(),
-						new PhysicalFileRepository(),
-						null,
-						this.createStorageDirectories(),
-						FIXED_CLOCK));
-
-		assertEquals(
-				"fileUsageRepository must not be null",
+				"metadataStore must not be null",
 				exception.getMessage());
 	}
 
@@ -188,9 +146,7 @@ class FileSaveServiceTest {
 				() -> new FileSaveService(
 						this.createLocalFileStorage(),
 						new LocalFileDeleter(),
-						this.createMetadataTransactionManager(),
-						new PhysicalFileRepository(),
-						new FileUsageRepository(),
+						this.createMetadataStore(),
 						null,
 						FIXED_CLOCK));
 
@@ -206,9 +162,7 @@ class FileSaveServiceTest {
 				() -> new FileSaveService(
 						this.createLocalFileStorage(),
 						new LocalFileDeleter(),
-						this.createMetadataTransactionManager(),
-						new PhysicalFileRepository(),
-						new FileUsageRepository(),
+						this.createMetadataStore(),
 						this.createStorageDirectories(),
 						null));
 
@@ -763,10 +717,7 @@ class FileSaveServiceTest {
 		return new FileSaveService(
 				this.createLocalFileStorage(),
 				new LocalFileDeleter(),
-				new MetadataTransactionManager(
-						databaseConnectionFactory),
-				new PhysicalFileRepository(),
-				new FileUsageRepository(),
+				new SqliteMetadataStore(databaseConnectionFactory),
 				this.createStorageDirectories(),
 				clock);
 	}
@@ -816,8 +767,8 @@ class FileSaveServiceTest {
 		return new StorageDirectories(this.createSha256Config());
 	}
 
-	private MetadataTransactionManager createMetadataTransactionManager() {
-		return new MetadataTransactionManager(new DatabaseConnectionFactory(this.createStorageDirectories()));
+	private SqliteMetadataStore createMetadataStore() {
+		return new SqliteMetadataStore(new DatabaseConnectionFactory(this.createStorageDirectories()));
 	}
 
 	private PocketFilesConfig createSha256Config() {

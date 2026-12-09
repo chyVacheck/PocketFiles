@@ -1,11 +1,10 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataSession;
+import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
-import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
-import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.metadata.transaction.MetadataTransactionManager;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
 import com.chyvacheck.pocketfiles.storage.StagedFile;
@@ -16,7 +15,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
@@ -33,7 +31,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>
  * This service coordinates local file staging, deduplication, final file
  * storage
- * and SQLite metadata persistence.
+ * and metadata persistence.
  */
 public final class FileSaveService {
 
@@ -43,11 +41,7 @@ public final class FileSaveService {
 
 	private final LocalFileDeleter localFileDeleter;
 
-	private final MetadataTransactionManager transactionManager;
-
-	private final PhysicalFileRepository physicalFileRepository;
-
-	private final FileUsageRepository fileUsageRepository;
+	private final MetadataStore metadataStore;
 
 	private final StorageDirectories storageDirectories;
 
@@ -58,9 +52,8 @@ public final class FileSaveService {
 	 *
 	 * @param localFileStorage       local storage used to write files to disk
 	 * @param localFileDeleter       local storage component used for cleanup
-	 * @param transactionManager     metadata transaction manager
-	 * @param physicalFileRepository repository for physical file metadata
-	 * @param fileUsageRepository    repository for file usage metadata
+	 * @param metadataStore metadata backend
+
 	 * @param storageDirectories     storage directories used to resolve stored file
 	 *                               paths
 	 * @param clock                  clock used to generate stable timestamps
@@ -69,18 +62,13 @@ public final class FileSaveService {
 	public FileSaveService(
 			LocalFileStorage localFileStorage,
 			LocalFileDeleter localFileDeleter,
-			MetadataTransactionManager transactionManager,
-			PhysicalFileRepository physicalFileRepository,
-			FileUsageRepository fileUsageRepository,
+			MetadataStore metadataStore,
 			StorageDirectories storageDirectories,
 			Clock clock) {
 		this.localFileStorage = Objects.requireNonNull(localFileStorage, "localFileStorage must not be null");
 		this.localFileDeleter = Objects.requireNonNull(localFileDeleter, "localFileDeleter must not be null");
-		this.transactionManager = Objects.requireNonNull(transactionManager, "transactionManager must not be null");
-		this.physicalFileRepository = Objects.requireNonNull(
-				physicalFileRepository,
-				"physicalFileRepository must not be null");
-		this.fileUsageRepository = Objects.requireNonNull(fileUsageRepository, "fileUsageRepository must not be null");
+		this.metadataStore = Objects.requireNonNull(metadataStore, "metadataStore must not be null");
+
 		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
 	}
@@ -113,17 +101,15 @@ public final class FileSaveService {
 		SaveFileResult result;
 
 		try {
-			result = this.transactionManager.execute(connection -> {
-				Optional<PhysicalFileMetadata> existingPhysicalFile = this.physicalFileRepository
-						.findBySha256AndSizeBytes(
-								connection,
-								stagedFile.sha256(),
+			result = this.metadataStore.inTransaction(session -> {
+				Optional<PhysicalFileMetadata> existingPhysicalFile = session.findPhysicalByHashAndSize(
+						stagedFile.sha256(),
 								stagedFile.sizeBytes());
 
 				// If the file already exists, update the usage metadata
 				if (existingPhysicalFile.isPresent()) {
 					return this.saveUsageForExistingPhysicalFile(
-							connection,
+							session,
 							command,
 							existingPhysicalFile.get(),
 							createdAt);
@@ -135,7 +121,7 @@ public final class FileSaveService {
 				storedFileForCleanup.set(storedFile);
 
 				return this.saveNewPhysicalFileAndUsage(
-						connection,
+						session,
 						command,
 						storedFile,
 						createdAt);
@@ -164,7 +150,7 @@ public final class FileSaveService {
 	/**
 	 * Saves a new file usage metadata record for an existing physical file.
 	 *
-	 * @param connection           database connection
+	 * @param session              metadata session
 	 * @param command              save file command
 	 * @param physicalFileMetadata existing physical file metadata
 	 * @param createdAt            timestamp of the record
@@ -172,7 +158,7 @@ public final class FileSaveService {
 	 * @throws SQLException if metadata persistence fails
 	 */
 	private SaveFileResult saveUsageForExistingPhysicalFile(
-			Connection connection,
+			MetadataSession session,
 			SaveFileCommand command,
 			PhysicalFileMetadata physicalFileMetadata,
 			long createdAt) throws SQLException {
@@ -190,8 +176,7 @@ public final class FileSaveService {
 
 		// If the file is orphaned, mark it as active
 		if (physicalFileMetadata.status() == PhysicalFileStatus.ORPHANED) {
-			physicalFileMetadata = this.physicalFileRepository.markActive(
-					connection,
+			physicalFileMetadata = session.markPhysicalActive(
 					physicalFileMetadata.id(),
 					createdAt);
 		}
@@ -201,7 +186,7 @@ public final class FileSaveService {
 				physicalFileMetadata.id(),
 				createdAt);
 
-		FileUsageMetadata insertedFileUsageMetadata = this.fileUsageRepository.insert(connection, fileUsageMetadata);
+		FileUsageMetadata insertedFileUsageMetadata = session.insertUsage(fileUsageMetadata);
 
 		return SaveFileResult.at(
 				storedFile,
@@ -212,7 +197,7 @@ public final class FileSaveService {
 	/**
 	 * Saves a new physical file and creates metadata records for it.
 	 *
-	 * @param connection database connection
+	 * @param session metadata session
 	 * @param command    save file command
 	 * @param storedFile stored file record
 	 * @param createdAt  timestamp of the record
@@ -220,7 +205,7 @@ public final class FileSaveService {
 	 * @throws SQLException if metadata persistence fails
 	 */
 	private SaveFileResult saveNewPhysicalFileAndUsage(
-			Connection connection,
+			MetadataSession session,
 			SaveFileCommand command,
 			StoredFile storedFile,
 			long createdAt) throws SQLException {
@@ -234,7 +219,7 @@ public final class FileSaveService {
 				storedFile.sha256(),
 				createdAt);
 
-		PhysicalFileMetadata insertedPhysicalFileMetadata = this.physicalFileRepository.insert(connection,
+		PhysicalFileMetadata insertedPhysicalFileMetadata = session.insertPhysical(
 				physicalFileMetadata);
 
 		FileUsageMetadata fileUsageMetadata = this.createFileUsageMetadata(
@@ -242,7 +227,7 @@ public final class FileSaveService {
 				insertedPhysicalFileMetadata.id(),
 				createdAt);
 
-		FileUsageMetadata insertedFileUsageMetadata = this.fileUsageRepository.insert(connection, fileUsageMetadata);
+		FileUsageMetadata insertedFileUsageMetadata = session.insertUsage(fileUsageMetadata);
 
 		return SaveFileResult.at(
 				storedFile,
