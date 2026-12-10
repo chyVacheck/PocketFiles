@@ -48,6 +48,13 @@ public final class SqliteMetadataStore implements MetadataStore {
 	}
 
 	@Override
+	public boolean wasSaveCommitted(UUID usageId) throws IOException, MetadataException {
+		// SQLite resolves a transaction before returning control to the caller
+		// or releasing the process's locks. Usage records survive delete/purge.
+		return this.read(session -> session.findUsageByUuid(usageId).isPresent());
+	}
+
+	@Override
 	public <T> T read(ReadWork<T> work) throws IOException, MetadataException {
 		try (Connection connection = this.connections.createConnection()) {
 			return work.execute(new Session(connection));

@@ -141,6 +141,13 @@ public final class LocalFileStorage {
 	 *                              staged file cannot be moved
 	 */
 	public StoredFile store(StagedFile stagedFile, LocalDateTime dateTime) throws IOException {
+		var candidate = this.plan(stagedFile, dateTime);
+		this.publish(stagedFile, candidate);
+		return candidate;
+	}
+
+	/** Plans an immutable destination without moving the staged content. */
+	public StoredFile plan(StagedFile stagedFile, LocalDateTime dateTime) {
 		Objects.requireNonNull(
 				stagedFile,
 				"stagedFile must not be null");
@@ -155,9 +162,7 @@ public final class LocalFileStorage {
 				stagedFile,
 				dateTime);
 
-		Path absolutePath = this.finalFileMover.move(
-				stagedFile.tempFilePath(),
-				relativePath);
+		Path absolutePath = this.finalFileMover.resolve(relativePath);
 
 		return StoredFile.at(
 				physicalFileUuid,
@@ -167,6 +172,11 @@ public final class LocalFileStorage {
 				stagedFile.sizeBytes(),
 				stagedFile.sha256(),
 				absolutePath);
+	}
+
+	/** Publishes a staged file under the already recorded candidate path. */
+	public void publish(StagedFile stagedFile, StoredFile candidate) throws IOException {
+		this.finalFileMover.move(stagedFile.tempFilePath(), candidate.relativePath());
 	}
 
 	/**

@@ -349,6 +349,18 @@ Business code should store the returned file usage UUID.
 
 ---
 
+### Interrupted saves
+
+For new physical files, PocketFiles records the planned destination in
+`.save-recovery` before publishing bytes. When SQLite cannot acknowledge a
+save, PocketFiles checks its reserved usage UUID: a committed save is
+returned normally; an unverified outcome never causes the bytes to be
+deleted. On startup, recovery skips active attempts and reconciles stale
+receipts: it preserves committed content and removes an uncommitted
+candidate. Do not copy the journal to an unrelated metadata database.
+A fresh caller retry is a new usage, not an idempotency key. This protects
+against process interruptions; it is not a filesystem-wide power-loss guarantee.
+
 ## Saving Business Usage Metadata
 
 A file can be saved together with metadata describing how it is used by the application:

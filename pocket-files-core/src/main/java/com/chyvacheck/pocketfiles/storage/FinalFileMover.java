@@ -31,6 +31,11 @@ public final class FinalFileMover {
 				"storageDirectories must not be null");
 	}
 
+	/** Resolves the final path without changing the filesystem. */
+	public Path resolve(String relativePath) {
+		return this.storageDirectories.resolveFilePath(relativePath);
+	}
+
 	/**
 	 * Moves a staged file to its final storage location.
 	 *

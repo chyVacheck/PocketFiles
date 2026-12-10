@@ -8,11 +8,13 @@ import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
+import com.chyvacheck.pocketfiles.storage.SaveRecoveryJournal;
 import com.chyvacheck.pocketfiles.storage.StagedFile;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StoredFile;
 
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -23,7 +25,6 @@ import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Service responsible for saving files through PocketFiles.
@@ -42,6 +43,8 @@ public final class FileSaveService {
 	private final LocalFileDeleter localFileDeleter;
 
 	private final MetadataStore metadataStore;
+
+	private final SaveRecoveryJournal recovery;
 
 	private final StorageDirectories storageDirectories;
 
@@ -70,6 +73,7 @@ public final class FileSaveService {
 		this.metadataStore = Objects.requireNonNull(metadataStore, "metadataStore must not be null");
 
 		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
+		this.recovery = new SaveRecoveryJournal(this.storageDirectories);
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
 	}
 
@@ -77,8 +81,8 @@ public final class FileSaveService {
 	 * Saves a file and creates metadata records for it.
 	 *
 	 * <p>
-	 * If metadata persistence fails after the file was written to disk, the saved
-	 * file is deleted as cleanup.
+	 * If publication may have succeeded, reconcile the reserved usage before
+	 * removing any bytes; a durable receipt survives process interruption.
 	 *
 	 * @param command save file command
 	 * @return result containing stored file and created metadata records
@@ -96,59 +100,109 @@ public final class FileSaveService {
 				command.inputStream(),
 				command.originalName());
 
-		AtomicReference<StoredFile> storedFileForCleanup = new AtomicReference<>();
-
-		SaveFileResult result;
-
+		var attempt = new SaveAttempt();
 		try {
-			result = this.metadataStore.inTransactionWithIo(session -> {
-				Optional<PhysicalFileMetadata> existingPhysicalFile = session.findPhysicalByHashAndSize(
-						stagedFile.sha256(),
-						stagedFile.sizeBytes());
-
-				// If the file already exists, update the usage metadata
-				if (existingPhysicalFile.isPresent()) {
-					var candidate = existingPhysicalFile.orElseThrow();
-					if (candidate.status() == PhysicalFileStatus.PURGING) {
-						throw new MetadataException("Physical file is pending purge: " + candidate.uuid());
+			SaveFileResult result;
+			try {
+				result = this.metadataStore.inTransactionWithIo(session -> {
+					Optional<PhysicalFileMetadata> existing = session.findPhysicalByHashAndSize(
+							stagedFile.sha256(), stagedFile.sizeBytes());
+					if (existing.isPresent()) {
+						var candidate = existing.orElseThrow();
+						if (candidate.status() == PhysicalFileStatus.PURGING) {
+							throw new MetadataException("Physical file is pending purge: " + candidate.uuid());
+						}
+						attempt.result = this.saveUsageForExistingPhysicalFile(
+								session, command, candidate, createdAt, attempt.usageId);
+					} else {
+						attempt.candidate = this.localFileStorage.plan(stagedFile, dateTime);
+						attempt.receipt = this.recovery.record(attempt.usageId, stagedFile, attempt.candidate);
+						try {
+							this.localFileStorage.publish(stagedFile, attempt.candidate);
+							attempt.published = true;
+						} catch (FileAlreadyExistsException collision) {
+							// The conflicting file does not belong to this upload.
+							attempt.finishReceipt(collision);
+							throw collision;
+						}
+						attempt.result = this.saveNewPhysicalFileAndUsage(
+								session, command, attempt.candidate, createdAt, attempt.usageId);
 					}
-					return this.saveUsageForExistingPhysicalFile(
-							session,
-							command,
-							candidate,
-							createdAt);
-				}
+					return attempt.result;
+				});
+			} catch (IOException | MetadataException | RuntimeException failure) {
+				result = this.reconcileFailedSave(attempt, stagedFile, failure);
+				if (result == null) throw failure;
+			}
 
-				// If the file does not exist, create a new physical file and usage metadata
+			attempt.finishReceipt(null);
+			try {
+				this.localFileDeleter.deleteIfExists(stagedFile);
+			} catch (IOException | SecurityException cleanupFailure) {
+				// A committed save must not look like a failed save that should be retried.
+				LOGGER.log(System.Logger.Level.WARNING, "Could not remove a staged copy after save", cleanupFailure);
+			}
+			return result;
+		} finally {
+			attempt.closeReceipt();
+		}
+	}
 
-				StoredFile storedFile = this.localFileStorage.store(stagedFile, dateTime);
-				storedFileForCleanup.set(storedFile);
-
-				return this.saveNewPhysicalFileAndUsage(
-						session,
-						command,
-						storedFile,
-						createdAt);
-			});
-		} catch (IOException | MetadataException | RuntimeException exception) {
-			this.cleanupAfterFailedSave(stagedFile, storedFileForCleanup.get(), exception);
-
-			throw exception;
+	/** Recovers a lost acknowledgement or cleans up only a known rollback. */
+	private SaveFileResult reconcileFailedSave(SaveAttempt attempt, StagedFile staged, Exception failure) {
+		boolean rolledBack = attempt.result == null;
+		if (!rolledBack) {
+			try {
+				if (this.metadataStore.wasSaveCommitted(attempt.usageId)) return attempt.result;
+				rolledBack = true;
+			} catch (IOException | MetadataException | RuntimeException unavailable) {
+				// A failed readback is not proof of rollback. Recovery must keep the bytes.
+				if (unavailable != failure) failure.addSuppressed(unavailable);
+			}
 		}
 
-		/*
-		 * For deduplication, the staged copy still exists because the previously
-		 * stored physical file was reused. For a newly stored file, this operation
-		 * is harmless because the staged file was already moved.
-		 */
+		if (rolledBack && attempt.published) {
+			try {
+				this.localFileDeleter.deleteIfExists(attempt.candidate);
+				attempt.finishReceipt(failure);
+			} catch (IOException | SecurityException cleanup) {
+				failure.addSuppressed(cleanup);
+			}
+		}
 		try {
-			this.localFileDeleter.deleteIfExists(stagedFile);
-		} catch (IOException | SecurityException cleanupFailure) {
-			// A committed save must not look like a failed save that should be retried.
-			LOGGER.log(System.Logger.Level.WARNING, "Could not remove a staged copy after save", cleanupFailure);
+			this.localFileDeleter.deleteIfExists(staged);
+		} catch (IOException | SecurityException cleanup) {
+			failure.addSuppressed(cleanup);
+		}
+		return null;
+	}
+
+	private static final class SaveAttempt {
+		private final UUID usageId = UUID.randomUUID();
+		private SaveRecoveryJournal.Lease receipt;
+		private StoredFile candidate;
+		private boolean published;
+		private SaveFileResult result;
+
+		private void finishReceipt(Exception failure) {
+			if (this.receipt == null) return;
+			try {
+				this.receipt.finish();
+				this.receipt = null;
+			} catch (IOException | SecurityException cleanup) {
+				if (failure != null) failure.addSuppressed(cleanup);
+				else LOGGER.log(System.Logger.Level.WARNING, "Could not remove save recovery receipt", cleanup);
+			}
 		}
 
-		return result;
+		private void closeReceipt() {
+			if (this.receipt == null) return;
+			try {
+				this.receipt.close();
+			} catch (IOException cleanup) {
+				LOGGER.log(System.Logger.Level.WARNING, "Could not close save recovery receipt", cleanup);
+			}
+		}
 	}
 
 	/**
@@ -158,6 +212,7 @@ public final class FileSaveService {
 	 * @param command              save file command
 	 * @param physicalFileMetadata existing physical file metadata
 	 * @param createdAt            timestamp of the record
+	 * @param usageId reserved file usage UUID
 	 * @return result containing stored file and created metadata records
 	 * @throws MetadataException if metadata persistence fails
 	 */
@@ -165,7 +220,7 @@ public final class FileSaveService {
 			MetadataSession session,
 			SaveFileCommand command,
 			PhysicalFileMetadata physicalFileMetadata,
-			long createdAt) throws IOException, MetadataException {
+			long createdAt, UUID usageId) throws IOException, MetadataException {
 
 		StoredFile storedFile = this.createStoredFileFromPhysicalFileMetadata(physicalFileMetadata);
 		try {
@@ -188,7 +243,7 @@ public final class FileSaveService {
 		FileUsageMetadata fileUsageMetadata = this.createFileUsageMetadata(
 				command,
 				physicalFileMetadata.id(),
-				createdAt);
+				createdAt, usageId);
 
 		FileUsageMetadata insertedFileUsageMetadata = session.insertUsage(fileUsageMetadata);
 
@@ -205,6 +260,7 @@ public final class FileSaveService {
 	 * @param command    save file command
 	 * @param storedFile stored file record
 	 * @param createdAt  timestamp of the record
+	 * @param usageId reserved file usage UUID
 	 * @return result containing stored file and created metadata records
 	 * @throws MetadataException if metadata persistence fails
 	 */
@@ -212,7 +268,7 @@ public final class FileSaveService {
 			MetadataSession session,
 			SaveFileCommand command,
 			StoredFile storedFile,
-			long createdAt) throws MetadataException {
+			long createdAt, UUID usageId) throws MetadataException {
 		PhysicalFileMetadata physicalFileMetadata = PhysicalFileMetadata.newFile(
 				storedFile.uuid(),
 				storedFile.originalName(),
@@ -229,7 +285,7 @@ public final class FileSaveService {
 		FileUsageMetadata fileUsageMetadata = this.createFileUsageMetadata(
 				command,
 				insertedPhysicalFileMetadata.id(),
-				createdAt);
+				createdAt, usageId);
 
 		FileUsageMetadata insertedFileUsageMetadata = session.insertUsage(fileUsageMetadata);
 
@@ -267,9 +323,9 @@ public final class FileSaveService {
 	private FileUsageMetadata createFileUsageMetadata(
 			SaveFileCommand command,
 			long physicalFileId,
-			long createdAt) {
+			long createdAt, UUID usageId) {
 		return FileUsageMetadata.newUsage(
-				UUID.randomUUID(),
+				usageId,
 				physicalFileId,
 				command.usageType(),
 				command.ownerType(),
@@ -279,29 +335,4 @@ public final class FileSaveService {
 				createdAt);
 	}
 
-	/**
-	 * Cleans up after a failed save operation by deleting the staged file and
-	 * stored file.
-	 *
-	 * @param stagedFile staged file record
-	 * @param storedFile stored file record
-	 * @param exception  the original save failure
-	 */
-	private void cleanupAfterFailedSave(
-			StagedFile stagedFile,
-			StoredFile storedFile,
-			Exception exception) {
-		if (storedFile != null) {
-			try {
-				this.localFileDeleter.deleteIfExists(storedFile);
-			} catch (IOException | SecurityException cleanupException) {
-				exception.addSuppressed(cleanupException);
-			}
-		}
-		try {
-			this.localFileDeleter.deleteIfExists(stagedFile);
-		} catch (IOException | SecurityException cleanupException) {
-			exception.addSuppressed(cleanupException);
-		}
-	}
 }

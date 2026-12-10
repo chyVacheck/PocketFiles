@@ -27,10 +27,10 @@ silently download S3 objects into temporary files.
    block save/restore from reusing a claimed record. A retry of the same usage
    UUID resumes deletion or finalization; no background recovery runs yet.
    The integration tests use separate connections and interrupt finalization.
-2. Define recovery across blob publication and metadata commit. Test
-   interruption both before and after each durable transition. In particular,
-   if commit outcome is unknown, reconcile it before deleting stored bytes.
-   Neither a DB transaction nor filesystem rename alone can guarantee both.
+2. **Done for local storage with SQLite:** record a save intent before
+   publication and reconcile on startup with authoritative usage lookup.
+   Test interruption before and after publication and after DB commit.
+   Revisit uncertain publish/commit outcomes when implementing remote adapters.
 3. Extract the local adapter with compatibility tests for existing paths and
    call sites. Run the same blob contract against later providers. For S3
    verify multipart failure cleanup and repeated publication/deletion; don't

@@ -18,8 +18,7 @@ import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
  * <p>
  * When the callback fails, the transaction is rolled back. SQL exceptions are
  * rethrown directly, while other exceptions are wrapped in an
- * {@link SQLException}. The previous auto-commit state is restored before the
- * connection is closed.
+ * {@link SQLException}. The connection belongs exclusively to this transaction.
  */
 public final class MetadataTransactionManager {
 
@@ -63,8 +62,6 @@ public final class MetadataTransactionManager {
 
 		try (Connection connection = this.databaseConnectionFactory.createConnection()) {
 
-			boolean previousAutoCommit = connection.getAutoCommit();
-
 			connection.setAutoCommit(false);
 
 			try {
@@ -73,18 +70,15 @@ public final class MetadataTransactionManager {
 				connection.commit();
 
 				return result;
-			} catch (Exception exception) {
-				connection.rollback();
-
-				if (exception instanceof SQLException sqlException) {
-					throw sqlException;
+			} catch (Exception | Error failure) {
+				try {
+					connection.rollback();
+				} catch (SQLException rollbackFailure) {
+					failure.addSuppressed(rollbackFailure);
 				}
-
-				throw new SQLException(
-						"Transaction failed",
-						exception);
-			} finally {
-				connection.setAutoCommit(previousAutoCommit);
+				if (failure instanceof Error error) throw error;
+				if (failure instanceof SQLException sqlException) throw sqlException;
+				throw new SQLException("Transaction failed", failure);
 			}
 		}
 	}

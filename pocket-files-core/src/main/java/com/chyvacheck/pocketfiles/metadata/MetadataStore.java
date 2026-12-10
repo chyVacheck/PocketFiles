@@ -1,6 +1,7 @@
 package com.chyvacheck.pocketfiles.metadata;
 
 import java.io.IOException;
+import java.util.UUID;
 
 /**
  * Backend SPI for PocketFiles metadata. Storage-specific objects and exceptions
@@ -10,6 +11,15 @@ public interface MetadataStore {
 
 	/** Prepares this store after the local file directories have been initialized. */
 	void initialize() throws MetadataException;
+
+	/**
+	 * Resolves a failed or interrupted save by its reserved usage UUID.
+	 * Return false only if the previous transaction can no longer commit.
+	 * A backend without authoritative readback must decline recovery.
+	 */
+	default boolean wasSaveCommitted(UUID usageId) throws IOException, MetadataException {
+		throw new MetadataException("This metadata store does not support authoritative save recovery");
+	}
 
 	/** Runs one read operation with a managed metadata session. */
 	<T> T read(ReadWork<T> work) throws IOException, MetadataException;

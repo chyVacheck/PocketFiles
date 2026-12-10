@@ -18,6 +18,7 @@ import com.chyvacheck.pocketfiles.storage.FinalFileMover;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
+import com.chyvacheck.pocketfiles.storage.SaveRecoveryJournal;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
 import com.chyvacheck.pocketfiles.storage.TempFileWriter;
 import com.chyvacheck.pocketfiles.storage.path.FilePathStrategy;
@@ -156,6 +157,7 @@ public final class PocketFiles {
 		storageInitializer.initialize();
 
 		store.initialize();
+		new SaveRecoveryJournal(storageDirectories).recover(store);
 
 		FilePathStrategy filePathStrategy = FilePathStrategyFactory.at(
 				config.getFilePathLayout());

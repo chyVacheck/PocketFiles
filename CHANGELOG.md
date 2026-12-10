@@ -26,6 +26,8 @@ All notable changes to PocketFiles will be documented in this file.
 
 ### Fixed
 
+- Recover interrupted publications on startup and preserve committed bytes when the database acknowledgement is lost.
+
 - Reserve orphaned bytes with a durable `PURGING` claim before deletion. A concurrent save or restore cannot reactivate a claimed file. An interrupted purge can be retried with the same usage UUID.
 
 ### Compatibility
