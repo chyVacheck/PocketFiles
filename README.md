@@ -308,6 +308,31 @@ files continue to use the immutable `relativePath` stored in metadata.
 
 ---
 
+## MongoDB metadata (development)
+
+The optional `pocket-files-mongo` module stores metadata in MongoDB 6.0+
+configured as a replica set. File bytes still live in your local storage
+directory. This adapter is not yet a published release.
+
+```java
+import com.chyvacheck.pocketfiles.mongo.MongoMetadataStore;
+
+// mongoClient is supplied and closed by the application.
+var files = PocketFiles.createWithStore(config,
+        new MongoMetadataStore(mongoClient, "pocketfiles"));
+```
+
+Use one dedicated database per logical storage root. Do not share it between
+different local directories. The adapter does not import SQLite data and does
+not change SQLite's default factory. Metadata writes in one MongoDB database
+are serialized to protect deduplication and recovery.
+
+To run the integration suite, set `POCKETFILES_TEST_MONGO_URI` to an isolated
+test replica set, then run `./gradlew :pocket-files-mongo:mongoIntegrationTest`.
+The suite creates and removes randomly named test databases.
+
+---
+
 ## Saving a File
 
 Save a file using the minimum required information:
@@ -722,7 +747,7 @@ Breaking changes may occur between `0.x` releases.
 - [ ] Crash recovery and concurrency-safe permanent cleanup
 - [ ] Separate local blob storage module and S3 adapter
 - [ ] PostgreSQL metadata adapter
-- [ ] [MongoDB metadata adapter](docs/adr/ADR-003-mongodb-metadata-adapter.md)
+- [x] [MongoDB metadata adapter](docs/adr/ADR-003-mongodb-metadata-adapter.md)
 - [ ] Spring Boot Starter
 - [ ] Configurable file validation
 - [ ] Background orphan cleanup

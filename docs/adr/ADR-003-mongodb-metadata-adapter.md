@@ -1,6 +1,6 @@
 # ADR-003: MongoDB metadata adapter
 
-- **Status:** Proposed
+- **Status:** Implemented in development (not released)
 - **Date:** 2026-12-09
 - **Scope:** PocketFiles metadata only
 
@@ -12,15 +12,15 @@ neither driver. Leave binary data on the existing filesystem, with the same
 staging, SHA-256 deduplication and file size limit. GridFS and moving blobs
 between hosts are out of scope.
 
-The application supplies its existing `MongoClient` and the target database
-(or an isolated collection namespace) to `MongoMetadataStore`, then uses
+The application supplies its existing `MongoClient` and a dedicated database
+to `MongoMetadataStore`, then uses
 `PocketFiles.createWithStore(config, store)`. The adapter borrows the client;
 the application closes it. Do not register Mongo for automatic discovery in
 the first version: SQLite's existing `create(config)` continues to work even
-when both adapters are installed. One Mongo namespace belongs to one logical
+when both adapters are installed. One Mongo database belongs to one logical
 storage root; two independent local directories must not share it. The initial
-deployment target is a replica set, including a one-node local replica set
-for tests. Fail early on standalone rather than falling back to non-atomic writes.
+deployment target is MongoDB 6.0 or later as a replica set, including a one-node
+local replica set for tests. Fail early on standalone rather than falling back to non-atomic writes.
 
 ## Metadata and indexes
 
@@ -52,13 +52,16 @@ and reject an unknown version rather than silently reshaping data.
    from confirmed rollback: on unknown outcome, retain the blob and verify
    the stable usage UUID before deciding what can be cleaned. Translate
    retryable conflicts only after the outcome is known.
-3. Close the current race between `purge` and `save`/`restore`. Use a durable
+3. Close the race between `purge` and `save`/`restore`. Use a durable
    pending-purge state: claim with zero active usages, block reuse and restore
-   while pending, unlink idempotently, then finalize. Claim and link mutations
-   must atomically touch the same physical record so they cannot both proceed
-   using separate snapshots. If a process stops after claim or unlink, a later
+   while pending, unlink idempotently, then finalize. The implementation makes every writer update a single
+   database-local fence within its transaction before invoking the callback.
+   Claims and link mutations therefore cannot proceed against separate
+   snapshots. This serializes writes within a database; independent databases
+   do not share the fence. Save recovery takes that same fence before checking
+   the usage UUID, so an earlier writer cannot commit after an absent result. If a process stops after claim or unlink, a later
    run resumes the pending operation. Do not advertise safe concurrent purge
-   until this is implemented and tested for both adapters.
+   without exercising the claim, blocked reuse/restore, and resumable deletion.
 
 Mongo transactions cover metadata, not filesystem changes. The first
 release does not support active-active hosts with separate local disks and
@@ -80,3 +83,7 @@ migration must preserve UUIDs, relative paths and existing references.
 References: [MongoDB Java transaction API](https://www.mongodb.com/docs/drivers/java/sync/current/crud/transactions/),
 [transaction retry semantics](https://www.mongodb.com/docs/manual/core/transactions-in-applications/),
 [partial unique indexes](https://www.mongodb.com/docs/manual/core/index-partial/).
+
+The local Mongo integration suite includes synthetic lost-acknowledgment
+coverage after a successful database commit. It is not a failover or
+disk power-loss test.

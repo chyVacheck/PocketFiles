@@ -61,6 +61,10 @@ try (var input = Files.newInputStream(pocketFiles.open(usageId).absolutePath()))
 
 Перед публікацією нового файлу PocketFiles записує намір у `.save-recovery`. Під час запуску із SQLite бібліотека перевіряє метадані: підтверджені байти зберігаються, а непідтверджений файл видаляється тільки після достовірної перевірки. Активні завантаження не зачіпаються. Новий виклик `save` створює новий запис про використання; це не ключ ідемпотентності.
 
+## MongoDB для метаданих
+
+Модуль `pocket-files-mongo` є у вихідному коді, але ще не опублікований. Потрібна MongoDB 6.0+ у режимі replica set. Підключення: `PocketFiles.createWithStore(config, new MongoMetadataStore(client, "pocketfiles"))`. Клієнт закриває застосунок. Файли залишаються на диску; для кожної папки потрібна окрема база. Дані SQLite автоматично не переносяться. [Приклад і тести](README.md#mongodb-metadata-development).
+
 ## Збірка й плани
 
 `./gradlew clean build` збирає проєкт і запускає тести. Окрема перевірка файлу 3 ГіБ: `./gradlew :pocket-files-sqlite:largeFileSmokeTest` (купа JVM 128 МіБ, близько 6 ГіБ вільного місця).
