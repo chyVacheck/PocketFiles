@@ -8,7 +8,7 @@ group = "com.chyvacheck"
 val pocketFilesVersion =
 	providers
 		.gradleProperty("releaseVersion")
-		.orElse("0.1.2-SNAPSHOT")
+		.orElse(providers.gradleProperty("snapshotVersion"))
 		.get()
 
 version = pocketFilesVersion

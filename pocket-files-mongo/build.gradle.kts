@@ -15,7 +15,7 @@ group = "com.chyvacheck"
 version =
 	providers
 		.gradleProperty("releaseVersion")
-		.orElse("0.2.0-SNAPSHOT")
+		.orElse(providers.gradleProperty("snapshotVersion"))
 		.get()
 
 repositories {
