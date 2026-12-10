@@ -7,13 +7,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,7 +26,7 @@ class DatabaseConnectionFactoryTest {
 	Path tempDir;
 
 	@Test
-	void shouldThrowExceptionWhenStorageDirectoriesIsNull() {
+	void shouldThrowExceptionWhenDatabasePathIsNull() {
 		// Act + Assert
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
@@ -43,7 +46,36 @@ class DatabaseConnectionFactoryTest {
 		try (Connection connection = databaseConnectionFactory.createConnection()) {
 			// Assert
 			assertFalse(connection.isClosed());
+			try (var statement = connection.createStatement();
+					var result = statement.executeQuery("PRAGMA foreign_keys")) {
+				assertTrue(result.next());
+				assertEquals(1, result.getInt(1));
+			}
 		}
+	}
+
+	@Test
+	void closesConnectionAndKeepsTheOriginalFailureWhenConfigurationFails() {
+		var initializationFailure = new SQLException("Cannot create statement");
+		var closeFailure = new SQLException("Cannot close connection");
+		var closeAttempted = new AtomicBoolean();
+		var connection = (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
+				new Class<?>[]{Connection.class}, (proxy, method, args) -> {
+					switch (method.getName()) {
+						case "createStatement": throw initializationFailure;
+						case "close":
+							closeAttempted.set(true);
+							throw closeFailure;
+						default: throw new AssertionError(method.getName());
+					}
+				});
+
+		var failure = assertThrows(SQLException.class,
+				() -> DatabaseConnectionFactory.configureConnection(connection));
+		assertTrue(closeAttempted.get());
+		assertSame(initializationFailure, failure);
+		assertEquals(1, failure.getSuppressed().length);
+		assertSame(closeFailure, failure.getSuppressed()[0]);
 	}
 
 	@Test

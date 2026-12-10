@@ -53,11 +53,22 @@ public final class DatabaseConnectionFactory {
 	public Connection createConnection() throws SQLException {
 		String url = "jdbc:sqlite:" + this.databasePath;
 
-		Connection connection = DriverManager.getConnection(url);
+		return configureConnection(DriverManager.getConnection(url));
+	}
 
-		this.enableForeignKeys(connection);
-
-		return connection;
+	/** Closes the connection if configuration fails before ownership reaches the caller. */
+	static Connection configureConnection(Connection connection) throws SQLException {
+		try {
+			enableForeignKeys(connection);
+			return connection;
+		} catch (SQLException | RuntimeException | Error failure) {
+			try {
+				connection.close();
+			} catch (SQLException | RuntimeException | Error cleanup) {
+				if (cleanup != failure) failure.addSuppressed(cleanup);
+			}
+			throw failure;
+		}
 	}
 
 	/**
@@ -70,7 +81,7 @@ public final class DatabaseConnectionFactory {
 	 * @param connection opened JDBC connection
 	 * @throws SQLException if the PRAGMA statement cannot be executed
 	 */
-	private void enableForeignKeys(Connection connection) throws SQLException {
+	private static void enableForeignKeys(Connection connection) throws SQLException {
 		try (Statement statement = connection.createStatement()) {
 			statement.executeUpdate(ENABLE_FOREIGN_KEYS_SQL);
 		}
