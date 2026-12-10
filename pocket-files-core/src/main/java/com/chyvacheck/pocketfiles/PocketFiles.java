@@ -126,7 +126,7 @@ public final class PocketFiles {
 	}
 
 	/**
-	 * Creates PocketFiles with an explicit metadata store, without service discovery.
+	 * Creates PocketFiles with an explicit metadata store and a discovered content adapter.
 	 *
 	 * @param config local file storage configuration
 	 * @param store  metadata backend for this instance

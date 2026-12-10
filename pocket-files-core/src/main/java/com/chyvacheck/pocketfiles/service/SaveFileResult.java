@@ -11,7 +11,7 @@ import java.util.Objects;
  *
  * <p>
  * This record combines the low-level stored file information with the metadata
- * records created in SQLite.
+ * records created by the selected metadata adapter.
  *
  * @param storedFile           the physical file information from local storage
  * @param physicalFileMetadata the metadata associated with the physical file

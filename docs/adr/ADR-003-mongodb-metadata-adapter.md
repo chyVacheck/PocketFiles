@@ -14,7 +14,8 @@ between hosts are out of scope.
 
 The application supplies its existing `MongoClient` and a dedicated database
 to `MongoMetadataStore`, then uses
-`PocketFiles.createWithStore(config, store)`. The adapter borrows the client;
+`PocketFiles.createWithStore(config, store)` with `pocket-files-filesystem` on
+the runtime classpath. The adapter borrows the client;
 the application closes it. Do not register Mongo for automatic discovery in
 the first version: SQLite's existing `create(config)` continues to work even
 when both adapters are installed. One Mongo database belongs to one logical
