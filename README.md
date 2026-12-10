@@ -30,6 +30,10 @@
     Reusable file management infrastructure for Java applications.
 </p>
 
+<p align="center">
+    English · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
+</p>
+
 ---
 
 ## Overview
@@ -152,7 +156,7 @@ PocketFiles is built around several core principles:
 
 PocketFiles Core is available from Maven Central.
 
-Latest public release:
+Published version shown below:
 
 ```text
 0.1.1
@@ -164,9 +168,10 @@ Current development version:
 0.2.0-SNAPSHOT
 ```
 
-> The SHA-256 path layout examples below describe the current development
-> branch and the upcoming `0.2.0` release. The latest Maven Central release
-> remains `0.1.1`.
+> The Maven Central examples below use `0.1.1`. The rest of this guide
+> describes the unreleased `0.2.0-SNAPSHOT` checkout. In particular, the
+> separate SQLite adapter, `MetadataException`, SHA-256 layout, and
+> `maxFileSizeBytes` are not part of the `0.1.1` examples.
 
 Maven coordinates:
 
@@ -174,7 +179,7 @@ Maven coordinates:
 com.chyvacheck:pocket-files-core:0.1.1
 ```
 
-### Gradle Kotlin DSL
+### Gradle Kotlin DSL (0.1.1)
 
 ```kotlin
 repositories {
@@ -186,7 +191,7 @@ dependencies {
 }
 ```
 
-### Gradle Groovy DSL
+### Gradle Groovy DSL (0.1.1)
 
 ```groovy
 repositories {
@@ -198,7 +203,7 @@ dependencies {
 }
 ```
 
-### Maven
+### Maven (0.1.1)
 
 ```xml
 <dependency>
@@ -222,6 +227,25 @@ https://repo1.maven.org/maven2/com/chyvacheck/pocket-files-core/0.1.1/
 
 ---
 
+### Development build (0.2.0-SNAPSHOT)
+
+[Publish to Maven Local](#building-from-source), then add the SQLite adapter
+and the local repository in your application:
+
+```kotlin
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    implementation("com.chyvacheck:pocket-files-sqlite:0.2.0-SNAPSHOT")
+}
+```
+
+With Maven, use group ID `com.chyvacheck`, artifact ID `pocket-files-sqlite`,
+and version `0.2.0-SNAPSHOT` after the same local publication.
+
 ## Metadata Backends
 
 Starting with the unreleased 0.2 line, `pocket-files-core` has no SQLite
@@ -233,9 +257,11 @@ dependency above still includes SQLite.
 To select a backend explicitly, including a custom implementation of
 `MetadataStore`, call `PocketFiles.createWithStore(config, store)`.
 SQLite keeps using the same `metadata.db` and schema; existing files do not
-need to move. The existing checked `SQLException` API is retained for
-compatibility, but callbacks receive metadata operations rather than JDBC
-connections. A write callback must not be retried automatically.
+need to move. Use the checked `MetadataException` for metadata failures;
+SQLite retains the original JDBC exception as its cause. Callers migrating from the previous
+API should replace catches of `SQLException` around PocketFiles calls. File I/O
+continues to use `IOException`. Callbacks receive metadata operations rather
+than JDBC connections. A write callback must not be retried automatically.
 
 ## Quick Start
 
@@ -315,13 +341,9 @@ try (InputStream inputStream = Files.newInputStream(sourcePath)) {
 
 PocketFiles:
 
-1. writes the incoming content to temporary storage;
-2. extracts the file extension;
-3. calculates the file size;
-4. calculates the SHA-256 checksum;
-5. checks whether the physical content already exists;
-6. stores or reuses the physical file;
-7. creates a new file usage.
+1. stages the stream, counting bytes and calculating SHA-256 in one pass;
+2. checks for reusable content with the same hash and size;
+3. stores or reuses the physical file and creates a new usage.
 
 Business code should store the returned file usage UUID.
 
@@ -375,9 +397,10 @@ Open a physical file through its file usage identifier:
 ```java
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 
 try (InputStream inputStream = Files.newInputStream(pocketFiles.open(fileUsageUuid).absolutePath())) {
-    byte[] content = inputStream.readAllBytes();
+    Files.copy(inputStream, Path.of("./downloaded-invoice.pdf"));
 }
 ```
 
@@ -386,7 +409,24 @@ closes the stream.
 
 ---
 
+## Upload Size Limit
+
+Set `.maxFileSizeBytes(3L * 1024 * 1024 * 1024)` on the configuration builder
+for a 3 GiB limit. With no setting, the default is `Long.MAX_VALUE` bytes.
+The limit is inclusive and applies to each save, including duplicates. An
+oversized stream raises `FileSizeLimitExceededException` (an `IOException`)
+as soon as the first excess byte is read. PocketFiles removes the temporary
+file without creating file metadata and leaves the input stream open.
+This setting is not a storage quota or an HTTP request limit.
+
+Run the optional 3 GiB smoke test with `./gradlew :pocket-files-sqlite:largeFileSmokeTest`.
+It uses a 128 MiB Java heap and requires about 6 GiB of free disk space.
+
 ## File Deduplication
+
+PocketFiles calculates the SHA-256 checksum and byte count while writing the
+upload to a temporary file. It uses a fixed-size buffer and does not reread
+the file to determine its identity.
 
 PocketFiles identifies reusable physical files using:
 
@@ -568,7 +608,7 @@ continue to resolve existing files through their stored `relativePath`.
 
 ## Metadata Persistence
 
-PocketFiles Core currently stores metadata in a local SQLite database:
+The SQLite adapter stores metadata in a local SQLite database:
 
 ```text
 metadata.db
@@ -618,14 +658,14 @@ Generate Javadoc:
 Publish the library to the local Maven repository:
 
 ```bash
-./gradlew :pocket-files-core:publishToMavenLocal :pocket-files-sqlite:publishToMavenLocal \
-  -PreleaseVersion=0.1.1
+./gradlew :pocket-files-core:publishToMavenLocal :pocket-files-sqlite:publishToMavenLocal -x signMavenPublication
 ```
 
 The generated JAR files are available in:
 
 ```text
 pocket-files-core/build/libs/
+pocket-files-sqlite/build/libs/
 ```
 
 ---
@@ -633,8 +673,6 @@ pocket-files-core/build/libs/
 ## Project Status
 
 🟢 **Active development**
-
-PocketFiles `0.1.1` is the latest public release available from Maven Central.
 
 The current development branch targets `0.2.0` and introduces configurable
 date-based and SHA-256-based path layouts. The standard SHA-256 `2 + 1`
@@ -661,13 +699,18 @@ Breaking changes may occur between `0.x` releases.
 - [x] Source and Javadoc artifacts
 - [x] Configurable physical file path layouts
 - [x] SHA-256-based storage distribution
-- [ ] Storage provider abstraction
+- [ ] Crash recovery and concurrency-safe permanent cleanup
+- [ ] Separate local blob storage module and S3 adapter
+- [ ] PostgreSQL metadata adapter
+- [ ] [MongoDB metadata adapter](docs/adr/ADR-003-mongodb-metadata-adapter.md)
 - [ ] Spring Boot Starter
 - [ ] Configurable file validation
 - [ ] Background orphan cleanup
 - [ ] Additional metadata queries
 - [ ] Extended documentation
 - [ ] Integration examples
+
+See the [proposed storage and PostgreSQL design](docs/adr/ADR-004-pluggable-blob-storage-and-postgresql.md).
 
 ---
 
