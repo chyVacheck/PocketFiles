@@ -41,7 +41,18 @@ java {
 
 tasks.named<Test>("test") {
 	// Use JUnit Platform for unit tests.
-	useJUnitPlatform()
+	useJUnitPlatform { excludeTags("large-file-smoke") }
+}
+
+tasks.register<Test>("largeFileSmokeTest") {
+	description = "Saves and reopens a 3 GiB file with a 128 MiB heap (requires about 6 GiB free disk space)."
+	group = "verification"
+	testClassesDirs = sourceSets.test.get().output.classesDirs
+	classpath = sourceSets.test.get().runtimeClasspath
+	javaLauncher.set(tasks.named<Test>("test").flatMap { it.javaLauncher })
+	maxHeapSize = "128m"
+	useJUnitPlatform { includeTags("large-file-smoke") }
+	outputs.upToDateWhen { false }
 }
 
 tasks.jar {

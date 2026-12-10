@@ -48,7 +48,7 @@ class LocalFileStorageTest {
 				NullPointerException.class,
 				() -> new LocalFileStorage(
 						null,
-						this.createSha256Calculator(),
+
 						this.createDateFilePathStrategy(),
 						this.createFinalFileMover()));
 
@@ -58,27 +58,12 @@ class LocalFileStorageTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenSha256CalculatorIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new LocalFileStorage(
-						this.createTempFileWriter(),
-						null,
-						this.createDateFilePathStrategy(),
-						this.createFinalFileMover()));
-
-		assertEquals(
-				"sha256Calculator must not be null",
-				exception.getMessage());
-	}
-
-	@Test
 	void shouldThrowExceptionWhenFilePathStrategyIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new LocalFileStorage(
 						this.createTempFileWriter(),
-						this.createSha256Calculator(),
+
 						null,
 						this.createFinalFileMover()));
 
@@ -93,7 +78,7 @@ class LocalFileStorageTest {
 				NullPointerException.class,
 				() -> new LocalFileStorage(
 						this.createTempFileWriter(),
-						this.createSha256Calculator(),
+
 						this.createDateFilePathStrategy(),
 						null));
 
@@ -437,10 +422,6 @@ class LocalFileStorageTest {
 				this.createStorageDirectories());
 	}
 
-	private Sha256Calculator createSha256Calculator() {
-		return new Sha256Calculator();
-	}
-
 	private FilePathStrategy createDateFilePathStrategy() {
 		return DateFilePathStrategy.at(
 				DateFilePathLayout.at(
@@ -477,7 +458,7 @@ class LocalFileStorageTest {
 
 		return new LocalFileStorage(
 				new TempFileWriter(storageDirectories),
-				new Sha256Calculator(),
+
 				filePathStrategy,
 				new FinalFileMover(storageDirectories));
 	}

@@ -15,7 +15,6 @@ import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 import com.chyvacheck.pocketfiles.storage.FinalFileMover;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
-import com.chyvacheck.pocketfiles.storage.Sha256Calculator;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
 import com.chyvacheck.pocketfiles.storage.TempFileWriter;
@@ -741,7 +740,6 @@ class FileSaveServiceTest {
 
 		return new LocalFileStorage(
 				new TempFileWriter(storageDirectories),
-				new Sha256Calculator(),
 				FilePathStrategyFactory.at(
 						config.getFilePathLayout()),
 				new FinalFileMover(storageDirectories));

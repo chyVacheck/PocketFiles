@@ -6,6 +6,8 @@ All notable changes to PocketFiles will be documented in this file.
 
 ### Added
 
+- Optional per-file size limit and a 3 GiB streaming smoke test.
+
 - Configurable date-based and SHA-256-based physical file path layouts.
 - Standard SHA-256 `2 + 1` layout through `Sha256FilePathLayout.standard()`.
 - Configurable SHA-256 directory segment lengths.
@@ -13,6 +15,9 @@ All notable changes to PocketFiles will be documented in this file.
 - Validation report for hash-based physical file storage.
 
 ### Changed
+
+- Calculate SHA-256 and count bytes while staging uploads without rereading them.
+- Move SQLite metadata persistence into the optional pocket-files-sqlite module.
 
 - Changed the default physical file path layout from date-based directories to the standard SHA-256 `2 + 1` profile.
 - Integrated configurable SHA-256 physical file paths into the staged storage flow, including path validation and failed-save cleanup.

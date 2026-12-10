@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Objects;
 
 /**
@@ -46,42 +47,23 @@ public final class Sha256Calculator {
 				filePath,
 				"filePath must not be null");
 
-		try {
-			MessageDigest digest = MessageDigest.getInstance("SHA-256");
-
-			try (InputStream inputStream = Files.newInputStream(filePath)) {
-				byte[] buffer = new byte[BUFFER_SIZE];
-
-				int bytesRead;
-
-				while ((bytesRead = inputStream.read(buffer)) != -1) {
-					digest.update(buffer, 0, bytesRead);
-				}
+		MessageDigest digest = newDigest();
+		try (InputStream inputStream = Files.newInputStream(filePath)) {
+			byte[] buffer = new byte[BUFFER_SIZE];
+			int bytesRead;
+			while ((bytesRead = inputStream.read(buffer)) != -1) {
+				digest.update(buffer, 0, bytesRead);
 			}
-
-			byte[] hashBytes = digest.digest();
-
-			return toHex(hashBytes);
-		} catch (NoSuchAlgorithmException exception) {
-			throw new IllegalStateException(
-					"SHA-256 algorithm is not available",
-					exception);
 		}
+		return HexFormat.of().formatHex(digest.digest());
 	}
 
-	/**
-	 * Converts a byte array to a lowercase hexadecimal string.
-	 *
-	 * @param bytes the bytes to convert
-	 * @return the lowercase hexadecimal representation
-	 */
-	private static String toHex(byte[] bytes) {
-		StringBuilder builder = new StringBuilder(bytes.length * 2);
-
-		for (byte item : bytes) {
-			builder.append(String.format("%02x", item));
+	/** Supplies a fresh SHA-256 digest for each independent file operation. */
+	static MessageDigest newDigest() {
+		try {
+			return MessageDigest.getInstance("SHA-256");
+		} catch (NoSuchAlgorithmException exception) {
+			throw new IllegalStateException("SHA-256 algorithm is not available", exception);
 		}
-
-		return builder.toString();
 	}
 }

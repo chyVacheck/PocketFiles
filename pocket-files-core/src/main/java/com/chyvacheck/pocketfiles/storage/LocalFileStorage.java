@@ -2,7 +2,6 @@ package com.chyvacheck.pocketfiles.storage;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -20,7 +19,7 @@ import com.chyvacheck.pocketfiles.storage.path.Sha256FilePathStrategy;
  * <ol>
  * <li>
  * {@link #stage(InputStream, String)} writes the incoming content to a
- * temporary file and calculates its extension, size and SHA-256 hash.
+ * temporary file while calculating size and SHA-256.
  * </li>
  * <li>
  * {@link #store(StagedFile, LocalDateTime)} assigns a physical file
@@ -38,8 +37,6 @@ public final class LocalFileStorage {
 
 	private final TempFileWriter tempFileWriter;
 
-	private final Sha256Calculator sha256Calculator;
-
 	/**
 	 * Strategy used to generate final storage-relative paths.
 	 */
@@ -52,7 +49,6 @@ public final class LocalFileStorage {
 	 *
 	 * @param tempFileWriter   the component used to write incoming content to
 	 *                         temporary storage
-	 * @param sha256Calculator the component used to calculate SHA-256 hashes
 	 * @param filePathStrategy strategy used to generate final relative paths
 	 * @param finalFileMover   the component used to move staged files to final
 	 *                         storage
@@ -60,17 +56,12 @@ public final class LocalFileStorage {
 	 */
 	public LocalFileStorage(
 			TempFileWriter tempFileWriter,
-			Sha256Calculator sha256Calculator,
 			FilePathStrategy filePathStrategy,
 			FinalFileMover finalFileMover) {
 
 		this.tempFileWriter = Objects.requireNonNull(
 				tempFileWriter,
 				"tempFileWriter must not be null");
-
-		this.sha256Calculator = Objects.requireNonNull(
-				sha256Calculator,
-				"sha256Calculator must not be null");
 
 		this.filePathStrategy = Objects.requireNonNull(
 				filePathStrategy,
@@ -96,9 +87,7 @@ public final class LocalFileStorage {
 	 * @throws NullPointerException     if {@code inputStream} or
 	 *                                  {@code originalName} is {@code null}
 	 * @throws IllegalArgumentException if {@code originalName} is blank
-	 * @throws IOException              if the temporary file cannot be created,
-	 *                                  written,
-	 *                                  inspected or read for hashing
+	 * @throws IOException              if the temporary file cannot be created or written
 	 */
 	public StagedFile stage(
 			InputStream inputStream,
@@ -120,17 +109,17 @@ public final class LocalFileStorage {
 
 		String extension = FileExtensionExtractor.extract(trimmedOriginalName);
 
-		Path tempFilePath = this.tempFileWriter.write(inputStream);
+		var written = this.tempFileWriter.writeWithSha256(inputStream);
 
 		try {
 			return StagedFile.at(
 					trimmedOriginalName,
 					extension,
-					Files.size(tempFilePath),
-					this.sha256Calculator.calculate(tempFilePath),
-					tempFilePath);
-		} catch (IOException | RuntimeException failure) {
-			TempFileWriter.deleteAfterFailure(tempFilePath, failure);
+					written.sizeBytes(),
+					written.sha256(),
+					written.path());
+		} catch (RuntimeException failure) {
+			TempFileWriter.deleteAfterFailure(written.path(), failure);
 			throw failure;
 		}
 	}

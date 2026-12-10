@@ -16,11 +16,11 @@ import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
  *
  * <p>
  * Instances are created through {@link #builder()}. The base directory is
- * required. By default, PocketFiles uses a date-based layout with
- * {@link DirectoryDepth#DAY} depth.
+ * required. By default, PocketFiles uses the standard SHA-256 layout and
+ * imposes no practical file-size limit.
  *
  * <p>
- * Example using the default date-based layout:
+ * Example using the default SHA-256 layout:
  *
  * <pre>{@code
  * PocketFilesConfig config = PocketFilesConfig.builder()
@@ -54,6 +54,8 @@ public final class PocketFilesConfig {
 	 */
 	private final FilePathLayout filePathLayout;
 
+	private final long maxFileSizeBytes;
+
 	/**
 	 * Creates an immutable configuration from a builder.
 	 *
@@ -70,6 +72,7 @@ public final class PocketFilesConfig {
 		this.filePathLayout = Objects.requireNonNull(
 				builder.filePathLayout,
 				"filePathLayout must not be null");
+		this.maxFileSizeBytes = builder.maxFileSizeBytes;
 	}
 
 	/**
@@ -88,6 +91,16 @@ public final class PocketFilesConfig {
 	 */
 	public FilePathLayout getFilePathLayout() {
 		return this.filePathLayout;
+	}
+
+	/**
+	 * Returns the inclusive file-size limit in bytes ({@link Long#MAX_VALUE} by default).
+	 *
+	 * @return maximum accepted size in bytes
+	 * @since 0.2.0
+	 */
+	public long getMaxFileSizeBytes() {
+		return this.maxFileSizeBytes;
 	}
 
 	/**
@@ -125,7 +138,7 @@ public final class PocketFilesConfig {
 	 *
 	 * <p>
 	 * The base directory must be configured explicitly. The file path layout
-	 * defaults to a date-based layout with {@link DirectoryDepth#DAY} depth.
+	 * defaults to the standard SHA-256 layout.
 	 */
 	public static final class Builder {
 
@@ -142,6 +155,7 @@ public final class PocketFilesConfig {
 		 * A date-based layout can be configured explicitly when required.
 		 */
 		private FilePathLayout filePathLayout = Sha256FilePathLayout.standard();
+		private long maxFileSizeBytes = Long.MAX_VALUE;
 
 		/**
 		 * Creates an empty configuration builder.
@@ -168,6 +182,22 @@ public final class PocketFilesConfig {
 		 */
 		public Builder filePathLayout(FilePathLayout filePathLayout) {
 			this.filePathLayout = filePathLayout;
+			return this;
+		}
+
+		/**
+		 * Sets the inclusive per-file limit. Zero permits only empty files.
+		 *
+		 * @param maxFileSizeBytes maximum accepted size in bytes
+		 * @return this builder
+		 * @throws IllegalArgumentException if the limit is negative
+		 * @since 0.2.0
+		 */
+		public Builder maxFileSizeBytes(long maxFileSizeBytes) {
+			if (maxFileSizeBytes < 0) {
+				throw new IllegalArgumentException("maxFileSizeBytes must not be negative");
+			}
+			this.maxFileSizeBytes = maxFileSizeBytes;
 			return this;
 		}
 

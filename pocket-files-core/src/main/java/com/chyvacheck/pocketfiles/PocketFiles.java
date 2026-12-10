@@ -17,7 +17,6 @@ import com.chyvacheck.pocketfiles.service.SaveFileResult;
 import com.chyvacheck.pocketfiles.storage.FinalFileMover;
 import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
 import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
-import com.chyvacheck.pocketfiles.storage.Sha256Calculator;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
 import com.chyvacheck.pocketfiles.storage.TempFileWriter;
@@ -162,8 +161,7 @@ public final class PocketFiles {
 				config.getFilePathLayout());
 
 		LocalFileStorage localFileStorage = new LocalFileStorage(
-				new TempFileWriter(storageDirectories),
-				new Sha256Calculator(),
+				new TempFileWriter(storageDirectories, config.getMaxFileSizeBytes()),
 				filePathStrategy,
 				new FinalFileMover(storageDirectories));
 		LocalFileDeleter localFileDeleter = new LocalFileDeleter();

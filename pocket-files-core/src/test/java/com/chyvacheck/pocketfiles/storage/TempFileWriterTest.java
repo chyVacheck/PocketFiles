@@ -111,6 +111,36 @@ class TempFileWriterTest {
 		}
 	}
 
+	@Test
+	void recordsTheEmptyFileHashAndSize() throws IOException {
+		var directories = createStorageDirectories();
+		new StorageInitializer(directories).initialize();
+
+		var result = new TempFileWriter(directories).writeWithSha256(InputStream.nullInputStream());
+
+		assertEquals(0, result.sizeBytes());
+		assertEquals(0, Files.size(result.path()));
+		assertEquals("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", result.sha256());
+	}
+
+	@Test
+	void handlesShortReadsWithoutHashingUnusedBufferBytes() throws IOException {
+		var directories = createStorageDirectories();
+		new StorageInitializer(directories).initialize();
+		var input = new ByteArrayInputStream("Hello".getBytes(StandardCharsets.UTF_8)) {
+			@Override
+			public synchronized int read(byte[] bytes, int offset, int length) {
+				return super.read(bytes, offset, Math.min(2, length));
+			}
+		};
+
+		var result = new TempFileWriter(directories).writeWithSha256(input);
+
+		assertEquals(5, result.sizeBytes());
+		assertEquals("Hello", Files.readString(result.path()));
+		assertEquals("185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969", result.sha256());
+	}
+
 	private StorageDirectories createStorageDirectories() {
 		// Создаем конфигурацию, которая содержит настройки хранилища.
 		PocketFilesConfig config = PocketFilesConfig.builder()
