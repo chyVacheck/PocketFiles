@@ -665,6 +665,10 @@ Build the project and run all tests:
 ./gradlew clean build
 ```
 
+The regular suite includes SQLite lifecycle scenarios with fixed random seeds,
+overlapping uploads, and recovery after a separate test JVM stops during save.
+The [3 GiB smoke test](#upload-size-limit) runs separately.
+
 Generate Javadoc:
 
 ```bash
