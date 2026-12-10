@@ -37,6 +37,21 @@ identity and can grow without a fixed bound. Create required indexes before
 serving traffic. Put the schema version in the isolated metadata namespace
 and reject an unknown version rather than silently reshaping data.
 
+### Compact BSON schema (version 2)
+
+- `physical_files`: `_id` internal int64, `ui` UUID, `on` original name, `rp` relative path,
+  `mt` MIME type, `ex` extension, `sz` size in bytes, `sh` SHA-256, `st` status,
+  `ca` created at, `sca` status changed at, `da` deleted at.
+- `file_usages`: `_id` internal int64, `ui` UUID, `pf` physical file ID, `ut` usage type,
+  `ot` owner type, `oi` owner ID, `dn` display name, `mj` metadata JSON, `st` status,
+  `ca` created at, `da` deleted at.
+- `counters`: `_id` stable service key, `v` version or numeric value depending on the record.
+
+Optional values are omitted instead of storing BSON null. Restoring a usage
+removes its deletion date. Index definitions and queries use the same compact
+keys as the documents. The unreleased v1 format is rejected without implicit
+conversion. Keep a database using that format intact until it is explicitly migrated.
+
 ## Prerequisites in the shared core
 
 1. **Done:** Replaced checked `SQLException` in the SPI and PocketFiles facade with a

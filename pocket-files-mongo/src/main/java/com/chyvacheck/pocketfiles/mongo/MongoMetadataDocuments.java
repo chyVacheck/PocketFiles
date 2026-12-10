@@ -32,6 +32,29 @@ import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 
 final class MongoMetadataDocuments {
 
+
+	/** Stable BSON keys shared by readers, writers, filters and indexes. */
+	static final String ID = "_id";
+	static final String UUID_KEY = "ui";
+	static final String ORIGINAL_NAME = "on";
+	static final String RELATIVE_PATH = "rp";
+	static final String MIME_TYPE = "mt";
+	static final String EXTENSION = "ex";
+	static final String SIZE_BYTES = "sz";
+	static final String SHA256 = "sh";
+	static final String STATUS = "st";
+	static final String CREATED_AT = "ca";
+	static final String STATUS_CHANGED_AT = "sca";
+	static final String DELETED_AT = "da";
+	static final String PHYSICAL_FILE_ID = "pf";
+	static final String USAGE_TYPE = "ut";
+	static final String OWNER_TYPE = "ot";
+	static final String OWNER_ID = "oi";
+	static final String DISPLAY_NAME = "dn";
+	static final String METADATA_JSON = "mj";
+	static final String COUNTER_VALUE = "v";
+	static final String SCHEMA_VERSION_KEY = "v";
+
 	private MongoMetadataDocuments() {
 	}
 
@@ -41,42 +64,51 @@ final class MongoMetadataDocuments {
 	}
 
 	static Document physical(long id, PhysicalFileMetadata value) {
-		return new Document("_id", id).append("uuid", uuid(value.uuid()))
-				.append("originalName", value.originalName()).append("relativePath", value.relativePath())
-				.append("mimeType", value.mimeType()).append("extension", value.extension())
-				.append("sizeBytes", value.sizeBytes()).append("sha256", value.sha256())
-				.append("status", value.status().getCode()).append("createdAt", new Date(value.createdAt()))
-				.append("statusChangedAt", new Date(value.statusChangedAt()))
-				.append("deletedAt", date(value.deletedAt()));
+		var doc = new Document(ID, id).append(UUID_KEY, uuid(value.uuid()))
+				.append(ORIGINAL_NAME, value.originalName()).append(RELATIVE_PATH, value.relativePath())
+				.append(SIZE_BYTES, value.sizeBytes()).append(SHA256, value.sha256())
+				.append(STATUS, value.status().getCode()).append(CREATED_AT, new Date(value.createdAt()))
+				.append(STATUS_CHANGED_AT, new Date(value.statusChangedAt()));
+		appendIfPresent(doc, MIME_TYPE, value.mimeType());
+		appendIfPresent(doc, EXTENSION, value.extension());
+		appendIfPresent(doc, DELETED_AT, date(value.deletedAt()));
+		return doc;
 	}
 
 	static PhysicalFileMetadata physical(Document doc) {
-		return PhysicalFileMetadata.at(doc.getLong("_id"), readUuid(doc),
-				doc.getString("originalName"), doc.getString("relativePath"), doc.getString("mimeType"),
-				doc.getString("extension"), doc.getLong("sizeBytes"), doc.getString("sha256"),
-				PhysicalFileStatus.fromCode(doc.getInteger("status")), doc.getDate("createdAt").getTime(),
-				doc.getDate("statusChangedAt").getTime(), millis(doc.getDate("deletedAt")));
+		return PhysicalFileMetadata.at(doc.getLong(ID), readUuid(doc),
+				doc.getString(ORIGINAL_NAME), doc.getString(RELATIVE_PATH), doc.getString(MIME_TYPE),
+				doc.getString(EXTENSION), doc.getLong(SIZE_BYTES), doc.getString(SHA256),
+				PhysicalFileStatus.fromCode(doc.getInteger(STATUS)), doc.getDate(CREATED_AT).getTime(),
+				doc.getDate(STATUS_CHANGED_AT).getTime(), millis(doc.getDate(DELETED_AT)));
 	}
 
 	static Document usage(long id, FileUsageMetadata value) {
-		return new Document("_id", id).append("uuid", uuid(value.uuid()))
-				.append("physicalFileId", value.physicalFileId()).append("usageType", value.usageType())
-				.append("ownerType", value.ownerType()).append("ownerId", value.ownerId())
-				.append("displayName", value.displayName()).append("metadataJson", value.metadataJson())
-				.append("status", value.status().getCode()).append("createdAt", new Date(value.createdAt()))
-				.append("deletedAt", date(value.deletedAt()));
+		var doc = new Document(ID, id).append(UUID_KEY, uuid(value.uuid()))
+				.append(PHYSICAL_FILE_ID, value.physicalFileId()).append(USAGE_TYPE, value.usageType())
+				.append(STATUS, value.status().getCode()).append(CREATED_AT, new Date(value.createdAt()));
+		appendIfPresent(doc, OWNER_TYPE, value.ownerType());
+		appendIfPresent(doc, OWNER_ID, value.ownerId());
+		appendIfPresent(doc, DISPLAY_NAME, value.displayName());
+		appendIfPresent(doc, METADATA_JSON, value.metadataJson());
+		appendIfPresent(doc, DELETED_AT, date(value.deletedAt()));
+		return doc;
+	}
+
+	private static void appendIfPresent(Document doc, String key, Object value) {
+		if (value != null) doc.append(key, value);
 	}
 
 	static FileUsageMetadata usage(Document doc) {
-		return FileUsageMetadata.at(doc.getLong("_id"), readUuid(doc),
-				doc.getLong("physicalFileId"), doc.getString("usageType"), doc.getString("ownerType"),
-				doc.getString("ownerId"), doc.getString("displayName"), doc.getString("metadataJson"),
-				FileUsageStatus.fromCode(doc.getInteger("status")), doc.getDate("createdAt").getTime(),
-				millis(doc.getDate("deletedAt")));
+		return FileUsageMetadata.at(doc.getLong(ID), readUuid(doc),
+				doc.getLong(PHYSICAL_FILE_ID), doc.getString(USAGE_TYPE), doc.getString(OWNER_TYPE),
+				doc.getString(OWNER_ID), doc.getString(DISPLAY_NAME), doc.getString(METADATA_JSON),
+				FileUsageStatus.fromCode(doc.getInteger(STATUS)), doc.getDate(CREATED_AT).getTime(),
+				millis(doc.getDate(DELETED_AT)));
 	}
 
 	private static UUID readUuid(Document doc) {
-		Object value = doc.get("uuid");
+		Object value = doc.get(UUID_KEY);
 		if (value instanceof UUID uuid) return uuid;
 		var binary = (Binary) value;
 		return new BsonBinary(binary.getType(), binary.getData()).asUuid();

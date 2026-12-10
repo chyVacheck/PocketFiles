@@ -41,6 +41,7 @@ import org.bson.conversions.Bson;
 import static com.mongodb.client.model.Filters.*;
 import static com.mongodb.client.model.Indexes.ascending;
 import static com.mongodb.client.model.Updates.*;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.*;
 
 /**
  * ! my imports
@@ -56,7 +57,7 @@ import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 /** Optional metadata adapter. The caller owns the Mongo client and filesystem root. */
 public final class MongoMetadataStore implements MetadataStore {
 
-	private static final int SCHEMA_VERSION = 1;
+	private static final int SCHEMA_VERSION = 2;
 	private static final String SCHEMA = "schema";
 	private static final String FENCE = "write-fence";
 	private static final String PHYSICAL = "physical_files";
@@ -93,20 +94,20 @@ public final class MongoMetadataStore implements MetadataStore {
 					|| hello.getInteger("maxWireVersion", 0) < 17) {
 				throw new MetadataException("MongoDB metadata requires a MongoDB 6.0+ replica set");
 			}
-			this.counters.updateOne(eq("_id", SCHEMA), setOnInsert("version", SCHEMA_VERSION), new UpdateOptions().upsert(true));
-			Document schema = this.counters.find(eq("_id", SCHEMA)).first();
-			if (schema == null || !Integer.valueOf(SCHEMA_VERSION).equals(schema.get("version"))) {
+			this.counters.updateOne(eq(ID, SCHEMA), setOnInsert(SCHEMA_VERSION_KEY, SCHEMA_VERSION), new UpdateOptions().upsert(true));
+			Document schema = this.counters.find(eq(ID, SCHEMA)).first();
+			if (schema == null || !Integer.valueOf(SCHEMA_VERSION).equals(schema.get(SCHEMA_VERSION_KEY))) {
 				throw new MetadataException("Unsupported MongoDB metadata schema version");
 			}
 			for (String key : List.of(FENCE, PHYSICAL, USAGES)) {
-				this.counters.updateOne(eq("_id", key), setOnInsert("value", 0L), new UpdateOptions().upsert(true));
+				this.counters.updateOne(eq(ID, key), setOnInsert(COUNTER_VALUE, 0L), new UpdateOptions().upsert(true));
 			}
-			this.physical.createIndex(ascending("uuid"), new IndexOptions().unique(true));
-			this.physical.createIndex(ascending("relativePath"), new IndexOptions().unique(true));
-			this.physical.createIndex(ascending("sha256", "sizeBytes"), new IndexOptions().unique(true)
-					.partialFilterExpression(in("status", RESERVED)));
-			this.usages.createIndex(ascending("uuid"), new IndexOptions().unique(true));
-			this.usages.createIndex(ascending("physicalFileId", "status"));
+			this.physical.createIndex(ascending(UUID_KEY), new IndexOptions().unique(true));
+			this.physical.createIndex(ascending(RELATIVE_PATH), new IndexOptions().unique(true));
+			this.physical.createIndex(ascending(SHA256, SIZE_BYTES), new IndexOptions().unique(true)
+					.partialFilterExpression(in(STATUS, RESERVED)));
+			this.usages.createIndex(ascending(UUID_KEY), new IndexOptions().unique(true));
+			this.usages.createIndex(ascending(PHYSICAL_FILE_ID, STATUS));
 		} catch (MongoException failure) {
 			throw new MetadataException("Initialize MongoDB metadata failed", failure);
 		}
@@ -165,7 +166,7 @@ public final class MongoMetadataStore implements MetadataStore {
 		for (int retry = 0; ; retry++) {
 			session.startTransaction(TX);
 			try {
-				if (this.counters.updateOne(session, eq("_id", FENCE), inc("value", 1L)).getMatchedCount() != 1L) {
+				if (this.counters.updateOne(session, eq(ID, FENCE), inc(COUNTER_VALUE, 1L)).getMatchedCount() != 1L) {
 					throw new MetadataException("MongoDB metadata store is not initialized");
 				}
 				return;
@@ -209,21 +210,21 @@ public final class MongoMetadataStore implements MetadataStore {
 		}
 
 		private long nextId(String collection) throws MetadataException {
-			var counter = counters.findOneAndUpdate(this.session, eq("_id", collection), inc("value", 1L), this.after);
-			if (counter == null || counter.getLong("value") <= 0) throw new MetadataException("Invalid MongoDB metadata counter");
-			return counter.getLong("value");
+			var counter = counters.findOneAndUpdate(this.session, eq(ID, collection), inc(COUNTER_VALUE, 1L), this.after);
+			if (counter == null || counter.getLong(COUNTER_VALUE) <= 0) throw new MetadataException("Invalid MongoDB metadata counter");
+			return counter.getLong(COUNTER_VALUE);
 		}
 
 		@Override
 		public Optional<PhysicalFileMetadata> findPhysicalByHashAndSize(String sha256, long sizeBytes) {
 			return Optional.ofNullable(physical.find(this.session,
-					and(eq("sha256", sha256), eq("sizeBytes", sizeBytes), in("status", RESERVED))).first())
+					and(eq(SHA256, sha256), eq(SIZE_BYTES, sizeBytes), in(STATUS, RESERVED))).first())
 					.map(MongoMetadataDocuments::physical);
 		}
 
 		@Override
 		public Optional<PhysicalFileMetadata> findPhysicalById(long id) {
-			return Optional.ofNullable(physical.find(this.session, eq("_id", id)).first()).map(MongoMetadataDocuments::physical);
+			return Optional.ofNullable(physical.find(this.session, eq(ID, id)).first()).map(MongoMetadataDocuments::physical);
 		}
 
 		@Override
@@ -262,18 +263,18 @@ public final class MongoMetadataStore implements MetadataStore {
 		private PhysicalFileMetadata changePhysical(long id, long at, PhysicalFileStatus target,
 				PhysicalFileStatus... allowed) throws MetadataException {
 			this.requireWrite();
-			Bson filter = and(eq("_id", id), in("status", java.util.Arrays.stream(allowed)
+			Bson filter = and(eq(ID, id), in(STATUS, java.util.Arrays.stream(allowed)
 					.map(PhysicalFileStatus::getCode).toList()));
 			Document doc = physical.findOneAndUpdate(this.session, filter,
-					combine(set("status", target.getCode()), set("statusChangedAt", new Date(at)),
-							set("deletedAt", target == PhysicalFileStatus.DELETED ? new Date(at) : null)), this.after);
+					combine(set(STATUS, target.getCode()), set(STATUS_CHANGED_AT, new Date(at)),
+							target == PhysicalFileStatus.DELETED ? set(DELETED_AT, new Date(at)) : unset(DELETED_AT)), this.after);
 			if (doc == null) throw new MetadataException("Invalid MongoDB physical file status transition");
 			return MongoMetadataDocuments.physical(doc);
 		}
 
 		@Override
 		public Optional<FileUsageMetadata> findUsageByUuid(UUID uuid) {
-			return Optional.ofNullable(usages.find(this.session, eq("uuid", MongoMetadataDocuments.uuid(uuid))).first())
+			return Optional.ofNullable(usages.find(this.session, eq(UUID_KEY, MongoMetadataDocuments.uuid(uuid))).first())
 					.map(MongoMetadataDocuments::usage);
 		}
 
@@ -295,9 +296,9 @@ public final class MongoMetadataStore implements MetadataStore {
 		@Override
 		public FileUsageMetadata markUsageActive(long id) throws MetadataException {
 			this.requireWrite();
-			Document current = usages.find(this.session, eq("_id", id)).first();
+			Document current = usages.find(this.session, eq(ID, id)).first();
 			if (current == null) throw new MetadataException("MongoDB file usage not found");
-			this.requireActivePhysical(current.getLong("physicalFileId"));
+			this.requireActivePhysical(current.getLong(PHYSICAL_FILE_ID));
 			return this.changeUsage(id, FileUsageStatus.ACTIVE, null);
 		}
 
@@ -308,16 +309,16 @@ public final class MongoMetadataStore implements MetadataStore {
 
 		private FileUsageMetadata changeUsage(long id, FileUsageStatus status, Date deleted) throws MetadataException {
 			this.requireWrite();
-			Document doc = usages.findOneAndUpdate(this.session, eq("_id", id),
-					combine(set("status", status.getCode()), set("deletedAt", deleted)), this.after);
+			Document doc = usages.findOneAndUpdate(this.session, eq(ID, id),
+					combine(set(STATUS, status.getCode()), deleted == null ? unset(DELETED_AT) : set(DELETED_AT, deleted)), this.after);
 			if (doc == null) throw new MetadataException("MongoDB file usage not found");
 			return MongoMetadataDocuments.usage(doc);
 		}
 
 		@Override
 		public long countActiveUsages(long physicalId) {
-			return usages.countDocuments(this.session, and(eq("physicalFileId", physicalId),
-					eq("status", FileUsageStatus.ACTIVE.getCode())));
+			return usages.countDocuments(this.session, and(eq(PHYSICAL_FILE_ID, physicalId),
+					eq(STATUS, FileUsageStatus.ACTIVE.getCode())));
 		}
 	}
 }

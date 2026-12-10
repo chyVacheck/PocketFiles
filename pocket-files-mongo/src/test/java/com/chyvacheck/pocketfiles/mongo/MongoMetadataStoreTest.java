@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -109,9 +110,41 @@ class MongoMetadataStoreTest {
 
 		var docs = this.client.getDatabase(this.database).getCollection("physical_files", org.bson.BsonDocument.class);
 		var raw = Objects.requireNonNull(docs.find().first());
-		assertEquals(4, raw.getBinary("uuid").getType());
-		assertEquals(large, raw.getInt64("sizeBytes").getValue());
-		assertEquals(time, raw.getDateTime("createdAt").getValue());
+		assertEquals(4, raw.getBinary("ui").getType());
+		assertEquals(large, raw.getInt64("sz").getValue());
+		assertEquals(time, raw.getDateTime("ca").getValue());
+	}
+
+	@Test
+	void writesOnlyCompactKeysAndUnsetsDeletionDateOnRestore() throws Exception {
+		var config = PocketFilesConfig.builder().baseDirectory(this.root).build();
+		var files = PocketFiles.createWithStore(config, this.store);
+		var saved = files.save(command());
+		var usageId = saved.fileUsageMetadata().uuid();
+		var db = this.client.getDatabase(this.database);
+		var physical = db.getCollection("physical_files");
+		var usages = db.getCollection("file_usages");
+		assertEquals(Set.of("_id", "ui", "on", "rp", "ex", "sz", "sh", "st", "ca", "sca"),
+				Objects.requireNonNull(physical.find().first()).keySet());
+		assertEquals(Set.of("_id", "ui", "pf", "ut", "st", "ca"),
+				Objects.requireNonNull(usages.find().first()).keySet());
+
+		files.delete(usageId);
+		assertInstanceOf(java.util.Date.class, Objects.requireNonNull(usages.find().first()).get("da"));
+		files.restore(usageId);
+		assertFalse(Objects.requireNonNull(usages.find().first()).containsKey("da"));
+		files.delete(usageId);
+		files.purge(usageId);
+		assertInstanceOf(java.util.Date.class, Objects.requireNonNull(physical.find().first()).get("da"));
+	}
+
+	@Test
+	void refusesThePreviousUnreleasedLayoutWithoutChangingItsDocuments() {
+		var counters = this.client.getDatabase(this.database).getCollection("counters");
+		counters.replaceOne(new Document("_id", "schema"), new Document("_id", "schema").append("version", 1));
+		assertThrows(MetadataException.class, this.store::initialize);
+		assertEquals(new Document("_id", "schema").append("version", 1),
+				counters.find(new Document("_id", "schema")).first());
 	}
 
 	@Test
@@ -233,7 +266,7 @@ class MongoMetadataStoreTest {
 	@Test
 	void rejectsUnknownSchemaVersion() {
 		this.client.getDatabase(this.database).getCollection("counters").updateOne(new Document("_id", "schema"),
-				new Document("$set", new Document("version", 99)));
+				new Document("$set", new Document("v", 99)));
 		var failure = assertThrows(MetadataException.class, this.store::initialize);
 		assertTrue(failure.getMessage().contains("schema version"));
 	}
