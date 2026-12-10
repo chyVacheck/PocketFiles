@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
+import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 
 /**
@@ -109,8 +110,8 @@ public final class PhysicalFileRepository {
 			FROM physical_files
 			WHERE sha256 = ?
 			  AND size_bytes = ?
-			  AND status IN (?, ?)
-			ORDER BY created_at ASC
+			  AND status IN (?, ?, ?)
+			ORDER BY (status = ?) ASC, created_at ASC
 			LIMIT 1
 			""";
 
@@ -149,6 +150,17 @@ public final class PhysicalFileRepository {
 			    deleted_at = ?
 			WHERE id = ?
 			""";
+
+	private static final String CLAIM_PURGE_SQL = """
+			UPDATE physical_files
+			SET status = ?, status_changed_at = ?, deleted_at = NULL
+			WHERE id = ? AND status = ?
+			  AND NOT EXISTS (
+			      SELECT 1 FROM file_usages WHERE physical_file_id = physical_files.id AND status = ?
+			  )
+			""";
+
+	private static final String FINISH_PURGE_SQL = MARK_DELETED_SQL.stripTrailing() + " AND status = ?";
 
 	// ? constructor
 
@@ -278,8 +290,9 @@ public final class PhysicalFileRepository {
 	 * <p>
 	 * The search considers physical files whose status is
 	 * {@link PhysicalFileStatus#ACTIVE} or
-	 * {@link PhysicalFileStatus#ORPHANED}. When multiple records match, the
-	 * oldest record is returned.
+	 * {@link PhysicalFileStatus#ORPHANED}. A {@link PhysicalFileStatus#PURGING}
+	 * record still reserves its identity, but is never reused. If multiple
+	 * records match, prefer the oldest reusable record.
 	 *
 	 * @param connection the database connection to use
 	 * @param sha256     the SHA-256 hash to find
@@ -314,6 +327,8 @@ public final class PhysicalFileRepository {
 			statement.setLong(2, sizeBytes);
 			statement.setInt(3, PhysicalFileStatus.ACTIVE.getCode());
 			statement.setInt(4, PhysicalFileStatus.ORPHANED.getCode());
+			statement.setInt(5, PhysicalFileStatus.PURGING.getCode());
+			statement.setInt(6, PhysicalFileStatus.PURGING.getCode());
 
 			try (ResultSet resultSet = statement.executeQuery()) {
 				if (!resultSet.next()) {
@@ -429,6 +444,37 @@ public final class PhysicalFileRepository {
 
 		return this.findById(connection, id)
 				.orElseThrow(() -> new SQLException("Failed to find deleted physical file: " + id));
+	}
+
+	/** Claims an orphan for permanent deletion without releasing its deduplication identity. */
+	public PhysicalFileMetadata claimPurge(Connection connection, long id, long claimedAt) throws SQLException {
+		try (PreparedStatement statement = connection.prepareStatement(CLAIM_PURGE_SQL)) {
+			statement.setInt(1, PhysicalFileStatus.PURGING.getCode());
+			statement.setLong(2, claimedAt);
+			statement.setLong(3, id);
+			statement.setInt(4, PhysicalFileStatus.ORPHANED.getCode());
+			statement.setInt(5, FileUsageStatus.ACTIVE.getCode());
+			if (statement.executeUpdate() != 1) {
+				throw new SQLException("Physical file is no longer eligible for purge: " + id);
+			}
+		}
+		return this.findById(connection, id)
+				.orElseThrow(() -> new SQLException("Claimed physical file not found: " + id));
+	}
+
+	/** Finalizes the durable claim after local deletion; concurrent retries are idempotent. */
+	public PhysicalFileMetadata finishPurge(Connection connection, long id, long deletedAt) throws SQLException {
+		try (PreparedStatement statement = connection.prepareStatement(FINISH_PURGE_SQL)) {
+			statement.setInt(1, PhysicalFileStatus.DELETED.getCode());
+			statement.setLong(2, deletedAt);
+			statement.setLong(3, deletedAt);
+			statement.setLong(4, id);
+			statement.setInt(5, PhysicalFileStatus.PURGING.getCode());
+			statement.executeUpdate();
+		}
+		return this.findById(connection, id)
+				.filter(file -> file.status() == PhysicalFileStatus.DELETED)
+				.orElseThrow(() -> new SQLException("Physical file has no purge claim: " + id));
 	}
 
 	// ? helpers

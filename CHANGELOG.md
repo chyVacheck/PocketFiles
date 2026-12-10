@@ -24,7 +24,13 @@ All notable changes to PocketFiles will be documented in this file.
 - Updated storage benchmark expectations for hash-based directory distribution.
 - Moved coded enum persistence utilities to a shared persistence package.
 
+### Fixed
+
+- Reserve orphaned bytes with a durable `PURGING` claim before deletion. A concurrent save or restore cannot reactivate a claimed file. An interrupted purge can be retried with the same usage UUID.
+
 ### Compatibility
+
+- Adapters must implement atomic purge claim and finalization. Do not share stores with builds that do not recognize status code 6.
 
 - PocketFiles and its metadata SPI now throw checked `MetadataException` rather than `SQLException`. SQLite retains the underlying JDBC exception as the cause. File I/O is reported as `IOException`.
 - Existing physical files remain accessible through their stored `relativePath`.

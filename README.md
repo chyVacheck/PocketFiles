@@ -469,9 +469,11 @@ pocketFiles.restore(fileUsageUuid);
 pocketFiles.purge(fileUsageUuid);
 ```
 
-Do not run `purge` concurrently with saves or restores against the same
-store. Run permanent cleanup in a maintenance window until those operations
-share an atomic lifecycle transition.
+SQLite records a durable `PURGING` claim before deleting bytes. Once claimed,
+the physical file cannot be restored or reused by a save of the same content.
+If deletion or finalization fails, retry `purge` with the same usage UUID;
+the operation is idempotent. Do not mix older library versions that do not
+recognize `PURGING` with newer instances against the same store.
 
 The lifecycle is intentionally explicit:
 
@@ -492,6 +494,8 @@ ACTIVE Physical File
 ACTIVE File Usage
 
 purge
+  ↓
+PURGING Physical File
   ↓
 DELETED Physical File
 DELETED File Usage

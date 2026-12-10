@@ -23,10 +23,10 @@ silently download S3 objects into temporary files.
 
 ## Prerequisites and validation order
 
-1. Close the purge/save/restore race in SQLite and define how an interrupted
-   purge is resumed. Claim the physical record before deleting bytes and
-   prevent concurrent save/restore from reusing a claimed record. Test both
-   operation orders with separate connections.
+1. **Done in SQLite:** commit a `PURGING` claim before deleting bytes and
+   block save/restore from reusing a claimed record. A retry of the same usage
+   UUID resumes deletion or finalization; no background recovery runs yet.
+   The integration tests use separate connections and interrupt finalization.
 2. Define recovery across blob publication and metadata commit. Test
    interruption both before and after each durable transition. In particular,
    if commit outcome is unknown, reconcile it before deleting stored bytes.

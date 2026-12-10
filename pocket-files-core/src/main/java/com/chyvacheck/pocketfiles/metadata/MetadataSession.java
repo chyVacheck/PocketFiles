@@ -12,6 +12,7 @@ import java.util.UUID;
  */
 public interface MetadataSession {
 
+	/** Finds reusable content or a pending purge that still reserves its identity. */
 	Optional<PhysicalFileMetadata> findPhysicalByHashAndSize(String sha256, long sizeBytes) throws MetadataException;
 
 	Optional<PhysicalFileMetadata> findPhysicalById(long id) throws MetadataException;
@@ -22,7 +23,11 @@ public interface MetadataSession {
 
 	PhysicalFileMetadata markPhysicalOrphaned(long id, long at) throws MetadataException;
 
-	PhysicalFileMetadata markPhysicalDeleted(long id, long at) throws MetadataException;
+	/** Atomically moves an orphan without active usages to PURGING; rejects a stale claim. */
+	PhysicalFileMetadata claimPhysicalPurge(long id, long at) throws MetadataException;
+
+	/** Moves PURGING to DELETED after removing bytes, or returns the existing DELETED record. */
+	PhysicalFileMetadata finishPhysicalPurge(long id, long at) throws MetadataException;
 
 	Optional<FileUsageMetadata> findUsageByUuid(UUID uuid) throws MetadataException;
 

@@ -70,7 +70,7 @@ public final class FilePurgeService {
 	public PhysicalFileMetadata purge(UUID fileUsageUuid) throws IOException, MetadataException {
 		Objects.requireNonNull(fileUsageUuid, "fileUsageUuid must not be null");
 
-		long deletedAt = Instant.now(this.clock).toEpochMilli();
+		long claimedAt = Instant.now(this.clock).toEpochMilli();
 
 		PhysicalFileMetadata physicalFileMetadata = this.metadataStore.inTransaction(session -> {
 			FileUsageMetadata fileUsageMetadata = this.findFileUsage(session, fileUsageUuid);
@@ -83,7 +83,8 @@ public final class FilePurgeService {
 					session,
 					fileUsageMetadata.physicalFileId());
 
-			if (foundPhysicalFileMetadata.status() == PhysicalFileStatus.DELETED) {
+			if (foundPhysicalFileMetadata.status() == PhysicalFileStatus.DELETED
+					|| foundPhysicalFileMetadata.status() == PhysicalFileStatus.PURGING) {
 				return foundPhysicalFileMetadata;
 			}
 
@@ -100,7 +101,7 @@ public final class FilePurgeService {
 						"Cannot purge physical file with active usages: " + foundPhysicalFileMetadata.uuid());
 			}
 
-			return foundPhysicalFileMetadata;
+			return session.claimPhysicalPurge(foundPhysicalFileMetadata.id(), claimedAt);
 		});
 
 		if (physicalFileMetadata.status() == PhysicalFileStatus.DELETED) {
@@ -111,7 +112,9 @@ public final class FilePurgeService {
 
 		this.localFileDeleter.deleteIfExists(storedFile);
 
-		return this.metadataStore.inTransaction(session -> session.markPhysicalDeleted(
+		// If deletion or finalization fails, the committed claim remains and a retry is safe.
+		long deletedAt = Instant.now(this.clock).toEpochMilli();
+		return this.metadataStore.inTransaction(session -> session.finishPhysicalPurge(
 				physicalFileMetadata.id(),
 				deletedAt));
 	}

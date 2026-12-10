@@ -15,6 +15,7 @@ class PhysicalFileStatusTest {
 		assertEquals(3, PhysicalFileStatus.DELETED.getCode());
 		assertEquals(4, PhysicalFileStatus.MISSING.getCode());
 		assertEquals(5, PhysicalFileStatus.FAILED.getCode());
+		assertEquals(6, PhysicalFileStatus.PURGING.getCode());
 	}
 
 	@Test
@@ -25,13 +26,14 @@ class PhysicalFileStatusTest {
 		assertEquals(PhysicalFileStatus.DELETED, PhysicalFileStatus.fromCode(3));
 		assertEquals(PhysicalFileStatus.MISSING, PhysicalFileStatus.fromCode(4));
 		assertEquals(PhysicalFileStatus.FAILED, PhysicalFileStatus.fromCode(5));
+		assertEquals(PhysicalFileStatus.PURGING, PhysicalFileStatus.fromCode(6));
 	}
 
 	@Test
 	void shouldThrowExceptionWhenCodeIsUnknown() {
 		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-				() -> PhysicalFileStatus.fromCode(6));
+				() -> PhysicalFileStatus.fromCode(7));
 
-		assertEquals("Unknown physical file status code: 6", exception.getMessage());
+		assertEquals("Unknown physical file status code: 7", exception.getMessage());
 	}
 }

@@ -70,6 +70,9 @@ public final class FileRestoreService {
 					session,
 					fileUsageMetadata.physicalFileId());
 
+			if (physicalFileMetadata.status() == PhysicalFileStatus.PURGING) {
+				throw new MetadataException("Physical file is pending purge: " + physicalFileMetadata.uuid());
+			}
 			this.requireRestorablePhysicalFile(physicalFileMetadata);
 
 			if (physicalFileMetadata.status() == PhysicalFileStatus.ORPHANED) {

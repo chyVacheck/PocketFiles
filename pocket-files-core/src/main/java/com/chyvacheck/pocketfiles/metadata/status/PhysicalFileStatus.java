@@ -41,7 +41,14 @@ public enum PhysicalFileStatus implements CodedEnum {
 	/**
 	 * The physical file could not be stored or processed successfully.
 	 */
-	FAILED(5);
+	FAILED(5),
+
+	/**
+	 * Permanent deletion was claimed and must be completed before reuse.
+	 *
+	 * @since 0.2.0
+	 */
+	PURGING(6);
 
 	/**
 	 * Stable numeric code used for metadata persistence.

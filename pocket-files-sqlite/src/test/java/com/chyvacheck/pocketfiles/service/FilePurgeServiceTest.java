@@ -1,6 +1,8 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.PocketFiles;
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
+import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
 import com.chyvacheck.pocketfiles.sqlite.SqliteMetadataStore;
@@ -16,7 +18,9 @@ import com.chyvacheck.pocketfiles.storage.StorageInitializer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -25,10 +29,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FilePurgeServiceTest {
 
@@ -129,6 +138,133 @@ class FilePurgeServiceTest {
 						null));
 
 		assertEquals("clock must not be null", exception.getMessage());
+	}
+
+	@Test
+	void committedPurgeClaimBlocksRestoreAndDeduplicationOnAnotherConnection() throws Exception {
+		var config = PocketFilesConfig.builder().baseDirectory(this.tempDir).build();
+		var files = PocketFiles.create(config);
+		var saved = saveSample(files);
+		var usage = saved.fileUsageMetadata().uuid();
+		var path = saved.storedFile().absolutePath();
+		files.delete(usage);
+
+		var committed = new CountDownLatch(1);
+		var proceed = new CountDownLatch(1);
+		var purge = PocketFiles.createWithStore(config, new InterceptedStore(new SqliteMetadataStore(config)) {
+			@Override
+			void afterWrite(int transaction) throws MetadataException {
+				if (transaction != 1) return;
+				committed.countDown();
+				try {
+					if (!proceed.await(5, TimeUnit.SECONDS)) throw new MetadataException("Timed out waiting for test");
+				} catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+					throw new MetadataException("Interrupted test", interrupted);
+				}
+			}
+		});
+		try (var executor = Executors.newSingleThreadExecutor()) {
+			var future = executor.submit(() -> purge.purge(usage));
+			try {
+				assertTrue(committed.await(5, TimeUnit.SECONDS));
+				assertTrue(Files.exists(path));
+				assertThrows(MetadataException.class, () -> files.restore(usage));
+				assertThrows(MetadataException.class, () -> saveSample(files));
+			} finally {
+				proceed.countDown();
+			}
+			assertEquals(PhysicalFileStatus.DELETED, future.get(5, TimeUnit.SECONDS).status());
+		}
+		assertFalse(Files.exists(path));
+		var next = saveSample(files);
+		assertFalse(next.physicalFileMetadata().uuid().equals(saved.physicalFileMetadata().uuid()));
+		assertEquals("Purge race", Files.readString(files.open(next.fileUsageMetadata().uuid()).absolutePath()));
+	}
+
+	@Test
+	void retryFinishesPurgeWhenPreviousAttemptDeletedBytesButDidNotFinalize() throws Exception {
+		var config = PocketFilesConfig.builder().baseDirectory(this.tempDir).build();
+		var files = PocketFiles.create(config);
+		var saved = saveSample(files);
+		var usage = saved.fileUsageMetadata().uuid();
+		files.delete(usage);
+
+		var faulty = PocketFiles.createWithStore(config, new InterceptedStore(new SqliteMetadataStore(config)) {
+			@Override
+			void beforeWrite(int transaction) throws MetadataException {
+				if (transaction == 2) throw new MetadataException("Simulated interruption before finalization");
+			}
+		});
+		assertThrows(MetadataException.class, () -> faulty.purge(usage));
+		assertFalse(Files.exists(saved.storedFile().absolutePath()));
+		assertThrows(MetadataException.class, () -> files.restore(usage));
+		var purged = files.purge(usage);
+		assertEquals(PhysicalFileStatus.DELETED, purged.status());
+		assertEquals(purged, files.purge(usage));
+	}
+
+	@Test
+	void deletionFailureRetainsClaimAndRetryCanFinish() throws Exception {
+		var config = PocketFilesConfig.builder().baseDirectory(this.tempDir).build();
+		var files = PocketFiles.create(config);
+		var saved = saveSample(files);
+		var usage = saved.fileUsageMetadata().uuid();
+		files.delete(usage);
+
+		var path = saved.storedFile().absolutePath();
+		var bytes = Files.readAllBytes(path);
+		Files.delete(path);
+		Files.createDirectory(path);
+		var blocker = Files.write(path.resolve("blocker"), bytes);
+		assertThrows(IOException.class, () -> files.purge(usage));
+		assertThrows(MetadataException.class, () -> files.restore(usage));
+
+		Files.delete(blocker);
+		Files.delete(path);
+		Files.write(path, bytes);
+		assertEquals(PhysicalFileStatus.DELETED, files.purge(usage).status());
+		assertFalse(Files.exists(path));
+	}
+
+	private static SaveFileResult saveSample(PocketFiles files) throws IOException, MetadataException {
+		return files.save(SaveFileCommand.at(
+				new ByteArrayInputStream("Purge race".getBytes(StandardCharsets.UTF_8)), "race.txt"));
+	}
+
+	/** Lets tests stop between transactions without delaying any SQLite lock. */
+	private abstract static class InterceptedStore implements MetadataStore {
+		private final MetadataStore delegate;
+		private final AtomicInteger writes = new AtomicInteger();
+
+		InterceptedStore(MetadataStore delegate) {
+			this.delegate = delegate;
+		}
+
+		@Override
+		public void initialize() throws MetadataException {
+			this.delegate.initialize();
+		}
+
+		@Override
+		public <T> T read(ReadWork<T> work) throws IOException, MetadataException {
+			return this.delegate.read(work);
+		}
+
+		@Override
+		public <T> T inTransaction(WriteWork<T> work) throws MetadataException {
+			int transaction = this.writes.incrementAndGet();
+			this.beforeWrite(transaction);
+			var result = this.delegate.inTransaction(work);
+			this.afterWrite(transaction);
+			return result;
+		}
+
+		void beforeWrite(int transaction) throws MetadataException {
+		}
+
+		void afterWrite(int transaction) throws MetadataException {
+		}
 	}
 
 	// ? purge

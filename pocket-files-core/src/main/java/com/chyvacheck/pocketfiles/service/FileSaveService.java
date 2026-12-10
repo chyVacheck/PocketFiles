@@ -108,10 +108,14 @@ public final class FileSaveService {
 
 				// If the file already exists, update the usage metadata
 				if (existingPhysicalFile.isPresent()) {
+					var candidate = existingPhysicalFile.orElseThrow();
+					if (candidate.status() == PhysicalFileStatus.PURGING) {
+						throw new MetadataException("Physical file is pending purge: " + candidate.uuid());
+					}
 					return this.saveUsageForExistingPhysicalFile(
 							session,
 							command,
-							existingPhysicalFile.get(),
+							candidate,
 							createdAt);
 				}
 

@@ -118,7 +118,12 @@ class PocketFilesMetadataStoreTest {
 		}
 
 		@Override
-		public PhysicalFileMetadata markPhysicalDeleted(long id, long at) {
+		public PhysicalFileMetadata claimPhysicalPurge(long id, long at) {
+			throw new UnsupportedOperationException();
+		}
+
+		@Override
+		public PhysicalFileMetadata finishPhysicalPurge(long id, long at) {
 			throw new UnsupportedOperationException();
 		}
 

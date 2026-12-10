@@ -136,8 +136,13 @@ public final class SqliteMetadataStore implements MetadataStore {
 		}
 
 		@Override
-		public PhysicalFileMetadata markPhysicalDeleted(long id, long at) throws MetadataException {
-			return sql("SQLite markDeleted", () -> physical.markDeleted(this.connection, id, at));
+		public PhysicalFileMetadata claimPhysicalPurge(long id, long at) throws MetadataException {
+			return sql("SQLite claimPhysicalPurge", () -> physical.claimPurge(this.connection, id, at));
+		}
+
+		@Override
+		public PhysicalFileMetadata finishPhysicalPurge(long id, long at) throws MetadataException {
+			return sql("SQLite finishPhysicalPurge", () -> physical.finishPurge(this.connection, id, at));
 		}
 
 		@Override

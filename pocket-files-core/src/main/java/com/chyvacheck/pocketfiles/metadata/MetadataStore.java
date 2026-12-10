@@ -17,7 +17,9 @@ public interface MetadataStore {
 	/**
 	 * Runs work in one transaction. Commit exactly once on success; roll back
 	 * on failure. Propagate a callback's MetadataException unchanged. Do not retry
-	 * the callback: it may also perform file I/O.
+	 * the callback: it may also perform file I/O. Concurrent writes to a physical
+	 * file and its usages must be serialized or reject a stale snapshot before
+	 * commit; a purge claim and reactivation must never both commit.
 	 */
 	<T> T inTransaction(WriteWork<T> work) throws MetadataException;
 
