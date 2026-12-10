@@ -9,16 +9,11 @@
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.PocketFiles;
+import com.chyvacheck.pocketfiles.storage.FileSystemStorage;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.sqlite.SqliteMetadataStore;
-import com.chyvacheck.pocketfiles.storage.FinalFileMover;
-import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
-import com.chyvacheck.pocketfiles.storage.SaveRecoveryJournal;
-import com.chyvacheck.pocketfiles.storage.StorageDirectories;
-import com.chyvacheck.pocketfiles.storage.TempFileWriter;
-import com.chyvacheck.pocketfiles.storage.path.FilePathStrategyFactory;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -98,7 +93,7 @@ class SaveCrashRecoveryProcessTest {
 			assertTrue(Files.isRegularFile(receipt.path()));
 
 			// Do not initialize the SQLite schema during another process's write transaction.
-			new SaveRecoveryJournal(new StorageDirectories(config)).recover(new SqliteMetadataStore(config));
+			new FileSystemStorage(config).recover(new SqliteMetadataStore(config));
 			assertTrue(Files.isRegularFile(receipt.path()));
 			assertEquals(1, countFiles(this.temp.resolve("store/.save-recovery")));
 
@@ -154,7 +149,7 @@ class SaveCrashRecoveryProcessTest {
 
 	private Process startWorker(PocketFilesConfig config, FaultPoint point) throws Exception {
 		var dependencies = new LinkedHashSet<Path>();
-		for (Class<?> type : Arrays.asList(CrashWorker.class, PocketFiles.class, SqliteMetadataStore.class,
+		for (Class<?> type : Arrays.asList(CrashWorker.class, PocketFiles.class, SqliteMetadataStore.class, FileSystemStorage.class,
 				org.sqlite.JDBC.class, Class.forName("org.slf4j.LoggerFactory"))) {
 			dependencies.add(Path.of(type.getProtectionDomain().getCodeSource().getLocation().toURI()));
 		}
@@ -217,14 +212,12 @@ class SaveCrashRecoveryProcessTest {
 			var signal = Path.of(args[2]);
 
 			if (point == FaultPoint.BEFORE_PUBLISH) {
-				PocketFiles.createWithStore(config, new SqliteMetadataStore(config));
-				var directories = new StorageDirectories(config);
-				var storage = new LocalFileStorage(new TempFileWriter(directories),
-						FilePathStrategyFactory.at(config.getFilePathLayout()), new FinalFileMover(directories));
+				var storage = new FileSystemStorage(config);
+				PocketFiles.createWithAdapters(new SqliteMetadataStore(config), storage);
 				var staged = storage.stage(bytes(NEW), "sample.txt");
 				var candidate = storage.plan(staged, LocalDateTime.now());
 				var receipt = new Receipt(UUID.randomUUID(), candidate.absolutePath());
-				try (var lease = new SaveRecoveryJournal(directories).record(receipt.usageId(), staged, candidate)) {
+				try (var lease = storage.record(receipt.usageId(), staged, candidate)) {
 					receipt.write(signal);
 					Runtime.getRuntime().halt(FORCED_EXIT);
 				}
@@ -252,7 +245,7 @@ class SaveCrashRecoveryProcessTest {
 						return output;
 					}
 				};
-				save(PocketFiles.createWithStore(config, workerStore), NEW);
+				save(PocketFiles.createWithAdapters(workerStore, new FileSystemStorage(config)), NEW);
 			}
 			throw new AssertionError("Worker did not stop at the requested fault point");
 		}

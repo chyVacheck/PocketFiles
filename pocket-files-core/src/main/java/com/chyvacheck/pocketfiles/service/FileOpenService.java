@@ -7,11 +7,9 @@ import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.storage.StorageDirectories;
+import com.chyvacheck.pocketfiles.storage.ContentStorage;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.UUID;
@@ -22,24 +20,23 @@ import java.util.UUID;
 public final class FileOpenService {
 	private final MetadataStore metadataStore;
 
-	private final StorageDirectories storageDirectories;
+	private final ContentStorage storage;
 
 	/**
 	 * Creates a new file open service.
 	 *
 	 * @param metadataStore metadata backend
-
-	 * @param storageDirectories        storage directory resolver
+	 * @param storage content adapter
 	 * @throws NullPointerException if one of the dependencies is null
 	 */
 	public FileOpenService(
 			MetadataStore metadataStore,
-			StorageDirectories storageDirectories) {
+			ContentStorage storage) {
 		this.metadataStore = Objects.requireNonNull(
 				metadataStore,
 				"metadataStore must not be null");
 
-		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
+		this.storage = Objects.requireNonNull(storage, "storage must not be null");
 	}
 
 	/**
@@ -62,8 +59,7 @@ public final class FileOpenService {
 					fileUsageMetadata.physicalFileId());
 			this.requireActivePhysicalFile(physicalFileMetadata);
 
-			Path absolutePath = this.storageDirectories.resolveFilePath(physicalFileMetadata.relativePath());
-			this.requireExistingFile(absolutePath);
+			Path absolutePath = this.storage.requireExisting(physicalFileMetadata.relativePath());
 
 			return OpenFileResult.at(
 					fileUsageMetadata,
@@ -91,12 +87,6 @@ public final class FileOpenService {
 	private void requireActivePhysicalFile(PhysicalFileMetadata physicalFileMetadata) {
 		if (physicalFileMetadata.status() != PhysicalFileStatus.ACTIVE) {
 			throw new IllegalArgumentException("Physical file is not active: " + physicalFileMetadata.uuid());
-		}
-	}
-
-	private void requireExistingFile(Path absolutePath) throws IOException {
-		if (!Files.isRegularFile(absolutePath)) {
-			throw new NoSuchFileException(absolutePath.toString());
 		}
 	}
 }

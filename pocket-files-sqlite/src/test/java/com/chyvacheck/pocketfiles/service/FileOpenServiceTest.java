@@ -13,6 +13,7 @@ import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
+import com.chyvacheck.pocketfiles.storage.FileSystemStorage;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -64,20 +65,20 @@ class FileOpenServiceTest {
 				NullPointerException.class,
 				() -> new FileOpenService(
 						null,
-						this.createStorageDirectories()));
+						new FileSystemStorage(this.createSha256Config())));
 
 		assertEquals("metadataStore must not be null", exception.getMessage());
 	}
 
 	@Test
-	void shouldThrowExceptionWhenStorageDirectoriesIsNull() {
+	void shouldThrowExceptionWhenStorageIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FileOpenService(
 						new SqliteMetadataStore(this.createDatabaseConnectionFactory()),
 						null));
 
-		assertEquals("storageDirectories must not be null", exception.getMessage());
+		assertEquals("storage must not be null", exception.getMessage());
 	}
 
 	// ? open
@@ -186,13 +187,13 @@ class FileOpenServiceTest {
 
 	private TestContext createTestContext() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
 
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 
 		FileOpenService fileOpenService = new FileOpenService(
 				new SqliteMetadataStore(databaseConnectionFactory),
-				storageDirectories);
+				new FileSystemStorage(this.createSha256Config()));
 
 		return new TestContext(
 				fileOpenService,
@@ -275,7 +276,7 @@ class FileOpenServiceTest {
 	}
 
 	private DatabaseConnectionFactory createDatabaseConnectionFactory() {
-		return new DatabaseConnectionFactory(this.createStorageDirectories());
+		return new DatabaseConnectionFactory(this.createStorageDirectories().getDatabasePath());
 	}
 
 	private StorageDirectories createInitializedStorageDirectories() throws IOException {

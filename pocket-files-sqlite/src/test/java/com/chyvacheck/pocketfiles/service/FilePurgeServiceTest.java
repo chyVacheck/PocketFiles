@@ -12,7 +12,7 @@ import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
 import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
+import com.chyvacheck.pocketfiles.storage.FileSystemStorage;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
 import org.junit.jupiter.api.Test;
@@ -94,37 +94,22 @@ class FilePurgeServiceTest {
 				NullPointerException.class,
 				() -> new FilePurgeService(
 						null,
-						new LocalFileDeleter(),
-						this.createStorageDirectories(),
+						new FileSystemStorage(this.createConfig()),
 						FIXED_CLOCK));
 
 		assertEquals("metadataStore must not be null", exception.getMessage());
 	}
 
 	@Test
-	void shouldThrowExceptionWhenLocalFileDeleterIsNull() {
+	void shouldThrowExceptionWhenStorageIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FilePurgeService(
 						new SqliteMetadataStore(this.createDatabaseConnectionFactory()),
 						null,
-						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
-		assertEquals("localFileDeleter must not be null", exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenStorageDirectoriesIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FilePurgeService(
-						new SqliteMetadataStore(this.createDatabaseConnectionFactory()),
-						new LocalFileDeleter(),
-						null,
-						FIXED_CLOCK));
-
-		assertEquals("storageDirectories must not be null", exception.getMessage());
+		assertEquals("storage must not be null", exception.getMessage());
 	}
 
 	@Test
@@ -133,8 +118,7 @@ class FilePurgeServiceTest {
 				NullPointerException.class,
 				() -> new FilePurgeService(
 						new SqliteMetadataStore(this.createDatabaseConnectionFactory()),
-						new LocalFileDeleter(),
-						this.createStorageDirectories(),
+						new FileSystemStorage(this.createConfig()),
 						null));
 
 		assertEquals("clock must not be null", exception.getMessage());
@@ -407,14 +391,13 @@ class FilePurgeServiceTest {
 
 	private TestContext createTestContext() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
 
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 
 		FilePurgeService filePurgeService = new FilePurgeService(
 				new SqliteMetadataStore(databaseConnectionFactory),
-				new LocalFileDeleter(),
-				storageDirectories,
+				new FileSystemStorage(this.createConfig()),
 				FIXED_CLOCK);
 
 		return new TestContext(
@@ -606,7 +589,7 @@ class FilePurgeServiceTest {
 	}
 
 	private DatabaseConnectionFactory createDatabaseConnectionFactory() {
-		return new DatabaseConnectionFactory(this.createStorageDirectories());
+		return new DatabaseConnectionFactory(this.createStorageDirectories().getDatabasePath());
 	}
 
 	private StorageDirectories createInitializedStorageDirectories() throws IOException {

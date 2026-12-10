@@ -1,6 +1,6 @@
 package com.chyvacheck.pocketfiles.metadata;
 
-import com.chyvacheck.pocketfiles.storage.StorageDirectories;
+import java.nio.file.Path;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -25,17 +25,16 @@ public final class DatabaseConnectionFactory {
 			PRAGMA foreign_keys = ON
 			""";
 
-	private final StorageDirectories storageDirectories;
+	private final Path databasePath;
 
 	/**
 	 * Creates a new database connection factory.
 	 *
-	 * @param storageDirectories storage directory resolver used to locate the
-	 *                           metadata database file
-	 * @throws NullPointerException if {@code storageDirectories} is null
+	 * @param databasePath location of the SQLite database file
+	 * @throws NullPointerException if {@code databasePath} is null
 	 */
-	public DatabaseConnectionFactory(StorageDirectories storageDirectories) {
-		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
+	public DatabaseConnectionFactory(Path databasePath) {
+		this.databasePath = Objects.requireNonNull(databasePath, "databasePath must not be null");
 	}
 
 	/**
@@ -52,7 +51,7 @@ public final class DatabaseConnectionFactory {
 	 * @throws SQLException if the connection cannot be opened or configured
 	 */
 	public Connection createConnection() throws SQLException {
-		String url = "jdbc:sqlite:" + this.storageDirectories.getDatabasePath();
+		String url = "jdbc:sqlite:" + this.databasePath;
 
 		Connection connection = DriverManager.getConnection(url);
 

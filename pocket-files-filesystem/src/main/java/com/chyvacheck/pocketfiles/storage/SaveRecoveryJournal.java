@@ -140,7 +140,7 @@ public final class SaveRecoveryJournal {
 	}
 
 	/** Holds the writer lock until publication and metadata reconciliation finish. */
-	public static final class Lease implements AutoCloseable {
+	public static final class Lease implements ContentStorage.SaveIntent {
 
 		private final Path marker;
 		private final FileChannel channel;
@@ -154,6 +154,7 @@ public final class SaveRecoveryJournal {
 		}
 
 		/** Removes a completed receipt after releasing the open file (also works on Windows). */
+		@Override
 		public void finish() throws IOException {
 			this.close();
 			Files.deleteIfExists(this.marker);

@@ -6,18 +6,12 @@ import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
-import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
-import com.chyvacheck.pocketfiles.storage.SaveRecoveryJournal;
+import com.chyvacheck.pocketfiles.storage.ContentStorage;
 import com.chyvacheck.pocketfiles.storage.StagedFile;
-import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StoredFile;
 
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -38,42 +32,13 @@ public final class FileSaveService {
 
 	private static final System.Logger LOGGER = System.getLogger(FileSaveService.class.getName());
 
-	private final LocalFileStorage localFileStorage;
-
-	private final LocalFileDeleter localFileDeleter;
-
+	private final ContentStorage storage;
 	private final MetadataStore metadataStore;
-
-	private final SaveRecoveryJournal recovery;
-
-	private final StorageDirectories storageDirectories;
-
 	private final Clock clock;
 
-	/**
-	 * Creates a new file save service.
-	 *
-	 * @param localFileStorage       local storage used to write files to disk
-	 * @param localFileDeleter       local storage component used for cleanup
-	 * @param metadataStore metadata backend
-
-	 * @param storageDirectories     storage directories used to resolve stored file
-	 *                               paths
-	 * @param clock                  clock used to generate stable timestamps
-	 * @throws NullPointerException if one of the dependencies is null
-	 */
-	public FileSaveService(
-			LocalFileStorage localFileStorage,
-			LocalFileDeleter localFileDeleter,
-			MetadataStore metadataStore,
-			StorageDirectories storageDirectories,
-			Clock clock) {
-		this.localFileStorage = Objects.requireNonNull(localFileStorage, "localFileStorage must not be null");
-		this.localFileDeleter = Objects.requireNonNull(localFileDeleter, "localFileDeleter must not be null");
+	public FileSaveService(ContentStorage storage, MetadataStore metadataStore, Clock clock) {
+		this.storage = Objects.requireNonNull(storage, "storage must not be null");
 		this.metadataStore = Objects.requireNonNull(metadataStore, "metadataStore must not be null");
-
-		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
-		this.recovery = new SaveRecoveryJournal(this.storageDirectories);
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
 	}
 
@@ -96,7 +61,7 @@ public final class FileSaveService {
 		long createdAt = now.toEpochMilli();
 		LocalDateTime dateTime = LocalDateTime.ofInstant(now, ZoneOffset.UTC);
 
-		StagedFile stagedFile = this.localFileStorage.stage(
+		StagedFile stagedFile = this.storage.stage(
 				command.inputStream(),
 				command.originalName());
 
@@ -115,10 +80,10 @@ public final class FileSaveService {
 						attempt.result = this.saveUsageForExistingPhysicalFile(
 								session, command, candidate, createdAt, attempt.usageId);
 					} else {
-						attempt.candidate = this.localFileStorage.plan(stagedFile, dateTime);
-						attempt.receipt = this.recovery.record(attempt.usageId, stagedFile, attempt.candidate);
+						attempt.candidate = this.storage.plan(stagedFile, dateTime);
+						attempt.receipt = this.storage.record(attempt.usageId, stagedFile, attempt.candidate);
 						try {
-							this.localFileStorage.publish(stagedFile, attempt.candidate);
+							this.storage.publish(stagedFile, attempt.candidate);
 							attempt.published = true;
 						} catch (FileAlreadyExistsException collision) {
 							// The conflicting file does not belong to this upload.
@@ -137,7 +102,7 @@ public final class FileSaveService {
 
 			attempt.finishReceipt(null);
 			try {
-				this.localFileDeleter.deleteIfExists(stagedFile);
+				this.storage.deleteIfExists(stagedFile);
 			} catch (IOException | SecurityException cleanupFailure) {
 				// A committed save must not look like a failed save that should be retried.
 				LOGGER.log(System.Logger.Level.WARNING, "Could not remove a staged copy after save", cleanupFailure);
@@ -163,14 +128,14 @@ public final class FileSaveService {
 
 		if (rolledBack && attempt.published) {
 			try {
-				this.localFileDeleter.deleteIfExists(attempt.candidate);
+				this.storage.deleteIfExists(attempt.candidate);
 				attempt.finishReceipt(failure);
 			} catch (IOException | SecurityException cleanup) {
 				failure.addSuppressed(cleanup);
 			}
 		}
 		try {
-			this.localFileDeleter.deleteIfExists(staged);
+			this.storage.deleteIfExists(staged);
 		} catch (IOException | SecurityException cleanup) {
 			failure.addSuppressed(cleanup);
 		}
@@ -179,7 +144,7 @@ public final class FileSaveService {
 
 	private static final class SaveAttempt {
 		private final UUID usageId = UUID.randomUUID();
-		private SaveRecoveryJournal.Lease receipt;
+		private ContentStorage.SaveIntent receipt;
 		private StoredFile candidate;
 		private boolean published;
 		private SaveFileResult result;
@@ -224,11 +189,7 @@ public final class FileSaveService {
 
 		StoredFile storedFile = this.createStoredFileFromPhysicalFileMetadata(physicalFileMetadata);
 		try {
-			var attributes = Files.readAttributes(storedFile.absolutePath(), BasicFileAttributes.class,
-					LinkOption.NOFOLLOW_LINKS);
-			if (!attributes.isRegularFile() || attributes.size() != storedFile.sizeBytes()) {
-				throw new IOException("Stored content is not a regular file of the recorded size");
-			}
+			this.storage.requireReusable(storedFile);
 		} catch (IOException exception) {
 			throw new IOException("Cannot reuse stored content for physical file " + storedFile.uuid(), exception);
 		}
@@ -309,7 +270,7 @@ public final class FileSaveService {
 				physicalFileMetadata.extension(),
 				physicalFileMetadata.sizeBytes(),
 				physicalFileMetadata.sha256(),
-				this.storageDirectories.resolveFilePath(physicalFileMetadata.relativePath()));
+				this.storage.resolve(physicalFileMetadata.relativePath()));
 	}
 
 	/**

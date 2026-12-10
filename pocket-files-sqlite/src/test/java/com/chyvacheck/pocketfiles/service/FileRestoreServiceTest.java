@@ -299,7 +299,7 @@ class FileRestoreServiceTest {
 
 	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
 
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 
@@ -307,7 +307,7 @@ class FileRestoreServiceTest {
 	}
 
 	private DatabaseConnectionFactory createDatabaseConnectionFactory() {
-		return new DatabaseConnectionFactory(this.createStorageDirectories());
+		return new DatabaseConnectionFactory(this.createStorageDirectories().getDatabasePath());
 	}
 
 	private StorageDirectories createInitializedStorageDirectories() throws IOException {

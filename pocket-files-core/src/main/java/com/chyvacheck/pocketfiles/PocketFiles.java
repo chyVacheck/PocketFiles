@@ -14,15 +14,8 @@ import com.chyvacheck.pocketfiles.service.FileSaveService;
 import com.chyvacheck.pocketfiles.service.OpenFileResult;
 import com.chyvacheck.pocketfiles.service.SaveFileCommand;
 import com.chyvacheck.pocketfiles.service.SaveFileResult;
-import com.chyvacheck.pocketfiles.storage.FinalFileMover;
-import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
-import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
-import com.chyvacheck.pocketfiles.storage.StorageDirectories;
-import com.chyvacheck.pocketfiles.storage.SaveRecoveryJournal;
-import com.chyvacheck.pocketfiles.storage.StorageInitializer;
-import com.chyvacheck.pocketfiles.storage.TempFileWriter;
-import com.chyvacheck.pocketfiles.storage.path.FilePathStrategy;
-import com.chyvacheck.pocketfiles.storage.path.FilePathStrategyFactory;
+import com.chyvacheck.pocketfiles.storage.ContentStorage;
+import com.chyvacheck.pocketfiles.storage.ContentStorageProvider;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -150,60 +143,37 @@ public final class PocketFiles {
 			throws IOException, MetadataException {
 		Objects.requireNonNull(config, "config must not be null");
 		Objects.requireNonNull(store, "store must not be null");
-		StorageDirectories storageDirectories = new StorageDirectories(config);
+		var providers = ServiceLoader.load(ContentStorageProvider.class).iterator();
+		if (!providers.hasNext()) {
+			throw new IllegalStateException("No content storage backend found. Add pocket-files-filesystem or supply a ContentStorage.");
+		}
+		var provider = providers.next();
+		if (providers.hasNext()) {
+			throw new IllegalStateException("Multiple content storage backends found. Supply a ContentStorage explicitly.");
+		}
+		return initialize(store, provider.createStorage(config), clock);
+	}
 
-		StorageInitializer storageInitializer = new StorageInitializer(storageDirectories);
+	/** Creates PocketFiles with explicit content and metadata adapters. */
+	public static PocketFiles createWithAdapters(MetadataStore store, ContentStorage storage)
+			throws IOException, MetadataException {
+		return initialize(store, storage, Clock.systemUTC());
+	}
 
-		storageInitializer.initialize();
-
+	private static PocketFiles initialize(MetadataStore store, ContentStorage storage, Clock clock)
+			throws IOException, MetadataException {
+		Objects.requireNonNull(store, "store must not be null");
+		Objects.requireNonNull(storage, "storage must not be null");
+		storage.initialize();
 		store.initialize();
-		new SaveRecoveryJournal(storageDirectories).recover(store);
-
-		FilePathStrategy filePathStrategy = FilePathStrategyFactory.at(
-				config.getFilePathLayout());
-
-		LocalFileStorage localFileStorage = new LocalFileStorage(
-				new TempFileWriter(storageDirectories, config.getMaxFileSizeBytes()),
-				filePathStrategy,
-				new FinalFileMover(storageDirectories));
-		LocalFileDeleter localFileDeleter = new LocalFileDeleter();
-
-		// File save service
-		FileSaveService fileSaveService = new FileSaveService(
-				localFileStorage,
-				localFileDeleter,
-				store,
-				storageDirectories,
-				clock);
-
-		// File open service
-		FileOpenService fileOpenService = new FileOpenService(
-				store,
-				storageDirectories);
-
-		// File delete service
-		FileDeleteService fileDeleteService = new FileDeleteService(
-				store,
-				clock);
-
-		// File restore service
-		FileRestoreService fileRestoreService = new FileRestoreService(
-				store,
-				clock);
-
-		// File purge service
-		FilePurgeService filePurgeService = new FilePurgeService(
-				store,
-				localFileDeleter,
-				storageDirectories,
-				clock);
+		storage.recover(store);
 
 		return new PocketFiles(
-				fileSaveService,
-				fileOpenService,
-				fileDeleteService,
-				fileRestoreService,
-				filePurgeService);
+				new FileSaveService(storage, store, clock),
+				new FileOpenService(store, storage),
+				new FileDeleteService(store, clock),
+				new FileRestoreService(store, clock),
+				new FilePurgeService(store, storage, clock));
 	}
 
 	/**

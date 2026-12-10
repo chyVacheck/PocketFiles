@@ -30,14 +30,14 @@ class DatabaseConnectionFactoryTest {
 				() -> new DatabaseConnectionFactory(null));
 
 		// Assert
-		assertEquals("storageDirectories must not be null", exception.getMessage());
+		assertEquals("databasePath must not be null", exception.getMessage());
 	}
 
 	@Test
 	void shouldCreateConnection() throws IOException, SQLException {
 		// Arrange
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
 
 		// Act
 		try (Connection connection = databaseConnectionFactory.createConnection()) {
@@ -50,7 +50,7 @@ class DatabaseConnectionFactoryTest {
 	void shouldCreateDatabaseFile() throws IOException, SQLException {
 		// Arrange
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
 
 		assertFalse(Files.exists(storageDirectories.getDatabasePath()));
 

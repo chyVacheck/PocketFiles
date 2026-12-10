@@ -11,7 +11,6 @@ import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
 import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.transaction.MetadataTransactionManager;
-import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 
 import java.io.IOException;
 import java.sql.Connection;
@@ -30,7 +29,7 @@ public final class SqliteMetadataStore implements MetadataStore {
 
 	/** Uses the SQLite database in the supplied PocketFiles configuration. */
 	public SqliteMetadataStore(PocketFilesConfig config) {
-		this(new DatabaseConnectionFactory(new StorageDirectories(config)));
+		this(new DatabaseConnectionFactory(config.getBaseDirectory().resolve("metadata.db")));
 	}
 
 	/** Uses a supplied SQLite connection factory. */

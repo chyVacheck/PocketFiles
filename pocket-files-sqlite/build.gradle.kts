@@ -26,6 +26,8 @@ repositories {
 dependencies {
 	// Use JUnit Jupiter for testing.
 	api(project(":pocket-files-core"))
+	runtimeOnly(project(":pocket-files-filesystem"))
+	testImplementation(project(":pocket-files-filesystem"))
 	implementation("org.xerial:sqlite-jdbc:3.46.1.0")
 	testImplementation(libs.junit.jupiter)
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")

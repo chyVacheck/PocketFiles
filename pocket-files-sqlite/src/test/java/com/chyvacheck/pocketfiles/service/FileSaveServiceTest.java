@@ -12,13 +12,9 @@ import com.chyvacheck.pocketfiles.metadata.repository.FileUsageRepository;
 import com.chyvacheck.pocketfiles.metadata.repository.PhysicalFileRepository;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.storage.FinalFileMover;
-import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
-import com.chyvacheck.pocketfiles.storage.LocalFileStorage;
 import com.chyvacheck.pocketfiles.storage.StorageDirectories;
+import com.chyvacheck.pocketfiles.storage.FileSystemStorage;
 import com.chyvacheck.pocketfiles.storage.StorageInitializer;
-import com.chyvacheck.pocketfiles.storage.TempFileWriter;
-import com.chyvacheck.pocketfiles.storage.path.FilePathStrategyFactory;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -92,34 +88,16 @@ class FileSaveServiceTest {
 	// ? constructor
 
 	@Test
-	void shouldThrowExceptionWhenLocalFileStorageIsNull() {
+	void shouldThrowExceptionWhenStorageIsNull() {
 		NullPointerException exception = assertThrows(
 				NullPointerException.class,
 				() -> new FileSaveService(
 						null,
-						new LocalFileDeleter(),
 						this.createMetadataStore(),
-						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
 		assertEquals(
-				"localFileStorage must not be null",
-				exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenLocalFileDeleterIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FileSaveService(
-						this.createLocalFileStorage(),
-						null,
-						this.createMetadataStore(),
-						this.createStorageDirectories(),
-						FIXED_CLOCK));
-
-		assertEquals(
-				"localFileDeleter must not be null",
+				"storage must not be null",
 				exception.getMessage());
 	}
 
@@ -129,29 +107,11 @@ class FileSaveServiceTest {
 				NullPointerException.class,
 				() -> new FileSaveService(
 						this.createLocalFileStorage(),
-						new LocalFileDeleter(),
 						null,
-						this.createStorageDirectories(),
 						FIXED_CLOCK));
 
 		assertEquals(
 				"metadataStore must not be null",
-				exception.getMessage());
-	}
-
-	@Test
-	void shouldThrowExceptionWhenStorageDirectoriesIsNull() {
-		NullPointerException exception = assertThrows(
-				NullPointerException.class,
-				() -> new FileSaveService(
-						this.createLocalFileStorage(),
-						new LocalFileDeleter(),
-						this.createMetadataStore(),
-						null,
-						FIXED_CLOCK));
-
-		assertEquals(
-				"storageDirectories must not be null",
 				exception.getMessage());
 	}
 
@@ -161,9 +121,7 @@ class FileSaveServiceTest {
 				NullPointerException.class,
 				() -> new FileSaveService(
 						this.createLocalFileStorage(),
-						new LocalFileDeleter(),
 						this.createMetadataStore(),
-						this.createStorageDirectories(),
 						null));
 
 		assertEquals(
@@ -711,9 +669,7 @@ class FileSaveServiceTest {
 	private FileSaveService createFileSaveService(DatabaseConnectionFactory databaseConnectionFactory, Clock clock) {
 		return new FileSaveService(
 				this.createLocalFileStorage(),
-				new LocalFileDeleter(),
 				new SqliteMetadataStore(databaseConnectionFactory),
-				this.createStorageDirectories(),
 				clock);
 	}
 
@@ -723,7 +679,7 @@ class FileSaveServiceTest {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
 
 		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(
-				storageDirectories);
+				storageDirectories.getDatabasePath());
 
 		MetadataSchemaInitializer metadataSchemaInitializer = new MetadataSchemaInitializer(
 				databaseConnectionFactory);
@@ -733,16 +689,8 @@ class FileSaveServiceTest {
 		return databaseConnectionFactory;
 	}
 
-	private LocalFileStorage createLocalFileStorage() {
-		PocketFilesConfig config = this.createSha256Config();
-
-		StorageDirectories storageDirectories = new StorageDirectories(config);
-
-		return new LocalFileStorage(
-				new TempFileWriter(storageDirectories),
-				FilePathStrategyFactory.at(
-						config.getFilePathLayout()),
-				new FinalFileMover(storageDirectories));
+	private FileSystemStorage createLocalFileStorage() {
+		return new FileSystemStorage(this.createSha256Config());
 	}
 
 	private StorageDirectories createInitializedStorageDirectories() throws IOException {
@@ -762,7 +710,7 @@ class FileSaveServiceTest {
 	}
 
 	private SqliteMetadataStore createMetadataStore() {
-		return new SqliteMetadataStore(new DatabaseConnectionFactory(this.createStorageDirectories()));
+		return new SqliteMetadataStore(new DatabaseConnectionFactory(this.createStorageDirectories().getDatabasePath()));
 	}
 
 	private PocketFilesConfig createSha256Config() {

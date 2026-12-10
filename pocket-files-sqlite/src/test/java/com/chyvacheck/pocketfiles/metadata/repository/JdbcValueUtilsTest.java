@@ -125,7 +125,7 @@ class JdbcValueUtilsTest {
 	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
 
-		return new DatabaseConnectionFactory(storageDirectories);
+		return new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
 	}
 
 	private StorageDirectories createInitializedStorageDirectories() throws IOException {

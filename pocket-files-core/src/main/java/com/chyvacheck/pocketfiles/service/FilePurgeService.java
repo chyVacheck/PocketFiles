@@ -7,8 +7,7 @@ import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-import com.chyvacheck.pocketfiles.storage.LocalFileDeleter;
-import com.chyvacheck.pocketfiles.storage.StorageDirectories;
+import com.chyvacheck.pocketfiles.storage.ContentStorage;
 import com.chyvacheck.pocketfiles.storage.StoredFile;
 
 import java.io.IOException;
@@ -28,31 +27,12 @@ public final class FilePurgeService {
 
 	private final MetadataStore metadataStore;
 
-	private final LocalFileDeleter localFileDeleter;
-
-	private final StorageDirectories storageDirectories;
-
+	private final ContentStorage storage;
 	private final Clock clock;
 
-	/**
-	 * Creates a new file purge service.
-	 *
-	 * @param metadataStore metadata backend
-
-	 * @param localFileDeleter       local file deleter
-	 * @param storageDirectories     storage directories
-	 * @param clock                  clock used to generate deletion timestamps
-	 * @throws NullPointerException if one of the dependencies is null
-	 */
-	public FilePurgeService(
-			MetadataStore metadataStore,
-			LocalFileDeleter localFileDeleter,
-			StorageDirectories storageDirectories,
-			Clock clock) {
+	public FilePurgeService(MetadataStore metadataStore, ContentStorage storage, Clock clock) {
 		this.metadataStore = Objects.requireNonNull(metadataStore, "metadataStore must not be null");
-
-		this.localFileDeleter = Objects.requireNonNull(localFileDeleter, "localFileDeleter must not be null");
-		this.storageDirectories = Objects.requireNonNull(storageDirectories, "storageDirectories must not be null");
+		this.storage = Objects.requireNonNull(storage, "storage must not be null");
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
 	}
 
@@ -110,7 +90,7 @@ public final class FilePurgeService {
 
 		StoredFile storedFile = this.createStoredFileFromPhysicalFileMetadata(physicalFileMetadata);
 
-		this.localFileDeleter.deleteIfExists(storedFile);
+		this.storage.deleteIfExists(storedFile);
 
 		// If deletion or finalization fails, the committed claim remains and a retry is safe.
 		long deletedAt = Instant.now(this.clock).toEpochMilli();
@@ -139,6 +119,6 @@ public final class FilePurgeService {
 				physicalFileMetadata.extension(),
 				physicalFileMetadata.sizeBytes(),
 				physicalFileMetadata.sha256(),
-				this.storageDirectories.resolveFilePath(physicalFileMetadata.relativePath()));
+				this.storage.resolve(physicalFileMetadata.relativePath()));
 	}
 }

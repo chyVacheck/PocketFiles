@@ -26,6 +26,7 @@ repositories {
 dependencies {
 	// Use JUnit Jupiter for testing.
 	api(project(":pocket-files-core"))
+	testRuntimeOnly(project(":pocket-files-filesystem"))
 	api("org.mongodb:mongodb-driver-sync:5.6.0")
 	testImplementation(libs.junit.jupiter)
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
