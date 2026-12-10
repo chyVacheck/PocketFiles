@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.config.DirectoryDepth;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.config.path.DateFilePathLayout;
@@ -20,7 +21,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -103,7 +103,7 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldCreateStorageDirectoriesAndMetadataDatabase() throws IOException, SQLException {
+	void shouldCreateStorageDirectoriesAndMetadataDatabase() throws IOException, MetadataException {
 		PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		Path baseDirectory = this.getBaseDirectory();
@@ -117,7 +117,7 @@ class PocketFilesTest {
 	// ? save
 
 	@Test
-	void shouldSaveFileThroughFacade() throws IOException, SQLException {
+	void shouldSaveFileThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult result = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
@@ -151,7 +151,7 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldSaveFileWithRequiredFieldsOnlyThroughFacade() throws IOException, SQLException {
+	void shouldSaveFileWithRequiredFieldsOnlyThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult result;
@@ -176,7 +176,7 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldReuseExistingPhysicalFileWhenSavingSameContentThroughFacade() throws IOException, SQLException {
+	void shouldReuseExistingPhysicalFileWhenSavingSameContentThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createSha256Config(), FIXED_CLOCK);
 
 		SaveFileResult firstResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
@@ -201,7 +201,7 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldCreateNewPhysicalFileWhenContentIsDifferentThroughFacade() throws IOException, SQLException {
+	void shouldCreateNewPhysicalFileWhenContentIsDifferentThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult firstResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
@@ -221,7 +221,7 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldSaveFileUsingSha256FilePathLayout() throws IOException, SQLException {
+	void shouldSaveFileUsingSha256FilePathLayout() throws IOException, MetadataException {
 
 		PocketFiles pocketFiles = PocketFiles.create(this.createSha256Config(), FIXED_CLOCK);
 
@@ -247,7 +247,7 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldDistributeManyFilesAcrossSha256Directories() throws IOException, SQLException {
+	void shouldDistributeManyFilesAcrossSha256Directories() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(
 				this.createSha256Config(),
 				FIXED_CLOCK);
@@ -302,7 +302,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldGenerateSameHashDirectoryAtDifferentTimes()
-			throws IOException, SQLException {
+			throws IOException, MetadataException {
 
 		Path firstBaseDirectory = this.tempDir.resolve("first-storage");
 
@@ -342,7 +342,7 @@ class PocketFilesTest {
 	// ? open
 
 	@Test
-	void shouldOpenFileThroughFacade() throws IOException, SQLException {
+	void shouldOpenFileThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
@@ -364,7 +364,7 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldOpenFileUsingSha256FilePathLayout() throws IOException, SQLException {
+	void shouldOpenFileUsingSha256FilePathLayout() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(
 				this.createSha256Config(),
 				FIXED_CLOCK);
@@ -409,7 +409,7 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldNotOpenDeletedFileUsageThroughFacade() throws IOException, SQLException {
+	void shouldNotOpenDeletedFileUsageThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
@@ -432,7 +432,7 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldOpenRestoredFileUsageThroughFacade() throws IOException, SQLException {
+	void shouldOpenRestoredFileUsageThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
@@ -458,7 +458,7 @@ class PocketFilesTest {
 	// ? delete
 
 	@Test
-	void shouldDeleteFileUsageThroughFacade() throws IOException, SQLException {
+	void shouldDeleteFileUsageThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
@@ -482,7 +482,7 @@ class PocketFilesTest {
 	// ? restore
 
 	@Test
-	void shouldRestoreFileUsageThroughFacade() throws IOException, SQLException {
+	void shouldRestoreFileUsageThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult;
@@ -510,7 +510,7 @@ class PocketFilesTest {
 	// ? purge
 
 	@Test
-	void shouldPurgeDeletedFileUsageThroughFacade() throws IOException, SQLException {
+	void shouldPurgeDeletedFileUsageThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
@@ -532,13 +532,13 @@ class PocketFilesTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenPurgingActiveFileUsageThroughFacade() throws IOException, SQLException {
+	void shouldThrowExceptionWhenPurgingActiveFileUsageThroughFacade() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
 
-		SQLException exception = assertThrows(
-				SQLException.class,
+		MetadataException exception = assertThrows(
+				MetadataException.class,
 				() -> pocketFiles.purge(saveResult.fileUsageMetadata().uuid()));
 
 		assertEquals("Transaction failed", exception.getMessage());
@@ -552,7 +552,7 @@ class PocketFilesTest {
 
 	@Test
 	void shouldReturnDeletedPhysicalFileWhenPurgingAlreadyPurgedFileUsageThroughFacade()
-			throws IOException, SQLException {
+			throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(this.createDateConfig(), FIXED_CLOCK);
 
 		SaveFileResult saveResult = this.saveFile(pocketFiles, CONTENT, ORIGINAL_NAME);
@@ -572,7 +572,7 @@ class PocketFilesTest {
 	// ? lifecycle
 
 	@Test
-	void shouldCompleteFileLifecycleUsingSha256FilePathLayout() throws IOException, SQLException {
+	void shouldCompleteFileLifecycleUsingSha256FilePathLayout() throws IOException, MetadataException {
 		PocketFiles pocketFiles = PocketFiles.create(
 				this.createSha256Config(),
 				FIXED_CLOCK);
@@ -653,7 +653,7 @@ class PocketFilesTest {
 	private SaveFileResult saveFile(
 			PocketFiles pocketFiles,
 			String content,
-			String originalName) throws IOException, SQLException {
+			String originalName) throws IOException, MetadataException {
 		try (InputStream inputStream = this.createInputStream(content)) {
 			SaveFileCommand command = SaveFileCommand.at(
 					inputStream,

@@ -1,6 +1,7 @@
 package com.chyvacheck.pocketfiles;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.MetadataStoreProvider;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -24,7 +25,6 @@ import com.chyvacheck.pocketfiles.storage.path.FilePathStrategy;
 import com.chyvacheck.pocketfiles.storage.path.FilePathStrategyFactory;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.util.Objects;
 import java.util.ServiceLoader;
@@ -95,9 +95,9 @@ public final class PocketFiles {
 	 * @param config {@link PocketFilesConfig} PocketFiles configuration
 	 * @return {@link PocketFiles} initialized PocketFiles facade
 	 * @throws IOException  if storage directories cannot be initialized
-	 * @throws SQLException if metadata schema cannot be initialized
+	 * @throws MetadataException if metadata schema cannot be initialized
 	 */
-	public static PocketFiles create(PocketFilesConfig config) throws IOException, SQLException {
+	public static PocketFiles create(PocketFilesConfig config) throws IOException, MetadataException {
 		return PocketFiles.create(config, Clock.systemUTC());
 	}
 
@@ -111,9 +111,9 @@ public final class PocketFiles {
 	 * @param clock  {@link Clock} clock used for generated timestamps
 	 * @return {@link PocketFiles} initialized PocketFiles facade
 	 * @throws IOException  if storage directories cannot be initialized
-	 * @throws SQLException if metadata schema cannot be initialized
+	 * @throws MetadataException if metadata schema cannot be initialized
 	 */
-	static PocketFiles create(PocketFilesConfig config, Clock clock) throws IOException, SQLException {
+	static PocketFiles create(PocketFilesConfig config, Clock clock) throws IOException, MetadataException {
 		Objects.requireNonNull(
 				config,
 				"config must not be null");
@@ -139,15 +139,15 @@ public final class PocketFiles {
 	 * @param store  metadata backend for this instance
 	 * @return the initialized PocketFiles facade
 	 * @throws IOException if a local storage directory cannot be initialized
-	 * @throws SQLException if the metadata backend cannot be initialized
+	 * @throws MetadataException if the metadata backend cannot be initialized
 	 */
 	public static PocketFiles createWithStore(PocketFilesConfig config, MetadataStore store)
-			throws IOException, SQLException {
+			throws IOException, MetadataException {
 		return createWithStore(config, store, Clock.systemUTC());
 	}
 
 	private static PocketFiles createWithStore(PocketFilesConfig config, MetadataStore store, Clock clock)
-			throws IOException, SQLException {
+			throws IOException, MetadataException {
 		Objects.requireNonNull(config, "config must not be null");
 		Objects.requireNonNull(store, "store must not be null");
 		StorageDirectories storageDirectories = new StorageDirectories(config);
@@ -212,9 +212,9 @@ public final class PocketFiles {
 	 * @param command {@link SaveFileCommand} save file command
 	 * @return {@link SaveFileResult} save file result
 	 * @throws IOException  if file storage fails
-	 * @throws SQLException if metadata persistence fails
+	 * @throws MetadataException if metadata persistence fails
 	 */
-	public SaveFileResult save(SaveFileCommand command) throws IOException, SQLException {
+	public SaveFileResult save(SaveFileCommand command) throws IOException, MetadataException {
 		return this.fileSaveService.save(command);
 	}
 
@@ -224,9 +224,9 @@ public final class PocketFiles {
 	 * @param fileUsageUuid {@link UUID} file usage UUID
 	 * @return {@link OpenFileResult} open file result
 	 * @throws IOException  if the physical file is missing on disk
-	 * @throws SQLException if metadata lookup fails
+	 * @throws MetadataException if metadata lookup fails
 	 */
-	public OpenFileResult open(UUID fileUsageUuid) throws IOException, SQLException {
+	public OpenFileResult open(UUID fileUsageUuid) throws IOException, MetadataException {
 		return this.fileOpenService.open(fileUsageUuid);
 	}
 
@@ -239,9 +239,9 @@ public final class PocketFiles {
 	 *
 	 * @param fileUsageUuid {@link UUID} file usage UUID
 	 * @return {@link FileUsageMetadata} deleted file usage metadata
-	 * @throws SQLException if metadata lookup or update fails
+	 * @throws MetadataException if metadata lookup or update fails
 	 */
-	public FileUsageMetadata delete(UUID fileUsageUuid) throws SQLException {
+	public FileUsageMetadata delete(UUID fileUsageUuid) throws MetadataException {
 		return this.fileDeleteService.delete(fileUsageUuid);
 	}
 
@@ -250,9 +250,9 @@ public final class PocketFiles {
 	 *
 	 * @param fileUsageUuid {@link UUID} file usage UUID
 	 * @return {@link FileUsageMetadata} restored file usage metadata
-	 * @throws SQLException if metadata lookup or update fails
+	 * @throws MetadataException if metadata lookup or update fails
 	 */
-	public FileUsageMetadata restore(UUID fileUsageUuid) throws SQLException {
+	public FileUsageMetadata restore(UUID fileUsageUuid) throws MetadataException {
 		return this.fileRestoreService.restore(fileUsageUuid);
 	}
 
@@ -262,10 +262,10 @@ public final class PocketFiles {
 	 *
 	 * @param fileUsageUuid {@link UUID} of a deleted file usage
 	 * @return {@link PhysicalFileMetadata} purged physical file metadata
-	 * @throws SQLException if metadata lookup or update fails
+	 * @throws MetadataException if metadata lookup or update fails
 	 * @throws IOException  if the physical file cannot be deleted
 	 */
-	public PhysicalFileMetadata purge(UUID fileUsageUuid) throws IOException, SQLException {
+	public PhysicalFileMetadata purge(UUID fileUsageUuid) throws IOException, MetadataException {
 		return this.filePurgeService.purge(fileUsageUuid);
 	}
 }

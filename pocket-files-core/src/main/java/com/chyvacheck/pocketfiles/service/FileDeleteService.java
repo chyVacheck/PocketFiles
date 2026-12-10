@@ -1,10 +1,10 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -51,9 +51,9 @@ public final class FileDeleteService {
 	 *
 	 * @param fileUsageUuid file usage UUID
 	 * @return updated or already deleted file usage metadata
-	 * @throws SQLException if metadata lookup or update fails
+	 * @throws MetadataException if metadata lookup or update fails
 	 */
-	public FileUsageMetadata delete(UUID fileUsageUuid) throws SQLException {
+	public FileUsageMetadata delete(UUID fileUsageUuid) throws MetadataException {
 		Objects.requireNonNull(fileUsageUuid, "fileUsageUuid must not be null");
 
 		// Generate the current timestamp

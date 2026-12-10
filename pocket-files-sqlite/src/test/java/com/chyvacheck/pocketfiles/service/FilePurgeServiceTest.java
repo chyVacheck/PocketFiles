@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
 import com.chyvacheck.pocketfiles.sqlite.SqliteMetadataStore;
@@ -133,7 +134,7 @@ class FilePurgeServiceTest {
 	// ? purge
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException, MetadataException {
 		FilePurgeService filePurgeService = this.createInitializedFilePurgeService();
 
 		NullPointerException exception = assertThrows(
@@ -144,11 +145,11 @@ class FilePurgeServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageIsNotFound() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageIsNotFound() throws IOException, SQLException, MetadataException {
 		FilePurgeService filePurgeService = this.createInitializedFilePurgeService();
 
-		SQLException exception = assertThrows(
-				SQLException.class,
+		MetadataException exception = assertThrows(
+				MetadataException.class,
 				() -> filePurgeService.purge(MISSING_FILE_USAGE_UUID));
 
 		assertEquals("Transaction failed", exception.getMessage());
@@ -157,12 +158,12 @@ class FilePurgeServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageIsActive() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageIsActive() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata activeFileUsage = this.insertActiveFileUsage(context.databaseConnectionFactory());
 
-		SQLException exception = assertThrows(
-				SQLException.class,
+		MetadataException exception = assertThrows(
+				MetadataException.class,
 				() -> context.filePurgeService().purge(activeFileUsage.uuid()));
 
 		assertEquals("Transaction failed", exception.getMessage());
@@ -172,13 +173,13 @@ class FilePurgeServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenPhysicalFileIsNotOrphaned() throws IOException, SQLException {
+	void shouldThrowExceptionWhenPhysicalFileIsNotOrphaned() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata deletedFileUsage = this.insertDeletedFileUsageWithoutOrphanedPhysicalFile(
 				context.databaseConnectionFactory());
 
-		SQLException exception = assertThrows(
-				SQLException.class,
+		MetadataException exception = assertThrows(
+				MetadataException.class,
 				() -> context.filePurgeService().purge(deletedFileUsage.uuid()));
 
 		assertEquals("Transaction failed", exception.getMessage());
@@ -188,13 +189,13 @@ class FilePurgeServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenPhysicalFileHasActiveUsages() throws IOException, SQLException {
+	void shouldThrowExceptionWhenPhysicalFileHasActiveUsages() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata deletedFileUsage = this.insertDeletedFileUsageWithAnotherActiveUsage(
 				context.databaseConnectionFactory());
 
-		SQLException exception = assertThrows(
-				SQLException.class,
+		MetadataException exception = assertThrows(
+				MetadataException.class,
 				() -> context.filePurgeService().purge(deletedFileUsage.uuid()));
 
 		assertEquals("Transaction failed", exception.getMessage());
@@ -204,7 +205,7 @@ class FilePurgeServiceTest {
 	}
 
 	@Test
-	void shouldPurgeDeletedFileUsage() throws IOException, SQLException {
+	void shouldPurgeDeletedFileUsage() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata deletedFileUsage = this.insertDeletedFileUsageWithOrphanedPhysicalFile(
 				context.databaseConnectionFactory());
@@ -222,7 +223,7 @@ class FilePurgeServiceTest {
 	}
 
 	@Test
-	void shouldReturnPhysicalFileWhenItIsAlreadyDeleted() throws IOException, SQLException {
+	void shouldReturnPhysicalFileWhenItIsAlreadyDeleted() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata deletedFileUsage = this.insertDeletedFileUsageWithDeletedPhysicalFile(
 				context.databaseConnectionFactory());
@@ -237,7 +238,7 @@ class FilePurgeServiceTest {
 	}
 
 	@Test
-	void shouldPersistPurgedPhysicalFile() throws IOException, SQLException {
+	void shouldPersistPurgedPhysicalFile() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata deletedFileUsage = this.insertDeletedFileUsageWithOrphanedPhysicalFile(
 				context.databaseConnectionFactory());
@@ -262,13 +263,13 @@ class FilePurgeServiceTest {
 
 	// ? helpers
 
-	private FilePurgeService createInitializedFilePurgeService() throws IOException, SQLException {
+	private FilePurgeService createInitializedFilePurgeService() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		return context.filePurgeService();
 	}
 
-	private TestContext createTestContext() throws IOException, SQLException {
+	private TestContext createTestContext() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
 		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
 

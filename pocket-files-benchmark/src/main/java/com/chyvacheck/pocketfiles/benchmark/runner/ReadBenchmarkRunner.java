@@ -4,13 +4,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.PocketFiles;
 import com.chyvacheck.pocketfiles.benchmark.config.BenchmarkConfig;
 import com.chyvacheck.pocketfiles.benchmark.result.OperationStatistics;
@@ -131,7 +131,7 @@ public final class ReadBenchmarkRunner {
 				completedOperations++;
 			}
 		} catch (IOException
-				| SQLException
+				| MetadataException
 				| RuntimeException exception) {
 
 			long totalDurationNanos = normalizeDuration(

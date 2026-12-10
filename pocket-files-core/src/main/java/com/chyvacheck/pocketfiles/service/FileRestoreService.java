@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.metadata.MetadataSession;
 import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -7,7 +8,6 @@ import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -52,9 +52,9 @@ public final class FileRestoreService {
 	 *
 	 * @param fileUsageUuid file usage UUID
 	 * @return restored or already active file usage metadata
-	 * @throws SQLException if metadata lookup or update fails
+	 * @throws MetadataException if metadata lookup or update fails
 	 */
-	public FileUsageMetadata restore(UUID fileUsageUuid) throws SQLException {
+	public FileUsageMetadata restore(UUID fileUsageUuid) throws MetadataException {
 		Objects.requireNonNull(fileUsageUuid, "fileUsageUuid must not be null");
 
 		long statusChangedAt = Instant.now(this.clock).toEpochMilli();
@@ -85,12 +85,12 @@ public final class FileRestoreService {
 
 	// ? helpers
 
-	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws SQLException {
+	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws MetadataException {
 		return session.findUsageByUuid(fileUsageUuid)
 				.orElseThrow(() -> new IllegalArgumentException("File usage not found: " + fileUsageUuid));
 	}
 
-	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws SQLException {
+	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws MetadataException {
 		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}

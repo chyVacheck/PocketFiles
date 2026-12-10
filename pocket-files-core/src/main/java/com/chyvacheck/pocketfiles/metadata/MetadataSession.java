@@ -3,7 +3,6 @@ package com.chyvacheck.pocketfiles.metadata;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
 import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 
-import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,25 +12,25 @@ import java.util.UUID;
  */
 public interface MetadataSession {
 
-	Optional<PhysicalFileMetadata> findPhysicalByHashAndSize(String sha256, long sizeBytes) throws SQLException;
+	Optional<PhysicalFileMetadata> findPhysicalByHashAndSize(String sha256, long sizeBytes) throws MetadataException;
 
-	Optional<PhysicalFileMetadata> findPhysicalById(long id) throws SQLException;
+	Optional<PhysicalFileMetadata> findPhysicalById(long id) throws MetadataException;
 
-	PhysicalFileMetadata insertPhysical(PhysicalFileMetadata metadata) throws SQLException;
+	PhysicalFileMetadata insertPhysical(PhysicalFileMetadata metadata) throws MetadataException;
 
-	PhysicalFileMetadata markPhysicalActive(long id, long at) throws SQLException;
+	PhysicalFileMetadata markPhysicalActive(long id, long at) throws MetadataException;
 
-	PhysicalFileMetadata markPhysicalOrphaned(long id, long at) throws SQLException;
+	PhysicalFileMetadata markPhysicalOrphaned(long id, long at) throws MetadataException;
 
-	PhysicalFileMetadata markPhysicalDeleted(long id, long at) throws SQLException;
+	PhysicalFileMetadata markPhysicalDeleted(long id, long at) throws MetadataException;
 
-	Optional<FileUsageMetadata> findUsageByUuid(UUID uuid) throws SQLException;
+	Optional<FileUsageMetadata> findUsageByUuid(UUID uuid) throws MetadataException;
 
-	FileUsageMetadata insertUsage(FileUsageMetadata metadata) throws SQLException;
+	FileUsageMetadata insertUsage(FileUsageMetadata metadata) throws MetadataException;
 
-	FileUsageMetadata markUsageActive(long id) throws SQLException;
+	FileUsageMetadata markUsageActive(long id) throws MetadataException;
 
-	FileUsageMetadata markUsageDeleted(long id, long at) throws SQLException;
+	FileUsageMetadata markUsageDeleted(long id, long at) throws MetadataException;
 
-	long countActiveUsages(long physicalFileId) throws SQLException;
+	long countActiveUsages(long physicalFileId) throws MetadataException;
 }

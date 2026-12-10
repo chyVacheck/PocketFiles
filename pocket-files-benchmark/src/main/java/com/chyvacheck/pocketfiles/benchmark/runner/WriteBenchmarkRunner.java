@@ -2,13 +2,13 @@ package com.chyvacheck.pocketfiles.benchmark.runner;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.PocketFiles;
 import com.chyvacheck.pocketfiles.benchmark.config.BenchmarkConfig;
 import com.chyvacheck.pocketfiles.benchmark.data.BenchmarkFileContentGenerator;
@@ -116,7 +116,7 @@ public final class WriteBenchmarkRunner {
 								.uuid());
 			}
 		} catch (IOException
-				| SQLException
+				| MetadataException
 				| RuntimeException exception) {
 
 			long totalDurationNanos = normalizeDuration(

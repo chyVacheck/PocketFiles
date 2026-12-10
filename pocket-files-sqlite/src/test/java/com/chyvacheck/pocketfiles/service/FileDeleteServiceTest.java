@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
 import com.chyvacheck.pocketfiles.sqlite.SqliteMetadataStore;
@@ -100,7 +101,7 @@ class FileDeleteServiceTest {
 	// ? delete
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException, MetadataException {
 		FileDeleteService fileDeleteService = this.createInitializedFileDeleteService();
 
 		NullPointerException exception = assertThrows(
@@ -111,11 +112,11 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageIsNotFound() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageIsNotFound() throws IOException, SQLException, MetadataException {
 		FileDeleteService fileDeleteService = this.createInitializedFileDeleteService();
 
-		SQLException exception = assertThrows(
-				SQLException.class,
+		MetadataException exception = assertThrows(
+				MetadataException.class,
 				() -> fileDeleteService.delete(MISSING_FILE_USAGE_UUID));
 
 		assertEquals("Transaction failed", exception.getMessage());
@@ -124,7 +125,7 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldDeleteFileUsage() throws IOException, SQLException {
+	void shouldDeleteFileUsage() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
@@ -144,7 +145,7 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldKeepDeletedAtWhenFileUsageIsAlreadyDeleted() throws IOException, SQLException {
+	void shouldKeepDeletedAtWhenFileUsageIsAlreadyDeleted() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
@@ -156,7 +157,7 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldPersistDeletedFileUsage() throws IOException, SQLException {
+	void shouldPersistDeletedFileUsage() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
@@ -176,7 +177,7 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldMarkPhysicalFileAsOrphanedWhenLastActiveFileUsageIsDeleted() throws IOException, SQLException {
+	void shouldMarkPhysicalFileAsOrphanedWhenLastActiveFileUsageIsDeleted() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
@@ -197,7 +198,7 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldKeepPhysicalFileActiveWhenOtherActiveFileUsagesExist() throws IOException, SQLException {
+	void shouldKeepPhysicalFileActiveWhenOtherActiveFileUsagesExist() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		PhysicalFileMetadata physicalFileMetadata = this.insertPhysicalFile(context.databaseConnectionFactory());
 
@@ -228,7 +229,7 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldNotChangePhysicalFileWhenFileUsageIsAlreadyDeleted() throws IOException, SQLException {
+	void shouldNotChangePhysicalFileWhenFileUsageIsAlreadyDeleted() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
@@ -251,13 +252,13 @@ class FileDeleteServiceTest {
 
 	// ? helpers
 
-	private FileDeleteService createInitializedFileDeleteService() throws IOException, SQLException {
+	private FileDeleteService createInitializedFileDeleteService() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		return context.fileDeleteService();
 	}
 
-	private TestContext createTestContext() throws IOException, SQLException {
+	private TestContext createTestContext() throws IOException, SQLException, MetadataException {
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
 		FileDeleteService fileDeleteService = new FileDeleteService(
@@ -324,7 +325,7 @@ class FileDeleteServiceTest {
 				CREATED_AT);
 	}
 
-	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException, SQLException {
+	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
 		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
 

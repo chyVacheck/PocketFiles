@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.metadata.MetadataSession;
 import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -11,7 +12,6 @@ import com.chyvacheck.pocketfiles.storage.StorageDirectories;
 import com.chyvacheck.pocketfiles.storage.StoredFile;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -65,9 +65,9 @@ public final class FilePurgeService {
 	 * @param fileUsageUuid file usage UUID
 	 * @return deleted or already deleted physical file metadata
 	 * @throws IOException  if file deletion from disk fails
-	 * @throws SQLException if metadata lookup or update fails
+	 * @throws MetadataException if metadata lookup or update fails
 	 */
-	public PhysicalFileMetadata purge(UUID fileUsageUuid) throws IOException, SQLException {
+	public PhysicalFileMetadata purge(UUID fileUsageUuid) throws IOException, MetadataException {
 		Objects.requireNonNull(fileUsageUuid, "fileUsageUuid must not be null");
 
 		long deletedAt = Instant.now(this.clock).toEpochMilli();
@@ -118,12 +118,12 @@ public final class FilePurgeService {
 
 	// ? helpers
 
-	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws SQLException {
+	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws MetadataException {
 		return session.findUsageByUuid(fileUsageUuid)
 				.orElseThrow(() -> new IllegalArgumentException("File usage not found: " + fileUsageUuid));
 	}
 
-	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws SQLException {
+	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws MetadataException {
 		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}

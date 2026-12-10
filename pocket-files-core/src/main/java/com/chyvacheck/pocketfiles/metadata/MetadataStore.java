@@ -1,34 +1,60 @@
 package com.chyvacheck.pocketfiles.metadata;
 
 import java.io.IOException;
-import java.sql.SQLException;
 
 /**
- * Backend SPI for PocketFiles metadata. No JDBC connection, SQL statement or
- * storage-specific object crosses this boundary. SQLException is retained as
- * the checked error type of the existing PocketFiles API.
+ * Backend SPI for PocketFiles metadata. Storage-specific objects and exceptions
+ * do not cross this boundary as API types.
  */
 public interface MetadataStore {
 
 	/** Prepares this store after the local file directories have been initialized. */
-	void initialize() throws SQLException;
+	void initialize() throws MetadataException;
 
 	/** Runs one read operation with a managed metadata session. */
-	<T> T read(ReadWork<T> work) throws IOException, SQLException;
+	<T> T read(ReadWork<T> work) throws IOException, MetadataException;
 
 	/**
 	 * Runs work in one transaction. Commit exactly once on success; roll back
-	 * on failure. Do not retry the callback: it may also perform file I/O.
+	 * on failure. Propagate a callback's MetadataException unchanged. Do not retry
+	 * the callback: it may also perform file I/O.
 	 */
-	<T> T inTransaction(WriteWork<T> work) throws SQLException;
+	<T> T inTransaction(WriteWork<T> work) throws MetadataException;
+
+	/**
+	 * Executes one write callback that can also perform file I/O. The adapter rolls
+	 * back on either kind of checked failure. Keep the original file error for callers.
+	 */
+	default <T> T inTransactionWithIo(IoWriteWork<T> work) throws IOException, MetadataException {
+		try {
+			return this.inTransaction(session -> {
+				try {
+					return work.execute(session);
+				} catch (IOException failure) {
+					throw new MetadataException.CallbackIoFailure(failure);
+				}
+			});
+		} catch (MetadataException.CallbackIoFailure failure) {
+			var original = failure.original();
+			for (var suppressed : failure.getSuppressed()) {
+				original.addSuppressed(suppressed);
+			}
+			throw original;
+		}
+	}
+
+	@FunctionalInterface
+	interface IoWriteWork<T> {
+		T execute(MetadataSession session) throws IOException, MetadataException;
+	}
 
 	@FunctionalInterface
 	interface ReadWork<T> {
-		T execute(MetadataSession session) throws IOException, SQLException;
+		T execute(MetadataSession session) throws IOException, MetadataException;
 	}
 
 	@FunctionalInterface
 	interface WriteWork<T> {
-		T execute(MetadataSession session) throws Exception;
+		T execute(MetadataSession session) throws MetadataException;
 	}
 }

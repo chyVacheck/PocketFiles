@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.metadata.MetadataSession;
 import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -15,7 +16,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -83,9 +83,9 @@ public final class FileSaveService {
 	 * @param command save file command
 	 * @return result containing stored file and created metadata records
 	 * @throws IOException  if local file storage fails
-	 * @throws SQLException if metadata persistence fails
+	 * @throws MetadataException if metadata persistence fails
 	 */
-	public SaveFileResult save(SaveFileCommand command) throws IOException, SQLException {
+	public SaveFileResult save(SaveFileCommand command) throws IOException, MetadataException {
 		Objects.requireNonNull(command, "command must not be null");
 
 		Instant now = Instant.now(this.clock);
@@ -101,10 +101,10 @@ public final class FileSaveService {
 		SaveFileResult result;
 
 		try {
-			result = this.metadataStore.inTransaction(session -> {
+			result = this.metadataStore.inTransactionWithIo(session -> {
 				Optional<PhysicalFileMetadata> existingPhysicalFile = session.findPhysicalByHashAndSize(
 						stagedFile.sha256(),
-								stagedFile.sizeBytes());
+						stagedFile.sizeBytes());
 
 				// If the file already exists, update the usage metadata
 				if (existingPhysicalFile.isPresent()) {
@@ -126,7 +126,7 @@ public final class FileSaveService {
 						storedFile,
 						createdAt);
 			});
-		} catch (SQLException | RuntimeException exception) {
+		} catch (IOException | MetadataException | RuntimeException exception) {
 			this.cleanupAfterFailedSave(stagedFile, storedFileForCleanup.get(), exception);
 
 			throw exception;
@@ -155,13 +155,13 @@ public final class FileSaveService {
 	 * @param physicalFileMetadata existing physical file metadata
 	 * @param createdAt            timestamp of the record
 	 * @return result containing stored file and created metadata records
-	 * @throws SQLException if metadata persistence fails
+	 * @throws MetadataException if metadata persistence fails
 	 */
 	private SaveFileResult saveUsageForExistingPhysicalFile(
 			MetadataSession session,
 			SaveFileCommand command,
 			PhysicalFileMetadata physicalFileMetadata,
-			long createdAt) throws SQLException {
+			long createdAt) throws IOException, MetadataException {
 
 		StoredFile storedFile = this.createStoredFileFromPhysicalFileMetadata(physicalFileMetadata);
 		try {
@@ -171,7 +171,7 @@ public final class FileSaveService {
 				throw new IOException("Stored content is not a regular file of the recorded size");
 			}
 		} catch (IOException exception) {
-			throw new SQLException("Cannot reuse stored content for physical file " + storedFile.uuid(), exception);
+			throw new IOException("Cannot reuse stored content for physical file " + storedFile.uuid(), exception);
 		}
 
 		// If the file is orphaned, mark it as active
@@ -202,13 +202,13 @@ public final class FileSaveService {
 	 * @param storedFile stored file record
 	 * @param createdAt  timestamp of the record
 	 * @return result containing stored file and created metadata records
-	 * @throws SQLException if metadata persistence fails
+	 * @throws MetadataException if metadata persistence fails
 	 */
 	private SaveFileResult saveNewPhysicalFileAndUsage(
 			MetadataSession session,
 			SaveFileCommand command,
 			StoredFile storedFile,
-			long createdAt) throws SQLException {
+			long createdAt) throws MetadataException {
 		PhysicalFileMetadata physicalFileMetadata = PhysicalFileMetadata.newFile(
 				storedFile.uuid(),
 				storedFile.originalName(),
@@ -281,7 +281,7 @@ public final class FileSaveService {
 	 *
 	 * @param stagedFile staged file record
 	 * @param storedFile stored file record
-	 * @param exception  SQLException that caused the failure
+	 * @param exception  the original save failure
 	 */
 	private void cleanupAfterFailedSave(
 			StagedFile stagedFile,

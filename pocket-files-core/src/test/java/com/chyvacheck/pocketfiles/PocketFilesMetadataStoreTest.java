@@ -1,6 +1,7 @@
 package com.chyvacheck.pocketfiles;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.metadata.MetadataSession;
 import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -11,7 +12,6 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -66,17 +66,13 @@ class PocketFilesMetadataStoreTest {
 		}
 
 		@Override
-		public <T> T read(ReadWork<T> work) throws IOException, SQLException {
+		public <T> T read(ReadWork<T> work) throws IOException, MetadataException {
 			return work.execute(this);
 		}
 
 		@Override
-		public <T> T inTransaction(WriteWork<T> work) throws SQLException {
-			try {
-				return work.execute(this);
-			} catch (Exception exception) {
-				throw new SQLException("Test store write failed", exception);
-			}
+		public <T> T inTransaction(WriteWork<T> work) throws MetadataException {
+			return work.execute(this);
 		}
 
 		@Override

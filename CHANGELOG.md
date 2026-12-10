@@ -21,6 +21,7 @@ All notable changes to PocketFiles will be documented in this file.
 
 ### Compatibility
 
+- PocketFiles and its metadata SPI now throw checked `MetadataException` rather than `SQLException`. SQLite retains the underlying JDBC exception as the cause. File I/O is reported as `IOException`.
 - Existing physical files remain accessible through their stored `relativePath`.
 - Changing the configured layout affects only newly created physical files.
 - Date-based layouts remain available through explicit configuration.

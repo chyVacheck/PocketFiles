@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
@@ -82,7 +83,7 @@ class FileOpenServiceTest {
 	// ? open
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		NullPointerException exception = assertThrows(
@@ -93,7 +94,7 @@ class FileOpenServiceTest {
 	}
 
 	@Test
-	void shouldOpenExistingFile() throws IOException, SQLException {
+	void shouldOpenExistingFile() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		this.createStoredFileOnDisk(context.storageDirectories());
@@ -115,7 +116,7 @@ class FileOpenServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageIsNotFound() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageIsNotFound() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		IllegalArgumentException exception = assertThrows(
@@ -126,7 +127,7 @@ class FileOpenServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageIsNotActive() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageIsNotActive() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		this.createStoredFileOnDisk(context.storageDirectories());
@@ -145,7 +146,7 @@ class FileOpenServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenPhysicalFileIsNotActive() throws IOException, SQLException {
+	void shouldThrowExceptionWhenPhysicalFileIsNotActive() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		this.createStoredFileOnDisk(context.storageDirectories());
@@ -164,7 +165,7 @@ class FileOpenServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenPhysicalFileIsMissingOnDisk() throws IOException, SQLException {
+	void shouldThrowExceptionWhenPhysicalFileIsMissingOnDisk() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		InsertedMetadata insertedMetadata = this.insertMetadata(
@@ -183,7 +184,7 @@ class FileOpenServiceTest {
 
 	// ? helpers
 
-	private TestContext createTestContext() throws IOException, SQLException {
+	private TestContext createTestContext() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
 		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
 

@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
 import com.chyvacheck.pocketfiles.sqlite.SqliteMetadataStore;
@@ -100,7 +101,7 @@ class FileRestoreServiceTest {
 	// ? restore
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException, MetadataException {
 		FileRestoreService fileRestoreService = this.createInitializedFileRestoreService();
 
 		NullPointerException exception = assertThrows(
@@ -111,11 +112,11 @@ class FileRestoreServiceTest {
 	}
 
 	@Test
-	void shouldThrowExceptionWhenFileUsageIsNotFound() throws IOException, SQLException {
+	void shouldThrowExceptionWhenFileUsageIsNotFound() throws IOException, SQLException, MetadataException {
 		FileRestoreService fileRestoreService = this.createInitializedFileRestoreService();
 
-		SQLException exception = assertThrows(
-				SQLException.class,
+		MetadataException exception = assertThrows(
+				MetadataException.class,
 				() -> fileRestoreService.restore(MISSING_FILE_USAGE_UUID));
 
 		assertEquals("Transaction failed", exception.getMessage());
@@ -124,7 +125,7 @@ class FileRestoreServiceTest {
 	}
 
 	@Test
-	void shouldRestoreDeletedFileUsage() throws IOException, SQLException {
+	void shouldRestoreDeletedFileUsage() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata deletedMetadata = this.insertDeletedFileUsage(context.databaseConnectionFactory());
 
@@ -144,7 +145,7 @@ class FileRestoreServiceTest {
 	}
 
 	@Test
-	void shouldReturnFileUsageWhenItIsAlreadyActive() throws IOException, SQLException {
+	void shouldReturnFileUsageWhenItIsAlreadyActive() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata activeMetadata = this.insertActiveFileUsage(context.databaseConnectionFactory());
 
@@ -156,7 +157,7 @@ class FileRestoreServiceTest {
 	}
 
 	@Test
-	void shouldPersistRestoredFileUsage() throws IOException, SQLException {
+	void shouldPersistRestoredFileUsage() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata deletedMetadata = this.insertDeletedFileUsage(context.databaseConnectionFactory());
 
@@ -176,7 +177,7 @@ class FileRestoreServiceTest {
 	}
 
 	@Test
-	void shouldMarkOrphanedPhysicalFileAsActiveWhenRestoringDeletedFileUsage() throws IOException, SQLException {
+	void shouldMarkOrphanedPhysicalFileAsActiveWhenRestoringDeletedFileUsage() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata deletedMetadata = this.insertDeletedFileUsage(context.databaseConnectionFactory());
 
@@ -198,13 +199,13 @@ class FileRestoreServiceTest {
 
 	// ? helpers
 
-	private FileRestoreService createInitializedFileRestoreService() throws IOException, SQLException {
+	private FileRestoreService createInitializedFileRestoreService() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		return context.fileRestoreService();
 	}
 
-	private TestContext createTestContext() throws IOException, SQLException {
+	private TestContext createTestContext() throws IOException, SQLException, MetadataException {
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
 		FileRestoreService fileRestoreService = new FileRestoreService(
@@ -296,7 +297,7 @@ class FileRestoreServiceTest {
 				CREATED_AT);
 	}
 
-	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException, SQLException {
+	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
 		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories);
 

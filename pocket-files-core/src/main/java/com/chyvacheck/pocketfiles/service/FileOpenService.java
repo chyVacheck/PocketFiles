@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.metadata.MetadataSession;
 import com.chyvacheck.pocketfiles.metadata.MetadataStore;
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -12,7 +13,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.sql.SQLException;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -47,10 +47,10 @@ public final class FileOpenService {
 	 *
 	 * @param fileUsageUuid file usage UUID
 	 * @return open file result with metadata and absolute file path
-	 * @throws SQLException if metadata lookup fails
+	 * @throws MetadataException if metadata lookup fails
 	 * @throws IOException  if the physical file is missing on disk
 	 */
-	public OpenFileResult open(UUID fileUsageUuid) throws SQLException, IOException {
+	public OpenFileResult open(UUID fileUsageUuid) throws MetadataException, IOException {
 		Objects.requireNonNull(fileUsageUuid, "fileUsageUuid must not be null");
 
 		return this.metadataStore.read(session -> {
@@ -72,12 +72,12 @@ public final class FileOpenService {
 		});
 	}
 
-	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws SQLException {
+	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws MetadataException {
 		return session.findUsageByUuid(fileUsageUuid)
 				.orElseThrow(() -> new IllegalArgumentException("File usage not found: " + fileUsageUuid));
 	}
 
-	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws SQLException {
+	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws MetadataException {
 		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}

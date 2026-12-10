@@ -1,5 +1,6 @@
 package com.chyvacheck.pocketfiles.service;
 
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
@@ -175,7 +176,7 @@ class FileSaveServiceTest {
 
 	@Test
 	void shouldThrowExceptionWhenCommandIsNull()
-			throws IOException, SQLException {
+			throws IOException, SQLException, MetadataException {
 
 		FileSaveService fileSaveService = this.createInitializedFileSaveService();
 
@@ -189,7 +190,7 @@ class FileSaveServiceTest {
 	}
 
 	@Test
-	void shouldSaveFile() throws IOException, SQLException {
+	void shouldSaveFile() throws IOException, SQLException, MetadataException {
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
 		FileSaveService fileSaveService = this.createFileSaveService(
@@ -309,7 +310,7 @@ class FileSaveServiceTest {
 
 	@Test
 	void shouldSaveFileWithRequiredFieldsOnly()
-			throws IOException, SQLException {
+			throws IOException, SQLException, MetadataException {
 
 		FileSaveService fileSaveService = this.createInitializedFileSaveService();
 
@@ -359,7 +360,7 @@ class FileSaveServiceTest {
 
 	@Test
 	void shouldReuseExistingPhysicalFileWhenSavingSameContent()
-			throws IOException, SQLException {
+			throws IOException, SQLException, MetadataException {
 
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
@@ -418,19 +419,19 @@ class FileSaveServiceTest {
 	}
 
 	@Test
-	void shouldNotCreateUsageWhenDeduplicationTargetIsMissingOrTruncated() throws IOException, SQLException {
+	void shouldNotCreateUsageWhenDeduplicationTargetIsMissingOrTruncated() throws IOException, SQLException, MetadataException {
 		var database = this.createInitializedDatabaseConnectionFactory();
 		var service = this.createFileSaveService(database);
 		var first = this.saveFile(service, CONTENT, ORIGINAL_NAME);
 		var storedPath = first.storedFile().absolutePath();
 		Files.delete(storedPath);
 
-		var missing = assertThrows(SQLException.class,
+		var missing = assertThrows(IOException.class,
 				() -> this.saveFile(service, CONTENT, DIFFERENT_ORIGINAL_NAME));
 		assertTrue(missing.getMessage().contains("Cannot reuse stored content"));
 
 		Files.createFile(storedPath);
-		var truncated = assertThrows(SQLException.class,
+		var truncated = assertThrows(IOException.class,
 				() -> this.saveFile(service, CONTENT, DIFFERENT_ORIGINAL_NAME));
 		assertTrue(truncated.getMessage().contains("Cannot reuse stored content"));
 
@@ -445,7 +446,7 @@ class FileSaveServiceTest {
 
 	@Test
 	void shouldCreateNewPhysicalFileWhenContentIsDifferent()
-			throws IOException, SQLException {
+			throws IOException, SQLException, MetadataException {
 
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
@@ -500,7 +501,7 @@ class FileSaveServiceTest {
 	}
 
 	@Test
-	void shouldMarkOrphanedPhysicalFileAsActiveWhenSavingSameContent() throws IOException, SQLException {
+	void shouldMarkOrphanedPhysicalFileAsActiveWhenSavingSameContent() throws IOException, SQLException, MetadataException {
 
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
@@ -585,7 +586,7 @@ class FileSaveServiceTest {
 	}
 
 	@Test
-	void shouldDeleteStagedFileWhenFinalStorageFails() throws IOException, SQLException {
+	void shouldDeleteStagedFileWhenFinalStorageFails() throws IOException, SQLException, MetadataException {
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
 		StorageDirectories storageDirectories = this.createStorageDirectories();
@@ -603,23 +604,18 @@ class FileSaveServiceTest {
 				"blocked",
 				StandardCharsets.UTF_8);
 
-		SQLException exception = assertThrows(
-				SQLException.class,
+		assertThrows(
+				IOException.class,
 				() -> this.saveFile(
 						fileSaveService,
 						CONTENT,
 						ORIGINAL_NAME));
 
-		assertEquals("Transaction failed",
-				exception.getMessage());
-
-		assertTrue(exception.getCause() instanceof IOException);
-
 		assertEquals(0L, this.countRegularFiles(storageDirectories.getTempDirectory()));
 	}
 
 	@Test
-	void shouldDeleteStoredFileWhenMetadataPersistenceFails() throws IOException, SQLException {
+	void shouldDeleteStoredFileWhenMetadataPersistenceFails() throws IOException, SQLException, MetadataException {
 
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
@@ -627,14 +623,14 @@ class FileSaveServiceTest {
 
 		FileSaveService fileSaveService = this.createFileSaveService(databaseConnectionFactory);
 
-		SQLException exception = assertThrows(
-				SQLException.class,
+		MetadataException exception = assertThrows(
+				MetadataException.class,
 				() -> this.saveFile(
 						fileSaveService,
 						CONTENT,
 						ORIGINAL_NAME));
 
-		assertTrue(exception.getMessage() != null);
+		assertTrue(exception.getCause() instanceof SQLException);
 
 		StorageDirectories storageDirectories = this.createStorageDirectories();
 
@@ -645,7 +641,7 @@ class FileSaveServiceTest {
 	// ? helpers
 
 	private SaveFileResult saveFile(FileSaveService fileSaveService, String content, String originalName)
-			throws IOException, SQLException {
+			throws IOException, SQLException, MetadataException {
 
 		try (InputStream inputStream = this.createInputStream(content)) {
 
@@ -703,7 +699,7 @@ class FileSaveServiceTest {
 		}
 	}
 
-	private FileSaveService createInitializedFileSaveService() throws IOException, SQLException {
+	private FileSaveService createInitializedFileSaveService() throws IOException, SQLException, MetadataException {
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
 		return this.createFileSaveService(databaseConnectionFactory);
@@ -723,7 +719,7 @@ class FileSaveServiceTest {
 	}
 
 	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory()
-			throws IOException, SQLException {
+			throws IOException, SQLException, MetadataException {
 
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
 
