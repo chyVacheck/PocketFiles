@@ -61,6 +61,10 @@ try (var input = Files.newInputStream(pocketFiles.open(usageId).absolutePath()))
 
 Перед публікацією нового файлу PocketFiles записує намір у `.save-recovery`. Під час запуску із SQLite бібліотека перевіряє метадані: підтверджені байти зберігаються, а непідтверджений файл видаляється тільки після достовірної перевірки. Активні завантаження не зачіпаються. Новий виклик `save` створює новий запис про використання; це не ключ ідемпотентності.
 
+## Файловий адаптер (у розробці)
+
+Локальне сховище винесено в `pocket-files-filesystem`. SQLite підключає модуль автоматично: `PocketFiles.create(config)` працює без зміни налаштувань або перенесення файлів. Для MongoDB чи власного адаптера метаданих додайте `pocket-files-filesystem` явно. Обидва адаптери можна підключити через `PocketFiles.createWithAdapters(store, new FileSystemStorage(config))`. `open().absolutePath()` і далі повертає локальний шлях; S3 поки немає.
+
 ## MongoDB для метаданих
 
 Модуль `pocket-files-mongo` є у вихідному коді, але ще не опублікований. Потрібна MongoDB 6.0+ у режимі replica set. Підключення: `PocketFiles.createWithStore(config, new MongoMetadataStore(client, "pocketfiles"))`. Клієнт закриває застосунок. Файли залишаються на диску; для кожної папки потрібна окрема база. Дані SQLite автоматично не переносяться. [Приклад і тести](README.md#mongodb-metadata-development).

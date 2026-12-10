@@ -246,6 +246,29 @@ dependencies {
 With Maven, use group ID `com.chyvacheck`, artifact ID `pocket-files-sqlite`,
 and version `0.2.0-SNAPSHOT` after the same local publication.
 
+## Filesystem adapter (development)
+
+In 0.2, local file storage is provided by `pocket-files-filesystem`.
+`pocket-files-core` does not load a concrete filesystem or database adapter
+as a dependency. The SQLite starter brings the filesystem adapter at runtime,
+so `PocketFiles.create(config)` still works with the same dependency and
+directory. Existing files, metadata and recovery receipts do not need migration.
+
+With MongoDB or a custom metadata backend, add
+`com.chyvacheck:pocket-files-filesystem` at the same version
+(`runtimeOnly` for discovery, or `implementation` for explicit wiring).
+`PocketFiles.createWithStore(config, store)` discovers the sole content adapter.
+For explicit wiring:
+
+```java
+import com.chyvacheck.pocketfiles.storage.FileSystemStorage;
+
+var files = PocketFiles.createWithAdapters(store, new FileSystemStorage(config));
+```
+
+`open().absolutePath()` is still a local-filesystem API. S3 is not implemented;
+it will need a stream-based open contract rather than a synthesized local path.
+
 ## Metadata Backends
 
 Starting with the unreleased 0.2 line, `pocket-files-core` has no SQLite
@@ -312,7 +335,8 @@ files continue to use the immutable `relativePath` stored in metadata.
 
 The optional `pocket-files-mongo` module stores metadata in MongoDB 6.0+
 configured as a replica set. File bytes still live in your local storage
-directory. This adapter is not yet a published release.
+directory. Add `pocket-files-filesystem` alongside the MongoDB adapter when
+using local content storage. Neither adapter is published in the 0.2 line yet.
 
 ```java
 import com.chyvacheck.pocketfiles.mongo.MongoMetadataStore;
@@ -703,14 +727,16 @@ Generate Javadoc:
 Publish the library to the local Maven repository:
 
 ```bash
-./gradlew :pocket-files-core:publishToMavenLocal :pocket-files-sqlite:publishToMavenLocal -x signMavenPublication
+./gradlew publishToMavenLocal -x signMavenPublication
 ```
 
 The generated JAR files are available in:
 
 ```text
 pocket-files-core/build/libs/
+pocket-files-filesystem/build/libs/
 pocket-files-sqlite/build/libs/
+pocket-files-mongo/build/libs/
 ```
 
 ---

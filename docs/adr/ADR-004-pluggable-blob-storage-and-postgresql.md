@@ -1,8 +1,8 @@
 # ADR-004: Pluggable blob storage and PostgreSQL metadata
 
-- **Status:** Proposed
+- **Status:** Filesystem extraction implemented; remote storage and PostgreSQL proposed
 - **Date:** 2026-12-10
-- **Scope:** Next steps after SQLite extraction; no new module is shipped by this ADR.
+- **Scope:** Separate content and metadata adapters without changing stored data.
 
 ## Separate the two extension points
 
@@ -10,11 +10,15 @@
   PostgreSQL schema migrations, and transaction mapping in
   `pocket-files-postgresql`. Borrow the application's `DataSource`; do not
   close it or reintroduce JDBC types into Core.
-- **File bytes:** design a `BlobStore` SPI for staging, publishing under an
-  opaque key, opening, checking existence and length, and deleting. Implement
-  it first in `pocket-files-storage-local` with the current layout. Core owns
-  size limits, SHA-256, deduplication and lifecycle; adapters own storage I/O.
-  An S3 implementation comes later, without changing metadata adapters.
+- **File bytes:** `ContentStorage` isolates staging, publication, lookup,
+  deletion and durable recovery. `pocket-files-filesystem` implements it
+  with the current layout. Core orchestrates deduplication and lifecycle,
+  while the filesystem computes SHA-256 and enforces the upload limit
+  during its single streaming write. The recovery journal reconciles
+  against an authoritative result from `MetadataStore`.
+
+This first boundary still uses path-based DTOs; opaque object keys and
+streams belong to the subsequent remote storage contract, not this extraction.
 
 The current `OpenFileResult.absolutePath()` is local-specific. Retain the
 existing API for local callers during extraction. Design an explicit
@@ -31,8 +35,8 @@ silently download S3 objects into temporary files.
    publication and reconcile on startup with authoritative usage lookup.
    Test interruption before and after publication and after DB commit.
    Revisit uncertain publish/commit outcomes when implementing remote adapters.
-3. Extract the local adapter with compatibility tests for existing paths and
-   call sites. Run the same blob contract against later providers. For S3
+3. **Done:** extract the local adapter and preserve existing paths,
+   receipt format and SQLite defaults. Run a stream-based contract against later providers. For S3
    verify multipart failure cleanup and repeated publication/deletion; don't
    assume a filesystem rename, or treat an S3 ETag as SHA-256.
 4. Implement PostgreSQL with explicit schema initialization/versioning, a

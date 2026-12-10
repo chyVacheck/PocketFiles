@@ -16,6 +16,8 @@ All notable changes to PocketFiles will be documented in this file.
 
 ### Changed
 
+- Move local file storage into `pocket-files-filesystem` without changing the existing on-disk layout or recovery receipts.
+- SQLite brings in the filesystem adapter automatically; MongoDB and custom metadata integrations can add or supply it explicitly.
 - Calculate SHA-256 and count bytes while staging uploads without rereading them.
 - Move SQLite metadata persistence into the optional pocket-files-sqlite module.
 
