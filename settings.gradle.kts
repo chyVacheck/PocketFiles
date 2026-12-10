@@ -8,3 +8,4 @@ rootProject.name = "pocket-files"
 include("pocket-files-core")
 include("pocket-files-sqlite")
 include("pocket-files-benchmark")
+include("pocket-files-mongo")
