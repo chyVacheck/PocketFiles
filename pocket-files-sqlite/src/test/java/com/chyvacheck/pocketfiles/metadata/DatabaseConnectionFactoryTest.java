@@ -1,3 +1,11 @@
+/**
+ * @file DatabaseConnectionFactoryTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies the behavior of DatabaseConnectionFactory.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
@@ -7,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,8 +31,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DatabaseConnectionFactoryTest {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenDatabasePathIsNull() {
@@ -54,21 +71,28 @@ class DatabaseConnectionFactoryTest {
 		}
 	}
 
+	/**
+	 * Simulates both a setup failure and a cleanup failure without depending on a live JDBC connection.
+	 */
 	@Test
 	void closesConnectionAndKeepsTheOriginalFailureWhenConfigurationFails() {
 		var initializationFailure = new SQLException("Cannot create statement");
 		var closeFailure = new SQLException("Cannot close connection");
 		var closeAttempted = new AtomicBoolean();
-		var connection = (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(),
-				new Class<?>[]{Connection.class}, (proxy, method, args) -> {
-					switch (method.getName()) {
-						case "createStatement": throw initializationFailure;
-						case "close":
-							closeAttempted.set(true);
-							throw closeFailure;
-						default: throw new AssertionError(method.getName());
-					}
-				});
+		InvocationHandler handler = (proxy, method, args) -> {
+			switch (method.getName()) {
+				case "createStatement":
+					throw initializationFailure;
+				case "close":
+					closeAttempted.set(true);
+					throw closeFailure;
+				default:
+					throw new AssertionError(method.getName());
+			}
+		};
+		Class<?>[] interfaces = {Connection.class};
+		Connection connection = Connection.class.cast(
+				Proxy.newProxyInstance(DatabaseConnectionFactoryTest.class.getClassLoader(), interfaces, handler));
 
 		var failure = assertThrows(SQLException.class,
 				() -> DatabaseConnectionFactory.configureConnection(connection));
@@ -95,6 +119,10 @@ class DatabaseConnectionFactoryTest {
 		assertTrue(Files.exists(storageDirectories.getDatabasePath()));
 		assertTrue(Files.isRegularFile(storageDirectories.getDatabasePath()));
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private StorageDirectories createInitializedStorageDirectories() throws IOException {
 		PocketFilesConfig config = PocketFilesConfig.builder()
