@@ -1,3 +1,11 @@
+/**
+ * @file PocketFilesTest.java
+ * @module pocket-files-sqlite
+ * @description Exercises the PocketFiles facade with local storage and SQLite.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -39,6 +47,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PocketFilesTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final Instant FIXED_INSTANT = Instant.parse("2026-01-02T03:15:00Z");
 
 	private static final Instant SECOND_FIXED_INSTANT = Instant.parse("2030-06-15T18:45:00Z");
@@ -79,10 +91,18 @@ class PocketFilesTest {
 
 	private static final String HELLO_SHA256 = "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? create
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenConfigIsNull() {
@@ -643,6 +663,10 @@ class PocketFilesTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private String extractDirectoryPath(String relativePath) {
 		int fileSeparatorIndex = relativePath.lastIndexOf('/');

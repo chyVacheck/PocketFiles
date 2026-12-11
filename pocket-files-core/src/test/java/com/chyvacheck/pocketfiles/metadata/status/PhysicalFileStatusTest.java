@@ -1,3 +1,11 @@
+/**
+ * @file PhysicalFileStatusTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of PhysicalFileStatus.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.status;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -6,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 
 class PhysicalFileStatusTest {
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldReturnCode() {

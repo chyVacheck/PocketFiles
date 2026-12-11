@@ -1,3 +1,11 @@
+/**
+ * @file CodedEnum.java
+ * @module pocket-files-core
+ * @description Exposes the stable numeric code of a persisted enumeration value.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.persistence.support;
 
 /**
@@ -8,6 +16,10 @@ package com.chyvacheck.pocketfiles.persistence.support;
  * from their Java enum names.
  */
 public interface CodedEnum {
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Returns the persistent numeric code of this enum value.

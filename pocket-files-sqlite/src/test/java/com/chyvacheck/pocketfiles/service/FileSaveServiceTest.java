@@ -1,3 +1,11 @@
+/**
+ * @file FileSaveServiceTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies file staging, metadata persistence and deduplication.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -44,6 +52,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FileSaveServiceTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final Instant FIXED_INSTANT = Instant.parse("2026-01-02T03:15:00Z");
 
 	private static final Instant SECOND_FIXED_INSTANT = Instant.parse("2026-01-02T03:16:00Z");
@@ -82,10 +94,18 @@ class FileSaveServiceTest {
 
 	private static final String HELLO_SHA256 = "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? constructor
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenStorageIsNull() {
@@ -596,6 +616,10 @@ class FileSaveServiceTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private SaveFileResult saveFile(FileSaveService fileSaveService, String content, String originalName)
 			throws IOException, SQLException, MetadataException {

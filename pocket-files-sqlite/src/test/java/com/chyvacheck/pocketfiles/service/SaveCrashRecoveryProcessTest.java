@@ -38,11 +38,23 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SaveCrashRecoveryProcessTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final int FORCED_EXIT = 71;
 	private static final String ORIGINAL = "Safe previously committed content";
 	private static final String NEW = "Content from the second JVM";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir Path temp;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@ParameterizedTest
 	@EnumSource(value = FaultPoint.class, names = "LIVE_PUBLICATION", mode = EnumSource.Mode.EXCLUDE)
@@ -136,6 +148,10 @@ class SaveCrashRecoveryProcessTest {
 		assertEquals(ORIGINAL, Files.readString(payload));
 	}
 
+	/**
+	 * ? === === === Methods === === ===
+	 */
+
 	private Receipt runWorker(PocketFilesConfig config, FaultPoint point) throws Exception {
 		var process = this.startWorker(config, point);
 		try {
@@ -160,6 +176,10 @@ class SaveCrashRecoveryProcessTest {
 				point.name(), this.temp.resolve("receipt.txt").toString())
 				.redirectErrorStream(true).redirectOutput(this.temp.resolve("worker.log").toFile()).start();
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	private static String diagnostic(Path file) {
 		try {
@@ -193,7 +213,16 @@ class SaveCrashRecoveryProcessTest {
 		return new Receipt(UUID.fromString(values.get(0)), Path.of(values.get(1)));
 	}
 
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
 	private record Receipt(UUID usageId, Path path) {
+
+		/**
+		 * ? === === === Methods === === ===
+		 */
+
 		void write(Path destination) throws IOException {
 			// Publish the signal only after both lines are complete.
 			Path staging = destination.resolveSibling("receipt.pending");
@@ -205,6 +234,10 @@ class SaveCrashRecoveryProcessTest {
 	private enum FaultPoint { BEFORE_PUBLISH, AFTER_PUBLISH, AFTER_COMMIT, LIVE_PUBLICATION }
 
 	public static final class CrashWorker {
+
+		/**
+		 * ? === === === Static Methods === === ===
+		 */
 
 		public static void main(String[] args) throws Exception {
 			var config = config(Path.of(args[0]));

@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkFailureFactory.java
+ * @module pocket-files-benchmark
+ * @description Builds structured diagnostics for benchmark failures.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.failure;
 
 import java.io.PrintWriter;
@@ -11,8 +19,19 @@ import com.chyvacheck.pocketfiles.benchmark.result.BenchmarkFailure;
  */
 public final class BenchmarkFailureFactory {
 
+	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
+	 * Prevents construction of this utility class.
+	 */
 	private BenchmarkFailureFactory() {
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates benchmark failure information from the supplied throwable.

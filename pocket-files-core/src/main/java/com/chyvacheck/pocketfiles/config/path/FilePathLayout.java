@@ -1,3 +1,11 @@
+/**
+ * @file FilePathLayout.java
+ * @module pocket-files-core
+ * @description Defines the supported configuration variants for storage layouts.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.config.path;
 
 /**
@@ -19,6 +27,10 @@ package com.chyvacheck.pocketfiles.config.path;
  */
 public sealed interface FilePathLayout
 		permits DateFilePathLayout, Sha256FilePathLayout {
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Returns the type of this file path layout.

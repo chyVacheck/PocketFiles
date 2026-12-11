@@ -1,3 +1,11 @@
+/**
+ * @file OperationStatisticsCalculator.java
+ * @module pocket-files-benchmark
+ * @description Computes latency statistics from measured operations.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.statistics;
 
 import java.util.Arrays;
@@ -10,6 +18,10 @@ import com.chyvacheck.pocketfiles.benchmark.result.OperationStatistics;
  */
 public final class OperationStatisticsCalculator {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final double NANOS_PER_SECOND = 1_000_000_000.0;
 
 	private static final double P50 = 0.50;
@@ -17,6 +29,10 @@ public final class OperationStatisticsCalculator {
 	private static final double P95 = 0.95;
 
 	private static final double P99 = 0.99;
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Calculates operation statistics from recorded latencies.

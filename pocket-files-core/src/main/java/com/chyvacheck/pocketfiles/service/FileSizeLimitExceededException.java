@@ -1,3 +1,11 @@
+/**
+ * @file FileSizeLimitExceededException.java
+ * @module pocket-files-core
+ * @description Reports uploads exceeding the configured byte limit.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import java.io.IOException;
@@ -9,9 +17,21 @@ import java.io.IOException;
  */
 public final class FileSizeLimitExceededException extends IOException {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final long serialVersionUID = 1L;
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final long maxFileSizeBytes;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates an exception for the configured limit.
@@ -22,6 +42,10 @@ public final class FileSizeLimitExceededException extends IOException {
 		super("File exceeds the maximum size of " + maxFileSizeBytes + " bytes");
 		this.maxFileSizeBytes = maxFileSizeBytes;
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * @return maximum accepted size in bytes

@@ -1,3 +1,11 @@
+/**
+ * @file Sha256FilePathLayoutTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of Sha256FilePathLayout.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.config.path;
 
 import org.junit.jupiter.api.Test;
@@ -13,6 +21,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class Sha256FilePathLayoutTest {
 
 	// ? constructor
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCreateLayoutUsingList() {

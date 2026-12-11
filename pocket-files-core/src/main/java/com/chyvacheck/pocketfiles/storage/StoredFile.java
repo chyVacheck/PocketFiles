@@ -1,3 +1,11 @@
+/**
+ * @file StoredFile.java
+ * @module pocket-files-core
+ * @description Describes published content, including its identity and recorded path.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.nio.file.Path;
@@ -28,6 +36,10 @@ public record StoredFile(
 		long sizeBytes,
 		String sha256,
 		Path absolutePath) {
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates, validates and normalizes stored file information.
@@ -81,6 +93,10 @@ public record StoredFile(
 			throw new IllegalArgumentException("sha256 must not be blank");
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates stored file information from all available values.

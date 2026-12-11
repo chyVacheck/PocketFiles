@@ -1,3 +1,11 @@
+/**
+ * @file LocalFileStorageTest.java
+ * @module pocket-files-filesystem
+ * @description Verifies the behavior of LocalFileStorage.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import com.chyvacheck.pocketfiles.config.DirectoryDepth;
@@ -27,6 +35,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LocalFileStorageTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final LocalDateTime DATE_TIME = LocalDateTime.of(2026, 1, 2, 3, 15);
 
 	private static final String ORIGINAL_NAME = "photo.PNG";
@@ -37,10 +49,18 @@ class LocalFileStorageTest {
 
 	private static final String HELLO_SHA256 = "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? constructor
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenTempFileWriterIsNull() {
@@ -390,6 +410,10 @@ class LocalFileStorageTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private StagedFile stageTestFile(
 			LocalFileStorage localFileStorage) throws IOException {

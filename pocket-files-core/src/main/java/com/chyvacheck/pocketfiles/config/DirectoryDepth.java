@@ -1,3 +1,11 @@
+/**
+ * @file DirectoryDepth.java
+ * @module pocket-files-core
+ * @description Selects the directory depth for date-based storage layouts.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.config;
 
 /**

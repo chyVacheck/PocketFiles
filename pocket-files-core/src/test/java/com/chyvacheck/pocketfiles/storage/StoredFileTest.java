@@ -1,3 +1,11 @@
+/**
+ * @file StoredFileTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of StoredFile.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import org.junit.jupiter.api.Test;
@@ -10,6 +18,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StoredFileTest {
+
+    /**
+     * ? === === === Static Fields === === ===
+     */
+
     private static final UUID UUID_VALUE = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
     private static final String ORIGINAL_NAME = "photo.png";
@@ -23,6 +36,10 @@ class StoredFileTest {
     private static final String SHA256 = "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969";
 
     private static final Path ABSOLUTE_PATH = Path.of("/tmp/pocket-files/files/2026/01/02/photo.png");
+
+    /**
+     * ? === === === Tests === === ===
+     */
 
     @Test
     void shouldCreateStoredFile() {
@@ -243,6 +260,10 @@ class StoredFileTest {
 
         assertEquals("absolutePath must not be null", exception.getMessage());
     }
+
+    /**
+     * ? === === === Methods === === ===
+     */
 
     private StoredFile createStoredFile() {
         return StoredFile.at(

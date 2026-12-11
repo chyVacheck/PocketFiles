@@ -1,3 +1,11 @@
+/**
+ * @file ReadBenchmarkException.java
+ * @module pocket-files-benchmark
+ * @description Reports a read benchmark failure with partial results.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.runner;
 
 import java.util.Objects;
@@ -12,9 +20,21 @@ import com.chyvacheck.pocketfiles.benchmark.result.ReadBenchmarkResult;
  */
 public final class ReadBenchmarkException extends Exception {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final long serialVersionUID = 1L;
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final ReadBenchmarkResult partialResult;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a read benchmark exception.
@@ -34,6 +54,10 @@ public final class ReadBenchmarkException extends Exception {
 				partialResult,
 				"partialResult must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Returns statistics collected before the failure.

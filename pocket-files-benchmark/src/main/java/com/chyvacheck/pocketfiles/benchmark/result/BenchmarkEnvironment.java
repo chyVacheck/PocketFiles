@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkEnvironment.java
+ * @module pocket-files-benchmark
+ * @description Captures the runtime and system information used in benchmark reports.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.result;
 
 import java.util.Objects;
@@ -29,6 +37,10 @@ public record BenchmarkEnvironment(
 		String filesystemType,
 		long totalDiskSpaceBytes,
 		long usableDiskSpaceBytes) {
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Validates benchmark environment information.
@@ -90,6 +102,13 @@ public record BenchmarkEnvironment(
 		}
 	}
 
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
+	/**
+	 * Normalizes environment values before they are stored in the benchmark report.
+	 */
 	private static String normalize(String value) {
 		String normalized = value.trim();
 

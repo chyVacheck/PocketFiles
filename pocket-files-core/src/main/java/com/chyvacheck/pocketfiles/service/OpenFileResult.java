@@ -1,3 +1,11 @@
+/**
+ * @file OpenFileResult.java
+ * @module pocket-files-core
+ * @description Returns usage and physical metadata together with a resolved local path.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -24,6 +32,10 @@ public record OpenFileResult(
 		Path absolutePath) {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Creates a validated open file result.
 	 *
 	 * @param fileUsageMetadata    the metadata associated with the requested file
@@ -37,6 +49,10 @@ public record OpenFileResult(
 		Objects.requireNonNull(physicalFileMetadata, "physicalFileMetadata must not be null");
 		Objects.requireNonNull(absolutePath, "absolutePath must not be null");
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates an open file result from all resolved file parts.

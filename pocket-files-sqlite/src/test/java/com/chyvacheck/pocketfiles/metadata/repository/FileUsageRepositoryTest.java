@@ -1,3 +1,11 @@
+/**
+ * @file FileUsageRepositoryTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies the behavior of FileUsageRepository.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.repository;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
@@ -25,6 +33,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FileUsageRepositoryTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
 	private static final UUID FILE_USAGE_UUID = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -57,8 +70,16 @@ class FileUsageRepositoryTest {
 
 	private static final long DELETED_AT = 1760000005000L;
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldInsertFileUsageMetadata() throws IOException, SQLException {
@@ -678,6 +699,10 @@ class FileUsageRepositoryTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private PhysicalFileMetadata createNewPhysicalFileMetadata() {
 		return PhysicalFileMetadata.newFile(

@@ -1,3 +1,11 @@
+/**
+ * @file DateFilePathStrategy.java
+ * @module pocket-files-filesystem
+ * @description Distributes physical files into date-based directories.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.storage.path;
 
 import java.time.LocalDateTime;
@@ -29,6 +37,10 @@ import com.chyvacheck.pocketfiles.storage.StoredFileNameGenerator;
 public final class DateFilePathStrategy implements FilePathStrategy {
 
 	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
+	/**
 	 * Formatter for a four-digit year.
 	 */
 	private static final DateTimeFormatter YEAR = DateTimeFormatter.ofPattern("yyyy");
@@ -49,9 +61,17 @@ public final class DateFilePathStrategy implements FilePathStrategy {
 	private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH");
 
 	/**
+	 * ? === === === Fields === === ===
+	 */
+
+	/**
 	 * Date-based layout configuration.
 	 */
 	private final DateFilePathLayout layout;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a date-based file path strategy.
@@ -68,6 +88,10 @@ public final class DateFilePathStrategy implements FilePathStrategy {
 	}
 
 	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
+	/**
 	 * Creates a date-based file path strategy using the supplied layout.
 	 *
 	 * @param layout date-based layout configuration
@@ -79,6 +103,10 @@ public final class DateFilePathStrategy implements FilePathStrategy {
 
 		return new DateFilePathStrategy(layout);
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Generates a storage-relative path for a physical file.

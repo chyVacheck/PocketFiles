@@ -1,3 +1,11 @@
+/**
+ * @file FilePurgeServiceTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies physical removal after claiming an unreferenced file.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.PocketFiles;
@@ -41,6 +49,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FilePurgeServiceTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
 	private static final UUID FILE_USAGE_UUID = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -83,10 +95,18 @@ class FilePurgeServiceTest {
 
 	private static final long PURGED_AT = FIXED_INSTANT.toEpochMilli();
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? constructor
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenMetadataStoreIsNull() {
@@ -211,19 +231,42 @@ class FilePurgeServiceTest {
 		assertFalse(Files.exists(path));
 	}
 
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
 	private static SaveFileResult saveSample(PocketFiles files) throws IOException, MetadataException {
 		return files.save(SaveFileCommand.at(
 				new ByteArrayInputStream("Purge race".getBytes(StandardCharsets.UTF_8)), "race.txt"));
 	}
 
-	/** Lets tests stop between transactions without delaying any SQLite lock. */
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
+	/**
+	 * Lets tests stop between transactions without delaying any SQLite lock.
+	 */
 	private abstract static class InterceptedStore implements MetadataStore {
+
+		/**
+		 * ? === === === Fields === === ===
+		 */
+
 		private final MetadataStore delegate;
 		private final AtomicInteger writes = new AtomicInteger();
+
+		/**
+		 * ? === === === Constructors === === ===
+		 */
 
 		InterceptedStore(MetadataStore delegate) {
 			this.delegate = delegate;
 		}
+
+		/**
+		 * ? === === === Methods === === ===
+		 */
 
 		@Override
 		public void initialize() throws MetadataException {
@@ -252,6 +295,10 @@ class FilePurgeServiceTest {
 	}
 
 	// ? purge
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenFileUsageUuidIsNull() throws IOException, SQLException, MetadataException {
@@ -382,6 +429,10 @@ class FilePurgeServiceTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private FilePurgeService createInitializedFilePurgeService() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
@@ -609,6 +660,10 @@ class FilePurgeServiceTest {
 				.baseDirectory(this.tempDir.resolve("pocket-files"))
 				.build();
 	}
+
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
 
 	private record TestContext(
 			FilePurgeService filePurgeService,

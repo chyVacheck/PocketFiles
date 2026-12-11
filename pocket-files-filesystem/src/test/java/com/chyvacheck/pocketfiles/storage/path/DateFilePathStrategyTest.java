@@ -1,3 +1,11 @@
+/**
+ * @file DateFilePathStrategyTest.java
+ * @module pocket-files-filesystem
+ * @description Verifies the behavior of DateFilePathStrategy.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.storage.path;
 
 import com.chyvacheck.pocketfiles.config.DirectoryDepth;
@@ -12,9 +20,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DateFilePathStrategyTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
 
 	private static final LocalDateTime DATE_TIME = LocalDateTime.of(2000, 1, 2, 12, 30);
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldGenerateRelativePathForEachDirectoryDepth() {
@@ -104,6 +120,10 @@ class DateFilePathStrategyTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private String generateRelativePath(
 			DirectoryDepth directoryDepth) {

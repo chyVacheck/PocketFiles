@@ -1,3 +1,11 @@
+/**
+ * @file StorageStatisticsCollector.java
+ * @module pocket-files-benchmark
+ * @description Collects on-disk counts and sizes for a benchmark run.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.storage;
 
 import java.io.IOException;
@@ -23,6 +31,10 @@ import com.chyvacheck.pocketfiles.storage.StorageDirectories;
  */
 public final class StorageStatisticsCollector {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final String PHYSICAL_FILES_STATISTICS_SQL = """
 			SELECT
 			    COUNT(*) AS physical_file_count,
@@ -34,6 +46,10 @@ public final class StorageStatisticsCollector {
 			SELECT COUNT(*) AS file_usage_count
 			FROM file_usages
 			""";
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Collects statistics for an initialized PocketFiles storage.
@@ -293,6 +309,10 @@ public final class StorageStatisticsCollector {
 
 		return totalSizeBytes;
 	}
+
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
 
 	/**
 	 * SQLite metadata statistics.

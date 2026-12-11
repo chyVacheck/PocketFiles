@@ -1,3 +1,11 @@
+/**
+ * @file DateFilePathLayoutTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of DateFilePathLayout.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.config.path;
 
 import com.chyvacheck.pocketfiles.config.DirectoryDepth;
@@ -7,6 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DateFilePathLayoutTest {
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCreateLayoutWithDirectoryDepth() {

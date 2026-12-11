@@ -1,3 +1,11 @@
+/**
+ * @file FileOpenServiceTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies file opening by usage UUID and rejection of inactive records.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -32,6 +40,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FileOpenServiceTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
 	private static final UUID FILE_USAGE_UUID = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -54,10 +67,18 @@ class FileOpenServiceTest {
 
 	private static final long CREATED_AT = 1760000000000L;
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? constructor
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenMetadataStoreIsNull() {
@@ -185,6 +206,10 @@ class FileOpenServiceTest {
 
 	// ? helpers
 
+	/**
+	 * ? === === === Methods === === ===
+	 */
+
 	private TestContext createTestContext() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
 		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
@@ -299,6 +324,10 @@ class FileOpenServiceTest {
 						Sha256FilePathLayout.at(2, 1))
 				.build();
 	}
+
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
 
 	private record TestContext(
 			FileOpenService fileOpenService,

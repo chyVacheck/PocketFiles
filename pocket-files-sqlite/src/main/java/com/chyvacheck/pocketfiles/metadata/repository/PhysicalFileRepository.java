@@ -1,3 +1,11 @@
+/**
+ * @file PhysicalFileRepository.java
+ * @module pocket-files-sqlite
+ * @description Reads and writes physical file metadata in SQLite.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.repository;
 
 import java.sql.Connection;
@@ -27,6 +35,10 @@ import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
  * committing, rolling back and closing supplied connections.
  */
 public final class PhysicalFileRepository {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	/**
 	 * The SQL statement to insert a physical file metadata into the database.
@@ -165,12 +177,20 @@ public final class PhysicalFileRepository {
 	// ? constructor
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Creates a stateless physical file repository.
 	 */
 	public PhysicalFileRepository() {
 	}
 
 	// ? methods
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Inserts a physical file metadata into the database.
@@ -446,7 +466,9 @@ public final class PhysicalFileRepository {
 				.orElseThrow(() -> new SQLException("Failed to find deleted physical file: " + id));
 	}
 
-	/** Claims an orphan for permanent deletion without releasing its deduplication identity. */
+	/**
+	 * Claims an orphan for permanent deletion without releasing its deduplication identity.
+	 */
 	public PhysicalFileMetadata claimPurge(Connection connection, long id, long claimedAt) throws SQLException {
 		try (PreparedStatement statement = connection.prepareStatement(CLAIM_PURGE_SQL)) {
 			statement.setInt(1, PhysicalFileStatus.PURGING.getCode());
@@ -462,7 +484,9 @@ public final class PhysicalFileRepository {
 				.orElseThrow(() -> new SQLException("Claimed physical file not found: " + id));
 	}
 
-	/** Finalizes the durable claim after local deletion; concurrent retries are idempotent. */
+	/**
+	 * Finalizes the durable claim after local deletion; concurrent retries are idempotent.
+	 */
 	public PhysicalFileMetadata finishPurge(Connection connection, long id, long deletedAt) throws SQLException {
 		try (PreparedStatement statement = connection.prepareStatement(FINISH_PURGE_SQL)) {
 			statement.setInt(1, PhysicalFileStatus.DELETED.getCode());

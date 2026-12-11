@@ -1,3 +1,11 @@
+/**
+ * @file CodedEnums.java
+ * @module pocket-files-core
+ * @description Resolves enumeration values from their stable numeric codes.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.persistence.support;
 
 /**
@@ -6,10 +14,18 @@ package com.chyvacheck.pocketfiles.persistence.support;
 public final class CodedEnums {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Prevents creation of utility class instances.
 	 */
 	private CodedEnums() {
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Finds an enum value by its persistent numeric code.

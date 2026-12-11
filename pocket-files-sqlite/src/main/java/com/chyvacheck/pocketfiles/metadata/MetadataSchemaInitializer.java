@@ -1,3 +1,11 @@
+/**
+ * @file MetadataSchemaInitializer.java
+ * @module pocket-files-sqlite
+ * @description Initializes and upgrades the SQLite metadata schema.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata;
 
 import java.sql.Connection;
@@ -15,6 +23,10 @@ import java.util.Objects;
  * directory initialization should be completed before this initializer is used.
  */
 public final class MetadataSchemaInitializer {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	private static final String CREATE_PHYSICAL_FILES_TABLE_SQL = """
 			CREATE TABLE IF NOT EXISTS physical_files (
@@ -128,7 +140,15 @@ public final class MetadataSchemaInitializer {
 			ON file_usages (deleted_at)
 			""";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final DatabaseConnectionFactory databaseConnectionFactory;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a new metadata schema initializer.
@@ -143,6 +163,10 @@ public final class MetadataSchemaInitializer {
 	}
 
 	// ? methods
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Initializes all required metadata tables and indexes.

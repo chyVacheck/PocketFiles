@@ -1,3 +1,11 @@
+/**
+ * @file StoredFileNameGenerator.java
+ * @module pocket-files-filesystem
+ * @description Builds generated names for stored physical files.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.util.Locale;
@@ -19,10 +27,18 @@ import java.util.UUID;
 public final class StoredFileNameGenerator {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Prevents creation of utility class instances.
 	 */
 	private StoredFileNameGenerator() {
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Generates a stored file name from a physical file UUID and an optional

@@ -1,3 +1,11 @@
+/**
+ * @file SaveFileResultTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of SaveFileResult.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -15,11 +23,20 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SaveFileResultTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
 	private static final UUID FILE_USAGE_UUID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
 	private static final long CREATED_AT = 1760000000000L;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCreateSaveFileResult() {
@@ -72,6 +89,10 @@ class SaveFileResultTest {
 
 		assertEquals("fileUsageMetadata must not be null", exception.getMessage());
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private StoredFile createStoredFile() {
 		return StoredFile.at(

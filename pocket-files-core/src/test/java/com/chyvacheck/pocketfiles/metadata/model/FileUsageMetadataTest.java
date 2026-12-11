@@ -1,3 +1,11 @@
+/**
+ * @file FileUsageMetadataTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of FileUsageMetadata.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.model;
 
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
@@ -10,6 +18,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FileUsageMetadataTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final Long ID = 1L;
 
 	private static final UUID UUID_VALUE = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
@@ -33,6 +46,10 @@ class FileUsageMetadataTest {
 	private static final long CREATED_AT = 1760000000000L;
 
 	private static final Long DELETED_AT = null;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCreateFileUsageMetadata() {
@@ -390,6 +407,10 @@ class FileUsageMetadataTest {
 
 		assertEquals("deletedAt must not be negative", exception.getMessage());
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private FileUsageMetadata createFileUsageMetadata() {
 		return FileUsageMetadata.at(

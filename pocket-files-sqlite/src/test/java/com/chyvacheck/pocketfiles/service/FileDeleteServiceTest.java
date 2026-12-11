@@ -1,3 +1,11 @@
+/**
+ * @file FileDeleteServiceTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies logical deletion and physical-file orphaning.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -30,6 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FileDeleteServiceTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
@@ -71,10 +83,18 @@ class FileDeleteServiceTest {
 
 	private static final long DELETED_AT = FIXED_INSTANT.toEpochMilli();
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? constructor
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenMetadataStoreIsNull() {
@@ -252,6 +272,10 @@ class FileDeleteServiceTest {
 
 	// ? helpers
 
+	/**
+	 * ? === === === Methods === === ===
+	 */
+
 	private FileDeleteService createInitializedFileDeleteService() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
@@ -355,6 +379,10 @@ class FileDeleteServiceTest {
 				.baseDirectory(this.tempDir.resolve("pocket-files"))
 				.build();
 	}
+
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
 
 	private record TestContext(
 			FileDeleteService fileDeleteService,

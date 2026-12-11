@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkFailure.java
+ * @module pocket-files-benchmark
+ * @description Describes an operation that failed during a benchmark run.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.result;
 
 import java.util.Objects;
@@ -13,6 +21,10 @@ public record BenchmarkFailure(
 		String exceptionType,
 		String message,
 		String stackTrace) {
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Validates and normalizes failure information.

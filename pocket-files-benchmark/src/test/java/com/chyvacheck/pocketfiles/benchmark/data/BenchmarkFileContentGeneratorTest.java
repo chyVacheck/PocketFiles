@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkFileContentGeneratorTest.java
+ * @module pocket-files-benchmark
+ * @description Verifies the behavior of BenchmarkFileContentGenerator.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.data;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -14,9 +22,17 @@ import com.chyvacheck.pocketfiles.benchmark.config.BenchmarkMode;
 
 class BenchmarkFileContentGeneratorTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final int FILE_SIZE_BYTES = 4 * 1024;
 
 	private static final long RANDOM_SEED = 42L;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldGenerateIdenticalContentInDuplicateMode() {

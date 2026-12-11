@@ -1,3 +1,11 @@
+/**
+ * @file FilePathLayoutType.java
+ * @module pocket-files-core
+ * @description Identifies the available physical file layouts.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.config.path;
 
 import com.chyvacheck.pocketfiles.persistence.support.CodedEnum;
@@ -43,9 +51,17 @@ public enum FilePathLayoutType implements CodedEnum {
 	SHA256(2);
 
 	/**
+	 * ? === === === Fields === === ===
+	 */
+
+	/**
 	 * Stable value used when persisting the layout type.
 	 */
 	private final int code;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a file path layout type.
@@ -57,6 +73,10 @@ public enum FilePathLayoutType implements CodedEnum {
 	}
 
 	/**
+	 * ? === === === Methods === === ===
+	 */
+
+	/**
 	 * Returns the stable code used to persist this layout type.
 	 *
 	 * @return persisted layout type code
@@ -65,6 +85,10 @@ public enum FilePathLayoutType implements CodedEnum {
 	public int getCode() {
 		return this.code;
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Resolves a layout type by its persisted code.

@@ -1,3 +1,11 @@
+/**
+ * @file StagedFileTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of StagedFile.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import org.junit.jupiter.api.Test;
@@ -11,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StagedFileTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final String ORIGINAL_NAME = "photo.png";
 
 	private static final String EXTENSION = "png";
@@ -19,10 +31,18 @@ class StagedFileTest {
 
 	private static final String SHA256 = "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? constructor
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenOriginalNameIsNull() {

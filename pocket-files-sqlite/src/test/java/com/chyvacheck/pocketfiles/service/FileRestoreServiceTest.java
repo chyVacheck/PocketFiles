@@ -1,3 +1,11 @@
+/**
+ * @file FileRestoreServiceTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies restoration of a usage while its content is retained.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -30,6 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FileRestoreServiceTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
@@ -71,10 +83,18 @@ class FileRestoreServiceTest {
 
 	private static final long STATUS_CHANGED_AT = FIXED_INSTANT.toEpochMilli();
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? constructor
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenMetadataStoreIsNull() {
@@ -198,6 +218,10 @@ class FileRestoreServiceTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private FileRestoreService createInitializedFileRestoreService() throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
@@ -327,6 +351,10 @@ class FileRestoreServiceTest {
 				.baseDirectory(this.tempDir.resolve("pocket-files"))
 				.build();
 	}
+
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
 
 	private record TestContext(
 			FileRestoreService fileRestoreService,

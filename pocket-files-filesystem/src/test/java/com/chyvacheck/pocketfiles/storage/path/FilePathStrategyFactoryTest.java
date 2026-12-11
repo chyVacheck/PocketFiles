@@ -1,3 +1,11 @@
+/**
+ * @file FilePathStrategyFactoryTest.java
+ * @module pocket-files-filesystem
+ * @description Verifies the behavior of FilePathStrategyFactory.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.storage.path;
 
 import com.chyvacheck.pocketfiles.config.DirectoryDepth;
@@ -10,6 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class FilePathStrategyFactoryTest {
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCreateDateFilePathStrategy() {

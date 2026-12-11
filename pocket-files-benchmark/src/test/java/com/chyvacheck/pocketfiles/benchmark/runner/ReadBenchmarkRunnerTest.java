@@ -1,3 +1,11 @@
+/**
+ * @file ReadBenchmarkRunnerTest.java
+ * @module pocket-files-benchmark
+ * @description Verifies the behavior of ReadBenchmarkRunner.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.runner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,6 +32,10 @@ import com.chyvacheck.pocketfiles.service.OpenFileResult;
 
 class ReadBenchmarkRunnerTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final int FILE_COUNT = 5;
 
 	private static final int FILE_SIZE_BYTES = 64;
@@ -32,8 +44,16 @@ class ReadBenchmarkRunnerTest {
 
 	private static final long RANDOM_SEED = 42L;
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	private Path temporaryDirectory;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldOpenAndReadConfiguredNumberOfFiles()
@@ -192,6 +212,10 @@ class ReadBenchmarkRunnerTest {
 						.statistics()
 						.plannedOperations());
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private BenchmarkConfig createConfig(
 			int readOperations,

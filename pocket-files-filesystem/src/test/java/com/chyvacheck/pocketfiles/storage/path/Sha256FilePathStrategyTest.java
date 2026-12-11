@@ -1,3 +1,11 @@
+/**
+ * @file Sha256FilePathStrategyTest.java
+ * @module pocket-files-filesystem
+ * @description Verifies the behavior of Sha256FilePathStrategy.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.storage.path;
 
 import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
@@ -12,11 +20,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class Sha256FilePathStrategyTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
 
 	private static final String SHA256 = "ab4f7c93e7a52bdf98e753e174f8c497f214668323016b8c63e4091d6e2bc345";
 
 	// ? at
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenLayoutIsNull() {
@@ -252,6 +268,10 @@ class Sha256FilePathStrategyTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private Sha256FilePathStrategy createStrategy(int... segmentLengths) {
 		return Sha256FilePathStrategy.at(Sha256FilePathLayout.at(segmentLengths));

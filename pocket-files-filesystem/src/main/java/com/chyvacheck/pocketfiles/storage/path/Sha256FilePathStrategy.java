@@ -1,3 +1,11 @@
+/**
+ * @file Sha256FilePathStrategy.java
+ * @module pocket-files-filesystem
+ * @description Distributes physical files using SHA-256 directory prefixes.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.storage.path;
 
 import java.util.ArrayList;
@@ -29,14 +37,26 @@ import com.chyvacheck.pocketfiles.storage.StoredFileNameGenerator;
 public final class Sha256FilePathStrategy implements FilePathStrategy {
 
 	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
+	/**
 	 * Pattern matching a hexadecimal SHA-256 representation.
 	 */
 	private static final Pattern SHA256_PATTERN = Pattern.compile("[0-9a-fA-F]{64}");
 
 	/**
+	 * ? === === === Fields === === ===
+	 */
+
+	/**
 	 * SHA-256-based layout configuration.
 	 */
 	private final Sha256FilePathLayout layout;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a SHA-256-based file path strategy.
@@ -53,6 +73,10 @@ public final class Sha256FilePathStrategy implements FilePathStrategy {
 	}
 
 	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
+	/**
 	 * Creates a SHA-256-based file path strategy using the supplied layout.
 	 *
 	 * @param layout SHA-256 layout configuration
@@ -64,6 +88,10 @@ public final class Sha256FilePathStrategy implements FilePathStrategy {
 
 		return new Sha256FilePathStrategy(layout);
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Generates a storage-relative path for a physical file.

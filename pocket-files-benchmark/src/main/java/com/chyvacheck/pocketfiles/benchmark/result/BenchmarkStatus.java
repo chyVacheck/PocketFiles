@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkStatus.java
+ * @module pocket-files-benchmark
+ * @description Names the possible outcomes of a benchmark run.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.result;
 
 /**

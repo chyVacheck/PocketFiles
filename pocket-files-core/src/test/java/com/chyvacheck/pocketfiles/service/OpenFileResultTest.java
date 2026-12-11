@@ -1,3 +1,11 @@
+/**
+ * @file OpenFileResultTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of OpenFileResult.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -14,6 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class OpenFileResultTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
 	private static final UUID FILE_USAGE_UUID = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -22,6 +35,10 @@ class OpenFileResultTest {
 
 	private static final Path ABSOLUTE_PATH = Path
 			.of("/tmp/pocket-files/files/2026/01/02/550e8400-e29b-41d4-a716-446655440000.png");
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCreateOpenFileResult() {
@@ -73,6 +90,10 @@ class OpenFileResultTest {
 
 		assertEquals("absolutePath must not be null", exception.getMessage());
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private FileUsageMetadata createFileUsageMetadata() {
 		return FileUsageMetadata.at(

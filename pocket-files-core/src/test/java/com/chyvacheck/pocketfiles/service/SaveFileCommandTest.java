@@ -1,3 +1,11 @@
+/**
+ * @file SaveFileCommandTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of SaveFileCommand.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import org.junit.jupiter.api.Test;
@@ -12,6 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SaveFileCommandTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final String ORIGINAL_NAME = "photo.png";
 
 	private static final String MIME_TYPE = "image/png";
@@ -27,6 +40,10 @@ class SaveFileCommandTest {
 	private static final String METADATA_JSON = """
 			{"source":"upload-form","category":"invoice"}
 			""";
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCreateSaveFileCommand() {
@@ -219,6 +236,10 @@ class SaveFileCommandTest {
 
 		assertEquals("metadataJson must not be blank", exception.getMessage());
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private InputStream createInputStream() {
 		return new ByteArrayInputStream("Hello".getBytes(StandardCharsets.UTF_8));

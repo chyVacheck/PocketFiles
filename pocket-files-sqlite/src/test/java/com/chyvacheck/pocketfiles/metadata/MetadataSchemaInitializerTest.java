@@ -1,3 +1,11 @@
+/**
+ * @file MetadataSchemaInitializerTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies the behavior of MetadataSchemaInitializer.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
@@ -19,10 +27,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MetadataSchemaInitializerTest {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? constructor
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	/**
 	 * Checks if an exception is thrown when the {@code databaseConnectionFactory}
@@ -190,6 +206,10 @@ class MetadataSchemaInitializerTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private DatabaseConnectionFactory createDatabaseConnectionFactory() throws IOException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();

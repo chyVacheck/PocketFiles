@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkConfig.java
+ * @module pocket-files-benchmark
+ * @description Defines benchmark inputs, workload options and output paths.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.config;
 
 import java.nio.file.Path;
@@ -31,6 +39,10 @@ public record BenchmarkConfig(
 		Path storageDirectory,
 		Path reportDirectory) {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final int DEFAULT_FILE_COUNT = 10_000;
 
 	private static final int DEFAULT_FILE_SIZE_BYTES = 4 * 1024;
@@ -52,6 +64,10 @@ public record BenchmarkConfig(
 	private static final DateTimeFormatter RUN_ID_TIME_FORMATTER = DateTimeFormatter
 			.ofPattern("yyyyMMdd-HHmmss-SSS")
 			.withZone(ZoneOffset.UTC);
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Validates and normalizes benchmark configuration.
@@ -96,6 +112,10 @@ public record BenchmarkConfig(
 					"reads must not be negative");
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates benchmark configuration from command-line arguments.
@@ -231,6 +251,9 @@ public record BenchmarkConfig(
 		return values;
 	}
 
+	/**
+	 * Reads an integer benchmark option or uses its configured default.
+	 */
 	private static int parseInteger(
 			Map<String, String> values,
 			String key,
@@ -254,6 +277,9 @@ public record BenchmarkConfig(
 		}
 	}
 
+	/**
+	 * Reads a long benchmark option or uses its configured default.
+	 */
 	private static long parseLong(
 			Map<String, String> values,
 			String key,
@@ -277,6 +303,9 @@ public record BenchmarkConfig(
 		}
 	}
 
+	/**
+	 * Resolves a configured benchmark path, falling back to the default when absent.
+	 */
 	private static Path resolvePath(
 			Map<String, String> values,
 			String key,
@@ -291,6 +320,9 @@ public record BenchmarkConfig(
 		return Path.of(value);
 	}
 
+	/**
+	 * Builds the identifier used to distinguish benchmark output for each run.
+	 */
 	private static String createRunId(
 			BenchmarkMode mode,
 			int fileCount,

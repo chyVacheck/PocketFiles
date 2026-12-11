@@ -1,3 +1,11 @@
+/**
+ * @file Sha256CalculatorTest.java
+ * @module pocket-files-filesystem
+ * @description Verifies the behavior of Sha256Calculator.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,12 +22,24 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class Sha256CalculatorTest {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	private static final String HELLO_CONTENT = "Hello";
 
 	private static final String HELLO_SHA256 = "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969";
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCalculateSha256() throws IOException {
@@ -77,6 +97,10 @@ public class Sha256CalculatorTest {
 		// Assert
 		assertNotEquals(firstHash, secondHash);
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private Path createFile(String fileName, String content) throws IOException {
 		Path filePath = this.tempDir.resolve(fileName);

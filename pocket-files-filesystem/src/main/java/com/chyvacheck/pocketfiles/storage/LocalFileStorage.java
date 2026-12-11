@@ -1,3 +1,11 @@
+/**
+ * @file LocalFileStorage.java
+ * @module pocket-files-filesystem
+ * @description Coordinates staging, path selection and publication on disk.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.io.IOException;
@@ -35,6 +43,10 @@ import com.chyvacheck.pocketfiles.storage.path.Sha256FilePathStrategy;
  */
 public final class LocalFileStorage {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final TempFileWriter tempFileWriter;
 
 	/**
@@ -43,6 +55,10 @@ public final class LocalFileStorage {
 	private final FilePathStrategy filePathStrategy;
 
 	private final FinalFileMover finalFileMover;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a local file storage coordinator.
@@ -71,6 +87,10 @@ public final class LocalFileStorage {
 				finalFileMover,
 				"finalFileMover must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Writes incoming file content to temporary storage and calculates its
@@ -146,7 +166,9 @@ public final class LocalFileStorage {
 		return candidate;
 	}
 
-	/** Plans an immutable destination without moving the staged content. */
+	/**
+	 * Plans an immutable destination without moving the staged content.
+	 */
 	public StoredFile plan(StagedFile stagedFile, LocalDateTime dateTime) {
 		Objects.requireNonNull(
 				stagedFile,
@@ -174,7 +196,9 @@ public final class LocalFileStorage {
 				absolutePath);
 	}
 
-	/** Publishes a staged file under the already recorded candidate path. */
+	/**
+	 * Publishes a staged file under the already recorded candidate path.
+	 */
 	public void publish(StagedFile stagedFile, StoredFile candidate) throws IOException {
 		this.finalFileMover.move(stagedFile.tempFilePath(), candidate.relativePath());
 	}

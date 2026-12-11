@@ -1,3 +1,11 @@
+/**
+ * @file PocketFilesMetadataStoreTest.java
+ * @module pocket-files-core
+ * @description Verifies PocketFiles wiring with an explicitly supplied metadata store.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
@@ -11,10 +19,21 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Verifies diagnostic messages with no implementation modules on the classpath. */
+/**
+ * Verifies diagnostic messages with no implementation modules on the classpath.
+ */
 class PocketFilesMetadataStoreTest {
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path directory;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void namesRequiredContentAdapterWhenNoProviderIsInstalled() {

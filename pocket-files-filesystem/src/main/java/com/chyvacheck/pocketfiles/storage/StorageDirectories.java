@@ -1,3 +1,11 @@
+/**
+ * @file StorageDirectories.java
+ * @module pocket-files-filesystem
+ * @description Resolves filesystem directories and recorded storage locations.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.nio.file.Path;
@@ -23,6 +31,10 @@ import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
 public final class StorageDirectories {
 
 	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
+	/**
 	 * Name of the directory containing stored physical files.
 	 */
 	private static final String FILES_DIRECTORY = "files";
@@ -37,7 +49,15 @@ public final class StorageDirectories {
 	 */
 	private static final String METADATA_FILE = "metadata.db";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final PocketFilesConfig config;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a storage directory resolver.
@@ -50,6 +70,10 @@ public final class StorageDirectories {
 				config,
 				"config must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Returns the configured PocketFiles base directory.

@@ -1,3 +1,11 @@
+/**
+ * @file FilePurgeService.java
+ * @module pocket-files-core
+ * @description Permanently removes bytes after claiming the orphaned physical record.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -25,16 +33,31 @@ import java.util.UUID;
  */
 public final class FilePurgeService {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final MetadataStore metadataStore;
 
 	private final ContentStorage storage;
 	private final Clock clock;
 
+	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
+	 * Wires the metadata claim, byte deletion and audit clock for physical purge.
+	 */
 	public FilePurgeService(MetadataStore metadataStore, ContentStorage storage, Clock clock) {
 		this.metadataStore = Objects.requireNonNull(metadataStore, "metadataStore must not be null");
 		this.storage = Objects.requireNonNull(storage, "storage must not be null");
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Permanently deletes a physical file from disk.
@@ -101,16 +124,25 @@ public final class FilePurgeService {
 
 	// ? helpers
 
+	/**
+	 * Resolves the requested usage or reports that it no longer exists.
+	 */
 	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws MetadataException {
 		return session.findUsageByUuid(fileUsageUuid)
 				.orElseThrow(() -> new IllegalArgumentException("File usage not found: " + fileUsageUuid));
 	}
 
+	/**
+	 * Resolves the physical record referenced by the usage or reports a missing reference.
+	 */
 	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws MetadataException {
 		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}
 
+	/**
+	 * Reconstructs the storage descriptor from the persisted metadata for physical deletion.
+	 */
 	private StoredFile createStoredFileFromPhysicalFileMetadata(PhysicalFileMetadata physicalFileMetadata) {
 		return StoredFile.at(
 				physicalFileMetadata.uuid(),

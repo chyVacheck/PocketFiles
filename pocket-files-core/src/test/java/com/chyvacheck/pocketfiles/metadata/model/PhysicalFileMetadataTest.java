@@ -1,3 +1,11 @@
+/**
+ * @file PhysicalFileMetadataTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of PhysicalFileMetadata.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.model;
 
 import org.junit.jupiter.api.Test;
@@ -11,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class PhysicalFileMetadataTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	private static final Long ID = 1L;
 
@@ -35,6 +47,10 @@ class PhysicalFileMetadataTest {
 	private static final long STATUS_CHANGED_AT = 1760000000000L;
 
 	private static final Long DELETED_AT = null;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCreatePhysicalFileMetadata() {
@@ -428,6 +444,10 @@ class PhysicalFileMetadataTest {
 
 		assertEquals("deletedAt must not be negative", exception.getMessage());
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private PhysicalFileMetadata createPhysicalFileMetadata() {
 		return PhysicalFileMetadata.at(

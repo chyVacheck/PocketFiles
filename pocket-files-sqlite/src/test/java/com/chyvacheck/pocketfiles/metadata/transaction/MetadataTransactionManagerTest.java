@@ -1,3 +1,11 @@
+/**
+ * @file MetadataTransactionManagerTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies the behavior of MetadataTransactionManager.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.transaction;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
@@ -21,8 +29,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MetadataTransactionManagerTest {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenDatabaseConnectionFactoryIsNull() {
@@ -144,6 +160,10 @@ class MetadataTransactionManagerTest {
 			assertTrue(connection.getAutoCommit());
 		}
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private MetadataTransactionManager createTransactionManager() throws IOException {
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();

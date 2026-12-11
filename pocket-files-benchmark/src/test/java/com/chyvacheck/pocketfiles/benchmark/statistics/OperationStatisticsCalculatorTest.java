@@ -1,3 +1,11 @@
+/**
+ * @file OperationStatisticsCalculatorTest.java
+ * @module pocket-files-benchmark
+ * @description Verifies the behavior of OperationStatisticsCalculator.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.statistics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -9,9 +17,21 @@ import com.chyvacheck.pocketfiles.benchmark.result.OperationStatistics;
 
 class OperationStatisticsCalculatorTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final long MILLION = 1_000_000L;
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final OperationStatisticsCalculator calculator = new OperationStatisticsCalculator();
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCalculateOperationStatistics() {

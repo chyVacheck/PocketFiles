@@ -1,3 +1,11 @@
+/**
+ * @file FileOpenService.java
+ * @module pocket-files-core
+ * @description Resolves readable physical content from an active file usage.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -18,9 +26,18 @@ import java.util.UUID;
  * Service responsible for resolving existing stored files by file usage UUID.
  */
 public final class FileOpenService {
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final MetadataStore metadataStore;
 
 	private final ContentStorage storage;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a new file open service.
@@ -38,6 +55,10 @@ public final class FileOpenService {
 
 		this.storage = Objects.requireNonNull(storage, "storage must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Resolves a stored file by file usage UUID.
@@ -68,22 +89,34 @@ public final class FileOpenService {
 		});
 	}
 
+	/**
+	 * Resolves the requested usage or reports that it no longer exists.
+	 */
 	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws MetadataException {
 		return session.findUsageByUuid(fileUsageUuid)
 				.orElseThrow(() -> new IllegalArgumentException("File usage not found: " + fileUsageUuid));
 	}
 
+	/**
+	 * Resolves the physical record referenced by the usage or reports a missing reference.
+	 */
 	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws MetadataException {
 		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}
 
+	/**
+	 * Rejects opening a deleted or otherwise inactive usage.
+	 */
 	private void requireActiveFileUsage(FileUsageMetadata fileUsageMetadata) {
 		if (fileUsageMetadata.status() != FileUsageStatus.ACTIVE) {
 			throw new IllegalArgumentException("File usage is not active: " + fileUsageMetadata.uuid());
 		}
 	}
 
+	/**
+	 * Rejects opening content whose physical record is not active.
+	 */
 	private void requireActivePhysicalFile(PhysicalFileMetadata physicalFileMetadata) {
 		if (physicalFileMetadata.status() != PhysicalFileStatus.ACTIVE) {
 			throw new IllegalArgumentException("Physical file is not active: " + physicalFileMetadata.uuid());

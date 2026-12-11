@@ -1,3 +1,11 @@
+/**
+ * @file FinalFileMover.java
+ * @module pocket-files-filesystem
+ * @description Publishes staged files at their final storage paths.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.io.IOException;
@@ -15,7 +23,15 @@ import java.util.Objects;
  */
 public final class FinalFileMover {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final StorageDirectories storageDirectories;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a final file mover.
@@ -31,7 +47,13 @@ public final class FinalFileMover {
 				"storageDirectories must not be null");
 	}
 
-	/** Resolves the final path without changing the filesystem. */
+	/**
+	 * ? === === === Methods === === ===
+	 */
+
+	/**
+	 * Resolves the final path without changing the filesystem.
+	 */
 	public Path resolve(String relativePath) {
 		return this.storageDirectories.resolveFilePath(relativePath);
 	}

@@ -1,3 +1,11 @@
+/**
+ * @file StoredFileNameGeneratorTest.java
+ * @module pocket-files-filesystem
+ * @description Verifies the behavior of StoredFileNameGenerator.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import org.junit.jupiter.api.Test;
@@ -8,7 +16,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class StoredFileNameGeneratorTest {
 
+    /**
+     * ? === === === Static Fields === === ===
+     */
+
     private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
+
+    /**
+     * ? === === === Tests === === ===
+     */
 
     @Test
     void shouldGenerateFileNameWithExtension() {

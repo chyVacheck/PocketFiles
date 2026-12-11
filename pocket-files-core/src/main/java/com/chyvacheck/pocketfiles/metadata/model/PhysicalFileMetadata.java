@@ -1,3 +1,11 @@
+/**
+ * @file PhysicalFileMetadata.java
+ * @module pocket-files-core
+ * @description Describes stored bytes, their identity and physical lifecycle.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.model;
 
 import java.util.Objects;
@@ -46,6 +54,10 @@ public record PhysicalFileMetadata(
 		long createdAt,
 		long statusChangedAt,
 		Long deletedAt) {
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates, validates and normalizes a physical file metadata instance.
@@ -124,6 +136,10 @@ public record PhysicalFileMetadata(
 			throw new IllegalArgumentException("deletedAt must not be negative");
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates a physical file metadata instance before it is inserted into SQLite.

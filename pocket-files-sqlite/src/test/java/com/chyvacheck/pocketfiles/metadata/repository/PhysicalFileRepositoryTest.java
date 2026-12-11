@@ -1,3 +1,11 @@
+/**
+ * @file PhysicalFileRepositoryTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies the behavior of PhysicalFileRepository.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.repository;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
@@ -25,6 +33,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PhysicalFileRepositoryTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final UUID UUID_VALUE = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
 	private static final UUID SECOND_UUID_VALUE = UUID.fromString("11111111-1111-1111-1111-111111111111");
@@ -51,10 +63,18 @@ class PhysicalFileRepositoryTest {
 
 	private static final long ORPHANED_AT = 1760000003000L;
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? insert
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenInsertConnectionIsNull() {
@@ -839,6 +859,10 @@ class PhysicalFileRepositoryTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private PhysicalFileMetadata createOrphanedPhysicalFileMetadata() {
 		return PhysicalFileMetadata.at(

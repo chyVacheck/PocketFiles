@@ -1,3 +1,11 @@
+/**
+ * @file DateFilePathLayout.java
+ * @module pocket-files-core
+ * @description Configures the calendar-based organization of stored content.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.config.path;
 
 import java.util.Objects;
@@ -33,6 +41,10 @@ public record DateFilePathLayout(
 		DirectoryDepth directoryDepth) implements FilePathLayout {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Creates a date-based file path layout.
 	 *
 	 * @throws NullPointerException if {@code directoryDepth} is {@code null}
@@ -44,6 +56,10 @@ public record DateFilePathLayout(
 	}
 
 	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
+	/**
 	 * Creates a date-based file path layout with the specified directory depth.
 	 *
 	 * @param directoryDepth the deepest date component included in generated paths
@@ -53,6 +69,10 @@ public record DateFilePathLayout(
 	public static DateFilePathLayout at(DirectoryDepth directoryDepth) {
 		return new DateFilePathLayout(directoryDepth);
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Returns the type of this layout.

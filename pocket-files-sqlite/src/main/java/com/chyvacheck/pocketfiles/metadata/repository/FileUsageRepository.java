@@ -1,3 +1,11 @@
+/**
+ * @file FileUsageRepository.java
+ * @module pocket-files-sqlite
+ * @description Reads and writes logical file usage records in SQLite.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.repository;
 
 import java.sql.Connection;
@@ -26,6 +34,10 @@ import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
  * responsibility of the caller.
  */
 public final class FileUsageRepository {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	/**
 	 * SQL statement to insert a file usage metadata into the database.
@@ -118,12 +130,20 @@ public final class FileUsageRepository {
 			""";
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Creates a stateless file usage repository.
 	 */
 	public FileUsageRepository() {
 	}
 
 	// ? methods
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Inserts a file usage metadata record into the database.

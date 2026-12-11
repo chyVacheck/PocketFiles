@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkEnvironmentCollectorTest.java
+ * @module pocket-files-benchmark
+ * @description Verifies the behavior of BenchmarkEnvironmentCollector.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.environment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,10 +23,18 @@ import com.chyvacheck.pocketfiles.benchmark.result.BenchmarkEnvironment;
 
 class BenchmarkEnvironmentCollectorTest {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final BenchmarkEnvironmentCollector collector = new BenchmarkEnvironmentCollector();
 
 	@TempDir
 	private Path temporaryDirectory;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCollectRuntimeEnvironment() throws IOException {

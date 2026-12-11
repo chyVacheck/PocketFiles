@@ -30,10 +30,19 @@ import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
 import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 
+/**
+ * Encodes and decodes the MongoDB metadata schema without exposing BSON to Core.
+ */
 final class MongoMetadataDocuments {
 
 
-	/** Stable BSON keys shared by readers, writers, filters and indexes. */
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
+	/**
+	 * Stable BSON keys shared by readers, writers, filters and indexes.
+	 */
 	static final String ID = "_id";
 	static final String UUID_KEY = "ui";
 	static final String ORIGINAL_NAME = "on";
@@ -55,14 +64,31 @@ final class MongoMetadataDocuments {
 	static final String COUNTER_VALUE = "v";
 	static final String SCHEMA_VERSION_KEY = "v";
 
+	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
+	 * Prevents construction of this utility class.
+	 */
 	private MongoMetadataDocuments() {
 	}
 
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
+	/**
+	 * Encodes a public UUID using the compact representation of the metadata schema.
+	 */
 	static Binary uuid(UUID value) {
 		var encoded = new BsonBinary(value, UuidRepresentation.STANDARD);
 		return new Binary(encoded.getType(), encoded.getData());
 	}
 
+	/**
+	 * Encodes physical-file fields, omitting optional values that are absent.
+	 */
 	static Document physical(long id, PhysicalFileMetadata value) {
 		var doc = new Document(ID, id).append(UUID_KEY, uuid(value.uuid()))
 				.append(ORIGINAL_NAME, value.originalName()).append(RELATIVE_PATH, value.relativePath())
@@ -75,6 +101,9 @@ final class MongoMetadataDocuments {
 		return doc;
 	}
 
+	/**
+	 * Reconstructs physical-file metadata from the stored field names and types.
+	 */
 	static PhysicalFileMetadata physical(Document doc) {
 		return PhysicalFileMetadata.at(doc.getLong(ID), readUuid(doc),
 				doc.getString(ORIGINAL_NAME), doc.getString(RELATIVE_PATH), doc.getString(MIME_TYPE),
@@ -83,6 +112,9 @@ final class MongoMetadataDocuments {
 				doc.getDate(STATUS_CHANGED_AT).getTime(), millis(doc.getDate(DELETED_AT)));
 	}
 
+	/**
+	 * Encodes a logical usage and its physical-file reference.
+	 */
 	static Document usage(long id, FileUsageMetadata value) {
 		var doc = new Document(ID, id).append(UUID_KEY, uuid(value.uuid()))
 				.append(PHYSICAL_FILE_ID, value.physicalFileId()).append(USAGE_TYPE, value.usageType())
@@ -95,10 +127,16 @@ final class MongoMetadataDocuments {
 		return doc;
 	}
 
+	/**
+	 * Omits absent optional BSON fields instead of persisting an explicit null.
+	 */
 	private static void appendIfPresent(Document doc, String key, Object value) {
 		if (value != null) doc.append(key, value);
 	}
 
+	/**
+	 * Reconstructs a logical usage and its lifecycle state from BSON.
+	 */
 	static FileUsageMetadata usage(Document doc) {
 		return FileUsageMetadata.at(doc.getLong(ID), readUuid(doc),
 				doc.getLong(PHYSICAL_FILE_ID), doc.getString(USAGE_TYPE), doc.getString(OWNER_TYPE),
@@ -107,6 +145,9 @@ final class MongoMetadataDocuments {
 				millis(doc.getDate(DELETED_AT)));
 	}
 
+	/**
+	 * Decodes the public UUID from the metadata document.
+	 */
 	private static UUID readUuid(Document doc) {
 		Object value = doc.get(UUID_KEY);
 		if (value instanceof UUID uuid) return uuid;
@@ -114,10 +155,16 @@ final class MongoMetadataDocuments {
 		return new BsonBinary(binary.getType(), binary.getData()).asUuid();
 	}
 
+	/**
+	 * Converts epoch milliseconds to BSON-compatible date form.
+	 */
 	private static Date date(Long value) {
 		return value == null ? null : new Date(value);
 	}
 
+	/**
+	 * Converts a stored date back to epoch milliseconds for the domain model.
+	 */
 	private static Long millis(Date value) {
 		return value == null ? null : value.getTime();
 	}

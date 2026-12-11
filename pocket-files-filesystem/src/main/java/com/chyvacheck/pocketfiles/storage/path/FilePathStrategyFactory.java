@@ -1,3 +1,11 @@
+/**
+ * @file FilePathStrategyFactory.java
+ * @module pocket-files-filesystem
+ * @description Selects the path strategy for a configured layout.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.storage.path;
 
 import java.util.Objects;
@@ -23,10 +31,18 @@ import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 public final class FilePathStrategyFactory {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Prevents creation of factory instances.
 	 */
 	private FilePathStrategyFactory() {
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates a file path strategy for the supplied layout configuration.

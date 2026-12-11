@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkFileContentGenerator.java
+ * @module pocket-files-benchmark
+ * @description Generates repeatable input data for benchmark uploads.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.data;
 
 import java.nio.ByteBuffer;
@@ -16,9 +24,17 @@ import com.chyvacheck.pocketfiles.benchmark.config.BenchmarkMode;
  */
 public final class BenchmarkFileContentGenerator {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final BenchmarkMode mode;
 
 	private final byte[] contentTemplate;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a benchmark content generator.
@@ -50,6 +66,10 @@ public final class BenchmarkFileContentGenerator {
 		new Random(randomSeed)
 				.nextBytes(this.contentTemplate);
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Generates content for one benchmark save operation.

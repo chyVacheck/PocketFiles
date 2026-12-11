@@ -1,3 +1,11 @@
+/**
+ * @file Sha256Calculator.java
+ * @module pocket-files-filesystem
+ * @description Computes the SHA-256 digest of file content.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.io.IOException;
@@ -22,15 +30,27 @@ import java.util.Objects;
 public final class Sha256Calculator {
 
 	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
+	/**
 	 * Size of the buffer used while reading file content.
 	 */
 	private static final int BUFFER_SIZE = 8192;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a stateless SHA-256 calculator.
 	 */
 	public Sha256Calculator() {
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Calculates the SHA-256 hash of a file.
@@ -58,7 +78,13 @@ public final class Sha256Calculator {
 		return HexFormat.of().formatHex(digest.digest());
 	}
 
-	/** Supplies a fresh SHA-256 digest for each independent file operation. */
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
+	/**
+	 * Supplies a fresh SHA-256 digest for each independent file operation.
+	 */
 	static MessageDigest newDigest() {
 		try {
 			return MessageDigest.getInstance("SHA-256");

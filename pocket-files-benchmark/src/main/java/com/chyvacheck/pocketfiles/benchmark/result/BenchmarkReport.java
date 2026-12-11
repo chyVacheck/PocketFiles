@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkReport.java
+ * @module pocket-files-benchmark
+ * @description Combines benchmark configuration, results and failure details.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.result;
 
 import java.time.Instant;
@@ -36,9 +44,17 @@ public record BenchmarkReport(
 		BenchmarkFailure failure) {
 
 	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
+	/**
 	 * Current machine-readable report schema version.
 	 */
 	public static final int CURRENT_SCHEMA_VERSION = 1;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Validates the complete benchmark report.
@@ -108,6 +124,10 @@ public record BenchmarkReport(
 					"Failed benchmark must contain failure information");
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates a successfully completed benchmark report.

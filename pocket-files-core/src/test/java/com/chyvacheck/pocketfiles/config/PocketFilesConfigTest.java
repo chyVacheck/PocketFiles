@@ -1,3 +1,11 @@
+/**
+ * @file PocketFilesConfigTest.java
+ * @module pocket-files-core
+ * @description Verifies the behavior of PocketFilesConfig.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.config;
 
 import com.chyvacheck.pocketfiles.config.path.DateFilePathLayout;
@@ -12,7 +20,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PocketFilesConfigTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final Path BASE_DIRECTORY = Path.of("/tmp/pocket-files");
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCreateConfigWithBaseDirectory() {

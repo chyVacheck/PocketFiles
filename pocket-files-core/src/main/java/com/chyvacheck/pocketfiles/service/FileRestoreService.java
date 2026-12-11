@@ -1,3 +1,11 @@
+/**
+ * @file FileRestoreService.java
+ * @module pocket-files-core
+ * @description Restores a deleted usage while its physical content is still available.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -23,9 +31,17 @@ import java.util.UUID;
  */
 public final class FileRestoreService {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final MetadataStore metadataStore;
 
 	private final Clock clock;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a new file restore service.
@@ -42,6 +58,10 @@ public final class FileRestoreService {
 
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Restores a soft deleted file usage by UUID.
@@ -88,16 +108,25 @@ public final class FileRestoreService {
 
 	// ? helpers
 
+	/**
+	 * Resolves the requested usage or reports that it no longer exists.
+	 */
 	private FileUsageMetadata findFileUsage(MetadataSession session, UUID fileUsageUuid) throws MetadataException {
 		return session.findUsageByUuid(fileUsageUuid)
 				.orElseThrow(() -> new IllegalArgumentException("File usage not found: " + fileUsageUuid));
 	}
 
+	/**
+	 * Resolves the physical record referenced by the usage or reports a missing reference.
+	 */
 	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws MetadataException {
 		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}
 
+	/**
+	 * Rejects restoration if the physical record cannot be reused.
+	 */
 	private void requireRestorablePhysicalFile(PhysicalFileMetadata physicalFileMetadata) {
 		if (physicalFileMetadata.status() == PhysicalFileStatus.DELETED) {
 			throw new IllegalStateException("Physical file is deleted: " + physicalFileMetadata.uuid());

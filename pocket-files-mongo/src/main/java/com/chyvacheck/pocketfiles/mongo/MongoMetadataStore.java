@@ -8,6 +8,27 @@
 
 package com.chyvacheck.pocketfiles.mongo;
 
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.COUNTER_VALUE;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.DELETED_AT;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.ID;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.PHYSICAL_FILE_ID;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.RELATIVE_PATH;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.SCHEMA_VERSION_KEY;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.SHA256;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.SIZE_BYTES;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.STATUS;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.STATUS_CHANGED_AT;
+import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.UUID_KEY;
+import static com.mongodb.client.model.Filters.and;
+import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.in;
+import static com.mongodb.client.model.Indexes.ascending;
+import static com.mongodb.client.model.Updates.combine;
+import static com.mongodb.client.model.Updates.inc;
+import static com.mongodb.client.model.Updates.set;
+import static com.mongodb.client.model.Updates.setOnInsert;
+import static com.mongodb.client.model.Updates.unset;
+
 /**
  * ! java imports
  */
@@ -18,6 +39,19 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.bson.Document;
+import org.bson.conversions.Bson;
+
+/**
+ * ! my imports
+ */
+import com.chyvacheck.pocketfiles.metadata.MetadataException;
+import com.chyvacheck.pocketfiles.metadata.MetadataSession;
+import com.chyvacheck.pocketfiles.metadata.MetadataStore;
+import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
+import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
+import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
+import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
 /**
  * ! lib imports
  */
@@ -35,27 +69,17 @@ import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.ReturnDocument;
 import com.mongodb.client.model.UpdateOptions;
-import org.bson.Document;
-import org.bson.conversions.Bson;
-
-import static com.mongodb.client.model.Filters.*;
-import static com.mongodb.client.model.Indexes.ascending;
-import static com.mongodb.client.model.Updates.*;
-import static com.chyvacheck.pocketfiles.mongo.MongoMetadataDocuments.*;
 
 /**
- * ! my imports
+ * Optional implementation of {@link MetadataStore} for replica sets.
+ * This adapter stores metadata, not content bytes, and does not own the
+ * supplied Mongo client.
  */
-import com.chyvacheck.pocketfiles.metadata.MetadataException;
-import com.chyvacheck.pocketfiles.metadata.MetadataSession;
-import com.chyvacheck.pocketfiles.metadata.MetadataStore;
-import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
-import com.chyvacheck.pocketfiles.metadata.model.PhysicalFileMetadata;
-import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
-import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
-
-/** Optional metadata adapter. The caller owns the Mongo client and filesystem root. */
 public final class MongoMetadataStore implements MetadataStore {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	private static final int SCHEMA_VERSION = 2;
 	private static final String SCHEMA = "schema";
@@ -69,23 +93,45 @@ public final class MongoMetadataStore implements MetadataStore {
 			.readPreference(ReadPreference.primary()).readConcern(ReadConcern.SNAPSHOT)
 			.writeConcern(WriteConcern.MAJORITY).build();
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final MongoClient client;
 	private final MongoDatabase database;
 	private final MongoCollection<Document> physical;
 	private final MongoCollection<Document> usages;
 	private final MongoCollection<Document> counters;
 
-	/** The database must be dedicated to one logical PocketFiles root. */
-	public MongoMetadataStore(MongoClient client, String databaseName) {
+	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
+	 * The database must be dedicated to one logical PocketFiles root.
+	 */
+	public MongoMetadataStore(
+			MongoClient client,
+			String databaseName) {
+
 		this.client = Objects.requireNonNull(client, "client must not be null");
 		this.database = client.getDatabase(Objects.requireNonNull(databaseName, "databaseName must not be null"))
 				.withReadPreference(ReadPreference.primary()).withReadConcern(ReadConcern.MAJORITY)
 				.withWriteConcern(WriteConcern.MAJORITY);
+
 		this.physical = this.database.getCollection(PHYSICAL);
 		this.usages = this.database.getCollection(USAGES);
 		this.counters = this.database.getCollection("counters");
 	}
 
+	/**
+	 * ? === === === Methods === === ===
+	 */
+
+	/**
+	 * Checks replica-set capabilities, verifies schema version and creates metadata
+	 * indexes.
+	 */
 	@Override
 	public void initialize() throws MetadataException {
 		try {
@@ -94,14 +140,19 @@ public final class MongoMetadataStore implements MetadataStore {
 					|| hello.getInteger("maxWireVersion", 0) < 17) {
 				throw new MetadataException("MongoDB metadata requires a MongoDB 6.0+ replica set");
 			}
-			this.counters.updateOne(eq(ID, SCHEMA), setOnInsert(SCHEMA_VERSION_KEY, SCHEMA_VERSION), new UpdateOptions().upsert(true));
+
+			this.counters.updateOne(eq(ID, SCHEMA), setOnInsert(SCHEMA_VERSION_KEY, SCHEMA_VERSION),
+					new UpdateOptions().upsert(true));
 			Document schema = this.counters.find(eq(ID, SCHEMA)).first();
+
 			if (schema == null || !Integer.valueOf(SCHEMA_VERSION).equals(schema.get(SCHEMA_VERSION_KEY))) {
 				throw new MetadataException("Unsupported MongoDB metadata schema version");
 			}
+
 			for (String key : List.of(FENCE, PHYSICAL, USAGES)) {
 				this.counters.updateOne(eq(ID, key), setOnInsert(COUNTER_VALUE, 0L), new UpdateOptions().upsert(true));
 			}
+
 			this.physical.createIndex(ascending(UUID_KEY), new IndexOptions().unique(true));
 			this.physical.createIndex(ascending(RELATIVE_PATH), new IndexOptions().unique(true));
 			this.physical.createIndex(ascending(SHA256, SIZE_BYTES), new IndexOptions().unique(true)
@@ -113,6 +164,10 @@ public final class MongoMetadataStore implements MetadataStore {
 		}
 	}
 
+	/**
+	 * Checks for a committed usage UUID through the adapter’s write-serialization
+	 * boundary.
+	 */
 	@Override
 	public boolean wasSaveCommitted(UUID usageId) throws MetadataException {
 		// The same fence as every writer: an unresolved earlier save cannot
@@ -120,15 +175,22 @@ public final class MongoMetadataStore implements MetadataStore {
 		return this.inTransaction(session -> session.findUsageByUuid(usageId).isPresent());
 	}
 
+	/**
+	 * Runs a metadata operation against a consistent read view.
+	 */
 	@Override
 	public <T> T read(ReadWork<T> work) throws IOException, MetadataException {
-		try (ClientSession clientSession = this.client.startSession(ClientSessionOptions.builder().snapshot(true).build())) {
+		try (ClientSession clientSession = this.client
+				.startSession(ClientSessionOptions.builder().snapshot(true).build())) {
 			return work.execute(new Session(clientSession, false));
 		} catch (MongoException failure) {
 			throw new MetadataException("Read MongoDB metadata failed", failure);
 		}
 	}
 
+	/**
+	 * Runs a metadata write and commits its result or aborts on failure.
+	 */
 	@Override
 	public <T> T inTransaction(WriteWork<T> work) throws MetadataException {
 		try (ClientSession clientSession = this.client.startSession()) {
@@ -144,7 +206,7 @@ public final class MongoMetadataStore implements MetadataStore {
 				throw new MetadataException("MongoDB metadata callback failed", failure);
 			}
 
-			for (int retry = 0; ; retry++) {
+			for (int retry = 0;; retry++) {
 				try {
 					clientSession.commitTransaction();
 					return result;
@@ -160,10 +222,14 @@ public final class MongoMetadataStore implements MetadataStore {
 		}
 	}
 
+	/**
+	 * Acquires the metadata write fence before running user work; conflicts can be
+	 * retried here.
+	 */
 	private void claimFence(ClientSession session) throws MetadataException {
 		// Serialize metadata writers before calling any callback that can move bytes.
 		// Retry only this acquisition, never the callback.
-		for (int retry = 0; ; retry++) {
+		for (int retry = 0;; retry++) {
 			session.startTransaction(TX);
 			try {
 				if (this.counters.updateOne(session, eq(ID, FENCE), inc(COUNTER_VALUE, 1L)).getMatchedCount() != 1L) {
@@ -172,7 +238,8 @@ public final class MongoMetadataStore implements MetadataStore {
 				return;
 			} catch (MongoException failure) {
 				abort(session, failure);
-				if (retry >= 9 || !failure.hasErrorLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL)) throw failure;
+				if (retry >= 9 || !failure.hasErrorLabel(MongoException.TRANSIENT_TRANSACTION_ERROR_LABEL))
+					throw failure;
 				try {
 					Thread.sleep(10L << Math.min(retry, 5));
 				} catch (InterruptedException interrupted) {
@@ -186,35 +253,80 @@ public final class MongoMetadataStore implements MetadataStore {
 		}
 	}
 
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
+	/**
+	 * Aborts the transaction without replacing the original failure if cleanup also
+	 * fails.
+	 */
 	private static void abort(ClientSession session, Throwable cause) {
 		try {
-			if (session.hasActiveTransaction()) session.abortTransaction();
+			if (session.hasActiveTransaction())
+				session.abortTransaction();
 		} catch (RuntimeException abortFailure) {
 			cause.addSuppressed(abortFailure);
 		}
 	}
 
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
+	/**
+	 * Binds metadata operations to one backend session and its transaction context.
+	 */
 	private final class Session implements MetadataSession {
+
+		/**
+		 * ? === === === Fields === === ===
+		 */
 
 		private final ClientSession session;
 		private final boolean writable;
-		private final FindOneAndUpdateOptions after = new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER);
+		private final FindOneAndUpdateOptions after = new FindOneAndUpdateOptions()
+				.returnDocument(ReturnDocument.AFTER);
 
+		/**
+		 * ? === === === Constructors === === ===
+		 */
+
+		/**
+		 * Binds operations to the MongoDB session and records whether writes are
+		 * permitted.
+		 */
 		private Session(ClientSession session, boolean writable) {
 			this.session = session;
 			this.writable = writable;
 		}
 
+		/**
+		 * ? === === === Methods === === ===
+		 */
+
+		/**
+		 * Rejects mutations through a read-only metadata session.
+		 */
 		private void requireWrite() throws MetadataException {
-			if (!this.writable) throw new MetadataException("Metadata read session cannot write");
+			if (!this.writable)
+				throw new MetadataException("Metadata read session cannot write");
 		}
 
+		/**
+		 * Allocates the next numeric identity from the named collection counter.
+		 */
 		private long nextId(String collection) throws MetadataException {
-			var counter = counters.findOneAndUpdate(this.session, eq(ID, collection), inc(COUNTER_VALUE, 1L), this.after);
-			if (counter == null || counter.getLong(COUNTER_VALUE) <= 0) throw new MetadataException("Invalid MongoDB metadata counter");
+			var counter = counters.findOneAndUpdate(this.session, eq(ID, collection), inc(COUNTER_VALUE, 1L),
+					this.after);
+			if (counter == null || counter.getLong(COUNTER_VALUE) <= 0)
+				throw new MetadataException("Invalid MongoDB metadata counter");
 			return counter.getLong(COUNTER_VALUE);
 		}
 
+		/**
+		 * Finds the reusable physical record for a SHA-256 digest and byte length.
+		 */
 		@Override
 		public Optional<PhysicalFileMetadata> findPhysicalByHashAndSize(String sha256, long sizeBytes) {
 			return Optional.ofNullable(physical.find(this.session,
@@ -222,11 +334,18 @@ public final class MongoMetadataStore implements MetadataStore {
 					.map(MongoMetadataDocuments::physical);
 		}
 
+		/**
+		 * Looks up physical metadata by its internal ID, without opening the content.
+		 */
 		@Override
 		public Optional<PhysicalFileMetadata> findPhysicalById(long id) {
-			return Optional.ofNullable(physical.find(this.session, eq(ID, id)).first()).map(MongoMetadataDocuments::physical);
+			return Optional.ofNullable(physical.find(this.session, eq(ID, id)).first())
+					.map(MongoMetadataDocuments::physical);
 		}
 
+		/**
+		 * Inserts a physical metadata record and returns its assigned identity.
+		 */
 		@Override
 		public PhysicalFileMetadata insertPhysical(PhysicalFileMetadata value) throws MetadataException {
 			this.requireWrite();
@@ -235,31 +354,53 @@ public final class MongoMetadataStore implements MetadataStore {
 			return MongoMetadataDocuments.physical(doc);
 		}
 
+		/**
+		 * Marks retained physical content active and clears the orphaned timestamp.
+		 */
 		@Override
 		public PhysicalFileMetadata markPhysicalActive(long id, long at) throws MetadataException {
-			return this.changePhysical(id, at, PhysicalFileStatus.ACTIVE, PhysicalFileStatus.ORPHANED, PhysicalFileStatus.ACTIVE);
+			return this.changePhysical(id, at, PhysicalFileStatus.ACTIVE, PhysicalFileStatus.ORPHANED,
+					PhysicalFileStatus.ACTIVE);
 		}
 
+		/**
+		 * Marks physical content unreferenced while retaining its bytes for recovery or
+		 * restore.
+		 */
 		@Override
 		public PhysicalFileMetadata markPhysicalOrphaned(long id, long at) throws MetadataException {
-			return this.changePhysical(id, at, PhysicalFileStatus.ORPHANED, PhysicalFileStatus.ACTIVE, PhysicalFileStatus.ORPHANED);
+			return this.changePhysical(id, at, PhysicalFileStatus.ORPHANED, PhysicalFileStatus.ACTIVE,
+					PhysicalFileStatus.ORPHANED);
 		}
 
+		/**
+		 * Claims a physical record before deleting its bytes so it cannot be reused
+		 * concurrently.
+		 */
 		@Override
 		public PhysicalFileMetadata claimPhysicalPurge(long id, long at) throws MetadataException {
 			this.requireWrite();
-			if (this.countActiveUsages(id) != 0) throw new MetadataException("Cannot claim a physical file with active usages");
+			if (this.countActiveUsages(id) != 0)
+				throw new MetadataException("Cannot claim a physical file with active usages");
 			return this.changePhysical(id, at, PhysicalFileStatus.PURGING, PhysicalFileStatus.ORPHANED);
 		}
 
+		/**
+		 * Finalizes the physical record after the content deletion has completed.
+		 */
 		@Override
 		public PhysicalFileMetadata finishPhysicalPurge(long id, long at) throws MetadataException {
 			this.requireWrite();
 			var current = this.findPhysicalById(id);
-			if (current.isPresent() && current.get().status() == PhysicalFileStatus.DELETED) return current.get();
+			if (current.isPresent() && current.get().status() == PhysicalFileStatus.DELETED)
+				return current.get();
 			return this.changePhysical(id, at, PhysicalFileStatus.DELETED, PhysicalFileStatus.PURGING);
 		}
 
+		/**
+		 * Changes physical state only if the current status permits the requested
+		 * transition.
+		 */
 		private PhysicalFileMetadata changePhysical(long id, long at, PhysicalFileStatus target,
 				PhysicalFileStatus... allowed) throws MetadataException {
 			this.requireWrite();
@@ -267,17 +408,26 @@ public final class MongoMetadataStore implements MetadataStore {
 					.map(PhysicalFileStatus::getCode).toList()));
 			Document doc = physical.findOneAndUpdate(this.session, filter,
 					combine(set(STATUS, target.getCode()), set(STATUS_CHANGED_AT, new Date(at)),
-							target == PhysicalFileStatus.DELETED ? set(DELETED_AT, new Date(at)) : unset(DELETED_AT)), this.after);
-			if (doc == null) throw new MetadataException("Invalid MongoDB physical file status transition");
+							target == PhysicalFileStatus.DELETED ? set(DELETED_AT, new Date(at)) : unset(DELETED_AT)),
+					this.after);
+			if (doc == null)
+				throw new MetadataException("Invalid MongoDB physical file status transition");
 			return MongoMetadataDocuments.physical(doc);
 		}
 
+		/**
+		 * Finds the usage record by its public UUID, including inactive records.
+		 */
 		@Override
 		public Optional<FileUsageMetadata> findUsageByUuid(UUID uuid) {
-			return Optional.ofNullable(usages.find(this.session, eq(UUID_KEY, MongoMetadataDocuments.uuid(uuid))).first())
+			return Optional
+					.ofNullable(usages.find(this.session, eq(UUID_KEY, MongoMetadataDocuments.uuid(uuid))).first())
 					.map(MongoMetadataDocuments::usage);
 		}
 
+		/**
+		 * Inserts a new usage pointing to existing physical metadata.
+		 */
 		@Override
 		public FileUsageMetadata insertUsage(FileUsageMetadata value) throws MetadataException {
 			this.requireWrite();
@@ -287,34 +437,56 @@ public final class MongoMetadataStore implements MetadataStore {
 			return MongoMetadataDocuments.usage(doc);
 		}
 
+		/**
+		 * Checks that a usage points to active physical metadata before making it
+		 * available.
+		 */
 		private void requireActivePhysical(long id) throws MetadataException {
 			if (this.findPhysicalById(id).map(PhysicalFileMetadata::status).orElse(null) != PhysicalFileStatus.ACTIVE) {
 				throw new MetadataException("File usage must reference active physical content");
 			}
 		}
 
+		/**
+		 * Restores the usage to active state and clears its deletion timestamp.
+		 */
 		@Override
 		public FileUsageMetadata markUsageActive(long id) throws MetadataException {
 			this.requireWrite();
 			Document current = usages.find(this.session, eq(ID, id)).first();
-			if (current == null) throw new MetadataException("MongoDB file usage not found");
+			if (current == null)
+				throw new MetadataException("MongoDB file usage not found");
 			this.requireActivePhysical(current.getLong(PHYSICAL_FILE_ID));
 			return this.changeUsage(id, FileUsageStatus.ACTIVE, null);
 		}
 
+		/**
+		 * Marks the logical usage deleted without deleting the physical bytes.
+		 */
 		@Override
 		public FileUsageMetadata markUsageDeleted(long id, long at) throws MetadataException {
 			return this.changeUsage(id, FileUsageStatus.DELETED, new Date(at));
 		}
 
+		/**
+		 * Updates the logical usage status and the associated deletion timestamp
+		 * together.
+		 */
 		private FileUsageMetadata changeUsage(long id, FileUsageStatus status, Date deleted) throws MetadataException {
 			this.requireWrite();
 			Document doc = usages.findOneAndUpdate(this.session, eq(ID, id),
-					combine(set(STATUS, status.getCode()), deleted == null ? unset(DELETED_AT) : set(DELETED_AT, deleted)), this.after);
-			if (doc == null) throw new MetadataException("MongoDB file usage not found");
+					combine(set(STATUS, status.getCode()),
+							deleted == null ? unset(DELETED_AT) : set(DELETED_AT, deleted)),
+					this.after);
+			if (doc == null)
+				throw new MetadataException("MongoDB file usage not found");
 			return MongoMetadataDocuments.usage(doc);
 		}
 
+		/**
+		 * Counts active references to the physical record to support orphaning and
+		 * purge decisions.
+		 */
 		@Override
 		public long countActiveUsages(long physicalId) {
 			return usages.countDocuments(this.session, and(eq(PHYSICAL_FILE_ID, physicalId),

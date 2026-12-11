@@ -41,7 +41,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StorageLifecycleScenarioTest {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir Path temp;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@ParameterizedTest
 	@ValueSource(longs = {4, 17, 61, 93, 210})
@@ -158,6 +166,10 @@ class StorageLifecycleScenarioTest {
 		}
 	}
 
+	/**
+	 * ? === === === Methods === === ===
+	 */
+
 	private void verify(PocketFiles files, Map<String, Blob> blobs, Iterable<Usage> usages, String context) throws Exception {
 		try (var paths = Files.walk(this.temp.resolve("files"))) {
 			assertEquals(blobs.values().stream().map(Blob::path).collect(Collectors.toSet()),
@@ -167,6 +179,10 @@ class StorageLifecycleScenarioTest {
 			if (usage.active) checkOpen(files, usage, context);
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	private static void checkOpen(PocketFiles files, Usage usage, String context) throws Exception {
 		var read = files.open(usage.id);
@@ -179,13 +195,26 @@ class StorageLifecycleScenarioTest {
 		return files.save(SaveFileCommand.at(new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)), name));
 	}
 
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
 	private record Blob(UUID id, Path path, String content) {
 	}
 
 	private static final class Usage {
+
+		/**
+		 * ? === === === Fields === === ===
+		 */
+
 		private final UUID id;
 		private final Blob blob;
 		private boolean active = true;
+
+		/**
+		 * ? === === === Constructors === === ===
+		 */
 
 		private Usage(UUID id, Blob blob) {
 			this.id = id;

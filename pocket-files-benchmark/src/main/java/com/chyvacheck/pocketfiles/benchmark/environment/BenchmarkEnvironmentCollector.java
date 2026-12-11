@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkEnvironmentCollector.java
+ * @module pocket-files-benchmark
+ * @description Collects runtime and machine details for benchmark reports.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.environment;
 
 import java.io.IOException;
@@ -13,7 +21,15 @@ import com.chyvacheck.pocketfiles.benchmark.result.BenchmarkEnvironment;
  */
 public final class BenchmarkEnvironmentCollector {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final String UNKNOWN_VALUE = "unknown";
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Collects runtime and filesystem environment information.

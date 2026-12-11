@@ -1,3 +1,11 @@
+/**
+ * @file SaveFileCommand.java
+ * @module pocket-files-core
+ * @description Carries the stream and metadata for a new file usage.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import java.io.InputStream;
@@ -32,6 +40,10 @@ public record SaveFileCommand(
 
 		String displayName,
 		String metadataJson) {
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates, validates and normalizes a save file command.
@@ -107,6 +119,10 @@ public record SaveFileCommand(
 			throw new IllegalArgumentException("metadataJson must not be blank");
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates a save file command with only the required file data.

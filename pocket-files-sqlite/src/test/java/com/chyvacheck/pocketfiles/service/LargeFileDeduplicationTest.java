@@ -1,3 +1,11 @@
+/**
+ * @file LargeFileDeduplicationTest.java
+ * @module pocket-files-sqlite
+ * @description Exercises large streamed uploads and SHA-256 deduplication.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.PocketFiles;
@@ -21,15 +29,29 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Streams large fixture content without allocating an equally large byte array. */
+/**
+ * Streams large fixture content without allocating an equally large byte array.
+ */
 class LargeFileDeduplicationTest {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	private static final long FILE_SIZE = 256L * 1024 * 1024;
 	private static final String ZERO_SHA256 = "a6d72ac7690f53be6ae46ba88506bd97302a093f7108472bd9efc3cefda06484";
 	private static final String LAST_BYTE_SHA256 = "7f238069c61bcb5236c1fc2ffb59536748bda3328dcdc1b8122893a8d156c60d";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path directory;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void deduplicatesAStreamOf256MiBButNotOneWithADifferentFinalByte() throws Exception {
@@ -156,6 +178,10 @@ class LargeFileDeduplicationTest {
 		}
 	}
 
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
 	private static SaveFileResult save(PocketFiles pocketFiles, int lastByte) throws Exception {
 		try (var generated = new GeneratedInput(FILE_SIZE, lastByte)) {
 			var result = pocketFiles.save(SaveFileCommand.at(generated, "large.bin"));
@@ -165,16 +191,32 @@ class LargeFileDeduplicationTest {
 		}
 	}
 
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
 	private static class GeneratedInput extends InputStream {
+
+		/**
+		 * ? === === === Fields === === ===
+		 */
 
 		private final int lastByte;
 		protected long remaining;
 		private int maxRequested;
 
+		/**
+		 * ? === === === Constructors === === ===
+		 */
+
 		GeneratedInput(long size, int lastByte) {
 			this.remaining = size;
 			this.lastByte = lastByte;
 		}
+
+		/**
+		 * ? === === === Methods === === ===
+		 */
 
 		@Override
 		public int read() {

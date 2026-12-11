@@ -1,3 +1,11 @@
+/**
+ * @file SaveFileResult.java
+ * @module pocket-files-core
+ * @description Returns the persisted usage and physical metadata after a save.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.model.FileUsageMetadata;
@@ -23,6 +31,10 @@ public record SaveFileResult(
 		FileUsageMetadata fileUsageMetadata) {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Creates a validated save file result.
 	 *
 	 * @param storedFile           the physical file information from local storage
@@ -35,6 +47,10 @@ public record SaveFileResult(
 		Objects.requireNonNull(physicalFileMetadata, "physicalFileMetadata must not be null");
 		Objects.requireNonNull(fileUsageMetadata, "fileUsageMetadata must not be null");
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates a save file result from all saved file parts.

@@ -1,3 +1,11 @@
+/**
+ * @file PocketFilesConfig.java
+ * @module pocket-files-core
+ * @description Defines the location, path layout and upload limits of an installation.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.config;
 
 import java.nio.file.Path;
@@ -41,6 +49,10 @@ import com.chyvacheck.pocketfiles.config.path.Sha256FilePathLayout;
 public final class PocketFilesConfig {
 
 	/**
+	 * ? === === === Fields === === ===
+	 */
+
+	/**
 	 * Root directory where PocketFiles stores physical files and metadata.
 	 *
 	 * <p>
@@ -55,6 +67,10 @@ public final class PocketFilesConfig {
 	private final FilePathLayout filePathLayout;
 
 	private final long maxFileSizeBytes;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates an immutable configuration from a builder.
@@ -74,6 +90,10 @@ public final class PocketFilesConfig {
 				"filePathLayout must not be null");
 		this.maxFileSizeBytes = builder.maxFileSizeBytes;
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Returns the root PocketFiles storage directory.
@@ -125,6 +145,10 @@ public final class PocketFilesConfig {
 	}
 
 	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
+	/**
 	 * Creates a new configuration builder.
 	 *
 	 * @return a new configuration builder
@@ -134,6 +158,10 @@ public final class PocketFilesConfig {
 	}
 
 	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
+	/**
 	 * Builder for creating immutable {@link PocketFilesConfig} instances.
 	 *
 	 * <p>
@@ -141,6 +169,10 @@ public final class PocketFilesConfig {
 	 * defaults to the standard SHA-256 layout.
 	 */
 	public static final class Builder {
+
+		/**
+		 * ? === === === Fields === === ===
+		 */
 
 		/**
 		 * Root PocketFiles storage directory.
@@ -158,10 +190,18 @@ public final class PocketFilesConfig {
 		private long maxFileSizeBytes = Long.MAX_VALUE;
 
 		/**
+		 * ? === === === Constructors === === ===
+		 */
+
+		/**
 		 * Creates an empty configuration builder.
 		 */
 		private Builder() {
 		}
+
+		/**
+		 * ? === === === Methods === === ===
+		 */
 
 		/**
 		 * Sets the root PocketFiles storage directory.

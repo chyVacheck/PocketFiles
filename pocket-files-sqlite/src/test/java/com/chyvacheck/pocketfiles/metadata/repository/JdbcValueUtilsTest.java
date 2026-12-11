@@ -1,3 +1,11 @@
+/**
+ * @file JdbcValueUtilsTest.java
+ * @module pocket-files-sqlite
+ * @description Verifies the behavior of JdbcValueUtils.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.repository;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
@@ -20,8 +28,17 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class JdbcValueUtilsTest {
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldSetLongValue() throws IOException, SQLException {
@@ -101,6 +118,10 @@ class JdbcValueUtilsTest {
 			}
 		}
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private void createTestTable(Connection connection) throws SQLException {
 		try (Statement statement = connection.createStatement()) {

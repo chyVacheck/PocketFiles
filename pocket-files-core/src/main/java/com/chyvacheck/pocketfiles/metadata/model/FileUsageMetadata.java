@@ -1,3 +1,11 @@
+/**
+ * @file FileUsageMetadata.java
+ * @module pocket-files-core
+ * @description Represents a logical reference to a physical file and its lifecycle.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.model;
 
 import com.chyvacheck.pocketfiles.metadata.status.FileUsageStatus;
@@ -48,9 +56,17 @@ public record FileUsageMetadata(
 		Long deletedAt) {
 
 	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
+	/**
 	 * The default usage type.
 	 */
 	private static final String DEFAULT_USAGE_TYPE = "default";
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates, validates and normalizes a file usage metadata instance.
@@ -130,6 +146,10 @@ public record FileUsageMetadata(
 			throw new IllegalArgumentException("deletedAt must not be negative");
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates a file usage metadata instance before it is inserted into SQLite.

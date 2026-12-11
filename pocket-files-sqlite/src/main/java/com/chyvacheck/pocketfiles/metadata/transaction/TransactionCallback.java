@@ -1,3 +1,11 @@
+/**
+ * @file TransactionCallback.java
+ * @module pocket-files-sqlite
+ * @description Defines work executed through a SQLite transaction.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.transaction;
 
 import java.sql.Connection;
@@ -17,6 +25,10 @@ import java.sql.Connection;
  */
 @FunctionalInterface
 public interface TransactionCallback<T> {
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Executes database operations using the provided transaction connection.

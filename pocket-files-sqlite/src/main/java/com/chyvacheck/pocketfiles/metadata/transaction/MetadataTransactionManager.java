@@ -1,3 +1,11 @@
+/**
+ * @file MetadataTransactionManager.java
+ * @module pocket-files-sqlite
+ * @description Owns SQLite transaction setup, commit and rollback.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.transaction;
 
 import java.sql.Connection;
@@ -22,7 +30,15 @@ import com.chyvacheck.pocketfiles.metadata.DatabaseConnectionFactory;
  */
 public final class MetadataTransactionManager {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final DatabaseConnectionFactory databaseConnectionFactory;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a metadata transaction manager.
@@ -39,6 +55,10 @@ public final class MetadataTransactionManager {
 				databaseConnectionFactory,
 				"databaseConnectionFactory must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Executes the supplied callback inside a database transaction.

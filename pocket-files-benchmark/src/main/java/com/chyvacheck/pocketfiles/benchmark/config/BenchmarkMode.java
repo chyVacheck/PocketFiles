@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkMode.java
+ * @module pocket-files-benchmark
+ * @description Identifies the read and write workloads available to the benchmark.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.config;
 
 import java.util.Locale;
@@ -16,6 +24,10 @@ public enum BenchmarkMode {
 	 * Every save operation receives the same file content.
 	 */
 	DUPLICATE;
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Parses a benchmark mode from a command-line value.

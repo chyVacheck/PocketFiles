@@ -1,3 +1,11 @@
+/**
+ * @file FileDeleteService.java
+ * @module pocket-files-core
+ * @description Soft-deletes a usage and marks unreferenced physical content as orphaned.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -20,9 +28,17 @@ import java.util.UUID;
  */
 public final class FileDeleteService {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final MetadataStore metadataStore;
 
 	private final Clock clock;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a new file delete service.
@@ -41,6 +57,10 @@ public final class FileDeleteService {
 	}
 
 	// ? methods
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Soft deletes a file usage by UUID.

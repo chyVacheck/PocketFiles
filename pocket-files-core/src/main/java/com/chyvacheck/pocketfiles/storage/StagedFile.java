@@ -1,3 +1,11 @@
+/**
+ * @file StagedFile.java
+ * @module pocket-files-core
+ * @description Describes temporary uploaded content before publication.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.nio.file.Path;
@@ -25,6 +33,10 @@ public record StagedFile(
 		long sizeBytes,
 		String sha256,
 		Path tempFilePath) {
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Validates and normalizes the staged file metadata.
@@ -67,6 +79,10 @@ public record StagedFile(
 			throw new IllegalArgumentException("sha256 must not be blank");
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates a new {@link StagedFile} instance with the specified values.

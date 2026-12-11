@@ -1,3 +1,11 @@
+/**
+ * @file TempFileWriter.java
+ * @module pocket-files-filesystem
+ * @description Stages uploads while counting bytes and computing SHA-256.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.io.IOException;
@@ -27,10 +35,22 @@ import com.chyvacheck.pocketfiles.service.FileSizeLimitExceededException;
  */
 public final class TempFileWriter {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final int BUFFER_SIZE = 64 * 1024;
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
 
 	private final StorageDirectories storageDirectories;
 	private final long maxFileSizeBytes;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a temporary file writer.
@@ -61,6 +81,10 @@ public final class TempFileWriter {
 				storageDirectories,
 				"storageDirectories must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Writes all content from an input stream to a newly created temporary
@@ -125,9 +149,19 @@ public final class TempFileWriter {
 		}
 	}
 
-	/** Metadata for the temporary output once its stream has closed successfully. */
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
+	/**
+	 * Metadata for the temporary output once its stream has closed successfully.
+	 */
 	record WrittenFile(Path path, long sizeBytes, String sha256) {
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Removes an incomplete staged file without hiding the original failure.

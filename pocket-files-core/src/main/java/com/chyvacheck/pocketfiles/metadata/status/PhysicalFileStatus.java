@@ -1,3 +1,11 @@
+/**
+ * @file PhysicalFileStatus.java
+ * @module pocket-files-core
+ * @description Defines the persisted states of physical content.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.status;
 
 import com.chyvacheck.pocketfiles.persistence.support.CodedEnum;
@@ -51,9 +59,17 @@ public enum PhysicalFileStatus implements CodedEnum {
 	PURGING(6);
 
 	/**
+	 * ? === === === Fields === === ===
+	 */
+
+	/**
 	 * Stable numeric code used for metadata persistence.
 	 */
 	private final int code;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a physical file status with its persistent numeric code.
@@ -65,6 +81,10 @@ public enum PhysicalFileStatus implements CodedEnum {
 	}
 
 	/**
+	 * ? === === === Methods === === ===
+	 */
+
+	/**
 	 * Returns the persistent numeric code of this status.
 	 *
 	 * @return the persistent numeric code
@@ -73,6 +93,10 @@ public enum PhysicalFileStatus implements CodedEnum {
 	public int getCode() {
 		return this.code;
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Resolves a physical file status from its persistent numeric code.

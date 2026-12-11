@@ -1,3 +1,11 @@
+/**
+ * @file LocalFileDeleter.java
+ * @module pocket-files-filesystem
+ * @description Removes staged or stored bytes from the local filesystem.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.io.IOException;
@@ -14,10 +22,18 @@ import java.util.Objects;
 public final class LocalFileDeleter {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Creates a stateless local file deleter.
 	 */
 	public LocalFileDeleter() {
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Deletes a stored file from disk when it exists.

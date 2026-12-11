@@ -1,3 +1,11 @@
+/**
+ * @file SaveRecoveryJournal.java
+ * @module pocket-files-filesystem
+ * @description Reconciles interrupted file writes with committed usage metadata.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -22,9 +30,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * Durable local intent for a new physical file. Its UUID correlates the
  * publication with the logical usage written in the metadata transaction.
  *
+ * @see ContentStorage.SaveIntent
+ *
  * @since 0.2.0
  */
 public final class SaveRecoveryJournal {
+
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
 	private static final System.Logger LOGGER = System.getLogger(SaveRecoveryJournal.class.getName());
 	private static final String DIRECTORY = ".save-recovery";
@@ -33,13 +47,30 @@ public final class SaveRecoveryJournal {
 	// Avoid opening a second channel to a locked inode in this JVM on POSIX.
 	private static final Set<Path> LOCAL_LEASES = ConcurrentHashMap.newKeySet();
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final StorageDirectories directories;
 
+	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
+	 * Uses the same storage root as the files described by recovery receipts.
+	 */
 	public SaveRecoveryJournal(StorageDirectories directories) {
 		this.directories = directories;
 	}
 
-	/** Records the exact candidate before the staged content can be published. */
+	/**
+	 * ? === === === Methods === === ===
+	 */
+
+	/**
+	 * Records the exact candidate before the staged content can be published.
+	 */
 	public Lease record(UUID usageId, StagedFile staged, StoredFile candidate) throws IOException {
 		Path root = this.directories.getBaseDirectory().resolve(DIRECTORY);
 		Files.createDirectories(root);
@@ -72,7 +103,9 @@ public final class SaveRecoveryJournal {
 		}
 	}
 
-	/** Reconciles only recorded attempts whose live writer no longer holds the lock. */
+	/**
+	 * Reconciles only recorded attempts whose live writer no longer holds the lock.
+	 */
 	public void recover(MetadataStore metadataStore) throws IOException {
 		Path root = this.directories.getBaseDirectory().resolve(DIRECTORY);
 		if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) return;
@@ -93,6 +126,9 @@ public final class SaveRecoveryJournal {
 		}
 	}
 
+	/**
+	 * Reconciles one journal receipt under its lock; keeps the receipt when the outcome is uncertain.
+	 */
 	private void recoverOne(MetadataStore metadataStore, Path marker) throws IOException, MetadataException {
 		String name = marker.getFileName().toString();
 		UUID usageId = UUID.fromString(name.substring(0, name.length() - SUFFIX.length()));
@@ -123,6 +159,9 @@ public final class SaveRecoveryJournal {
 		Files.deleteIfExists(marker);
 	}
 
+	/**
+	 * Removes the unpublished or rolled-back candidate from its allowed storage location.
+	 */
 	private void removeCandidate(Path candidate) throws IOException {
 		try {
 			var parent = candidate.getParent().toRealPath();
@@ -139,27 +178,53 @@ public final class SaveRecoveryJournal {
 		}
 	}
 
-	/** Holds the writer lock until publication and metadata reconciliation finish. */
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
+	/**
+	 * Holds the writer lock until publication and metadata reconciliation finish.
+	 */
 	public static final class Lease implements ContentStorage.SaveIntent {
+
+		/**
+		 * ? === === === Fields === === ===
+		 */
 
 		private final Path marker;
 		private final FileChannel channel;
 		private final FileLock lock;
 		private boolean closed;
 
+		/**
+		 * ? === === === Constructors === === ===
+		 */
+
+		/**
+		 * Keeps ownership of the marker lock and the channel until reconciliation ends.
+		 */
 		private Lease(Path marker, FileChannel channel, FileLock lock) {
 			this.marker = marker;
 			this.channel = channel;
 			this.lock = lock;
 		}
 
-		/** Removes a completed receipt after releasing the open file (also works on Windows). */
+		/**
+		 * ? === === === Methods === === ===
+		 */
+
+		/**
+		 * Removes a completed receipt after releasing the open file (also works on Windows).
+		 */
 		@Override
 		public void finish() throws IOException {
 			this.close();
 			Files.deleteIfExists(this.marker);
 		}
 
+		/**
+		 * Releases the journal lock and closes its channel without discarding the receipt.
+		 */
 		@Override
 		public void close() throws IOException {
 			if (this.closed) return;

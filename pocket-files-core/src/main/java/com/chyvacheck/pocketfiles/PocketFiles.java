@@ -1,3 +1,11 @@
+/**
+ * @file PocketFiles.java
+ * @module pocket-files-core
+ * @description Exposes the public API for storing and managing file usages.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
@@ -33,6 +41,10 @@ import java.util.UUID;
 public final class PocketFiles {
 
 	/**
+	 * ? === === === Fields === === ===
+	 */
+
+	/**
 	 * File save service instance.
 	 */
 	private final FileSaveService fileSaveService;
@@ -58,6 +70,10 @@ public final class PocketFiles {
 	private final FilePurgeService filePurgeService;
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Creates a new PocketFiles instance.
 	 *
 	 * @param fileSaveService    file save service instance
@@ -77,6 +93,10 @@ public final class PocketFiles {
 		this.fileRestoreService = Objects.requireNonNull(fileRestoreService, "fileRestoreService must not be null");
 		this.filePurgeService = Objects.requireNonNull(filePurgeService, "filePurgeService must not be null");
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates and initializes a PocketFiles instance.
@@ -139,6 +159,9 @@ public final class PocketFiles {
 		return createWithStore(config, store, Clock.systemUTC());
 	}
 
+	/**
+	 * Creates PocketFiles with explicitly supplied metadata and clock instead of the default provider.
+	 */
 	private static PocketFiles createWithStore(PocketFilesConfig config, MetadataStore store, Clock clock)
 			throws IOException, MetadataException {
 		Objects.requireNonNull(config, "config must not be null");
@@ -154,12 +177,17 @@ public final class PocketFiles {
 		return initialize(store, provider.createStorage(config), clock);
 	}
 
-	/** Creates PocketFiles with explicit content and metadata adapters. */
+	/**
+	 * Creates PocketFiles with explicit content and metadata adapters.
+	 */
 	public static PocketFiles createWithAdapters(MetadataStore store, ContentStorage storage)
 			throws IOException, MetadataException {
 		return initialize(store, storage, Clock.systemUTC());
 	}
 
+	/**
+	 * Initializes both adapters and reconciles interrupted saves before making the API available.
+	 */
 	private static PocketFiles initialize(MetadataStore store, ContentStorage storage, Clock clock)
 			throws IOException, MetadataException {
 		Objects.requireNonNull(store, "store must not be null");
@@ -175,6 +203,10 @@ public final class PocketFiles {
 				new FileRestoreService(store, clock),
 				new FilePurgeService(store, storage, clock));
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Saves a file and creates metadata records for it.

@@ -1,3 +1,11 @@
+/**
+ * @file WriteBenchmarkResult.java
+ * @module pocket-files-benchmark
+ * @description Holds the measured outcomes of a write benchmark.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.result;
 
 import java.util.List;
@@ -13,6 +21,10 @@ import java.util.UUID;
 public record WriteBenchmarkResult(
 		OperationStatistics statistics,
 		List<UUID> fileUsageUuids) {
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Validates and protects the write benchmark result.

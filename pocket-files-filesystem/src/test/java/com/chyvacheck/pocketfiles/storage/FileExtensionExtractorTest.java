@@ -1,3 +1,11 @@
+/**
+ * @file FileExtensionExtractorTest.java
+ * @module pocket-files-filesystem
+ * @description Verifies the behavior of FileExtensionExtractor.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import org.junit.jupiter.api.Test;
@@ -6,6 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class FileExtensionExtractorTest {
+
+    /**
+     * ? === === === Tests === === ===
+     */
+
     @Test
     void shouldExtractExtension() {
         // Act

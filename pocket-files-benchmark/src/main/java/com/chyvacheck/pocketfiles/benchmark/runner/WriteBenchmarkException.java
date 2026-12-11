@@ -1,3 +1,11 @@
+/**
+ * @file WriteBenchmarkException.java
+ * @module pocket-files-benchmark
+ * @description Reports a write benchmark failure with partial results.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.runner;
 
 import java.util.Objects;
@@ -13,9 +21,21 @@ import com.chyvacheck.pocketfiles.benchmark.result.WriteBenchmarkResult;
  */
 public final class WriteBenchmarkException extends Exception {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final long serialVersionUID = 1L;
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final WriteBenchmarkResult partialResult;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a write benchmark exception.
@@ -35,6 +55,10 @@ public final class WriteBenchmarkException extends Exception {
 				partialResult,
 				"partialResult must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Returns statistics collected before the failure.

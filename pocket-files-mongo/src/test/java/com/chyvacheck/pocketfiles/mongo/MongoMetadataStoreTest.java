@@ -53,10 +53,18 @@ import com.chyvacheck.pocketfiles.service.SaveFileCommand;
 @Tag("mongo-integration")
 class MongoMetadataStoreTest {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir Path root;
 	private MongoClient client;
 	private String database;
 	private MongoMetadataStore store;
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	@BeforeEach
 	void initialize() throws Exception {
@@ -76,6 +84,10 @@ class MongoMetadataStoreTest {
 			}
 		}
 	}
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void roundTripsBsonAndRollsBackIoWithOneCallbackExecution() throws Exception {
@@ -270,6 +282,10 @@ class MongoMetadataStoreTest {
 		var failure = assertThrows(MetadataException.class, this.store::initialize);
 		assertTrue(failure.getMessage().contains("schema version"));
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	private static SaveFileCommand command() {
 		return SaveFileCommand.at(new ByteArrayInputStream(new byte[] {97, 98, 99}), "test.bin");

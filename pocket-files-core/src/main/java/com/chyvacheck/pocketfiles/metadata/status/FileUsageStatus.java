@@ -1,3 +1,11 @@
+/**
+ * @file FileUsageStatus.java
+ * @module pocket-files-core
+ * @description Defines the persisted states of a logical file reference.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.status;
 
 import com.chyvacheck.pocketfiles.persistence.support.CodedEnum;
@@ -24,9 +32,17 @@ public enum FileUsageStatus implements CodedEnum {
 	DELETED(2);
 
 	/**
+	 * ? === === === Fields === === ===
+	 */
+
+	/**
 	 * Stable numeric code used for metadata persistence.
 	 */
 	private final int code;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a file usage status with its persistent numeric code.
@@ -38,6 +54,10 @@ public enum FileUsageStatus implements CodedEnum {
 	}
 
 	/**
+	 * ? === === === Methods === === ===
+	 */
+
+	/**
 	 * Returns the persistent numeric code of this status.
 	 *
 	 * @return the persistent numeric code
@@ -46,6 +66,10 @@ public enum FileUsageStatus implements CodedEnum {
 	public int getCode() {
 		return this.code;
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Resolves a file usage status from its persistent numeric code.

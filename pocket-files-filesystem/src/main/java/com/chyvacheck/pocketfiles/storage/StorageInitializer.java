@@ -1,3 +1,11 @@
+/**
+ * @file StorageInitializer.java
+ * @module pocket-files-filesystem
+ * @description Prepares local directories required by the filesystem adapter.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.io.IOException;
@@ -18,9 +26,17 @@ import java.util.Objects;
 public final class StorageInitializer {
 
 	/**
+	 * ? === === === Fields === === ===
+	 */
+
+	/**
 	 * Storage directories that must be initialized.
 	 */
 	private final StorageDirectories directories;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a storage initializer.
@@ -33,6 +49,10 @@ public final class StorageInitializer {
 				directories,
 				"directories must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Creates all directories required by PocketFiles local storage.

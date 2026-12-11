@@ -1,3 +1,11 @@
+/**
+ * @file Sha256FilePathLayout.java
+ * @module pocket-files-core
+ * @description Configures directory segments derived from a SHA-256 digest.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.config.path;
 
 import java.util.Arrays;
@@ -39,6 +47,10 @@ import java.util.Objects;
 public record Sha256FilePathLayout(List<Integer> segmentLengths) implements FilePathLayout {
 
 	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
+	/**
 	 * Number of hexadecimal characters in a SHA-256 hash.
 	 */
 	private static final int SHA256_HEX_LENGTH = 64;
@@ -68,6 +80,10 @@ public record Sha256FilePathLayout(List<Integer> segmentLengths) implements File
 	private static final int STANDARD_SECOND_SEGMENT_LENGTH = 1;
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Creates an immutable SHA-256 file path layout.
 	 *
 	 * <p>
@@ -83,6 +99,10 @@ public record Sha256FilePathLayout(List<Integer> segmentLengths) implements File
 	public Sha256FilePathLayout {
 		segmentLengths = validateAndCopy(segmentLengths);
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Returns the standard SHA-256 file path layout.
@@ -128,6 +148,10 @@ public record Sha256FilePathLayout(List<Integer> segmentLengths) implements File
 	}
 
 	/**
+	 * ? === === === Methods === === ===
+	 */
+
+	/**
 	 * Returns the type of this layout.
 	 *
 	 * @return {@link FilePathLayoutType#SHA256}
@@ -136,6 +160,10 @@ public record Sha256FilePathLayout(List<Integer> segmentLengths) implements File
 	public FilePathLayoutType getType() {
 		return FilePathLayoutType.SHA256;
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Validates the supplied segment lengths and creates an immutable copy.

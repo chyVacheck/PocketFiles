@@ -1,3 +1,11 @@
+/**
+ * @file FileSaveService.java
+ * @module pocket-files-core
+ * @description Coordinates staged upload, deduplication and metadata persistence.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.service;
 
 import com.chyvacheck.pocketfiles.metadata.MetadataException;
@@ -30,17 +38,36 @@ import java.util.UUID;
  */
 public final class FileSaveService {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final System.Logger LOGGER = System.getLogger(FileSaveService.class.getName());
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
 
 	private final ContentStorage storage;
 	private final MetadataStore metadataStore;
 	private final Clock clock;
 
+	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
+	 * Wires the two storage backends and the clock for staged, recoverable saves.
+	 */
 	public FileSaveService(ContentStorage storage, MetadataStore metadataStore, Clock clock) {
 		this.storage = Objects.requireNonNull(storage, "storage must not be null");
 		this.metadataStore = Objects.requireNonNull(metadataStore, "metadataStore must not be null");
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Saves a file and creates metadata records for it.
@@ -113,7 +140,9 @@ public final class FileSaveService {
 		}
 	}
 
-	/** Recovers a lost acknowledgement or cleans up only a known rollback. */
+	/**
+	 * Recovers a lost acknowledgement or cleans up only a known rollback.
+	 */
 	private SaveFileResult reconcileFailedSave(SaveAttempt attempt, StagedFile staged, Exception failure) {
 		boolean rolledBack = attempt.result == null;
 		if (!rolledBack) {
@@ -142,13 +171,32 @@ public final class FileSaveService {
 		return null;
 	}
 
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
+	/**
+	 * Tracks publication and commit evidence for cleanup after a failed save.
+	 */
 	private static final class SaveAttempt {
+
+		/**
+		 * ? === === === Fields === === ===
+		 */
+
 		private final UUID usageId = UUID.randomUUID();
 		private ContentStorage.SaveIntent receipt;
 		private StoredFile candidate;
 		private boolean published;
 		private SaveFileResult result;
 
+		/**
+		 * ? === === === Methods === === ===
+		 */
+
+		/**
+		 * Finishes a reconciled save receipt and reports a cleanup failure without masking the original failure.
+		 */
 		private void finishReceipt(Exception failure) {
 			if (this.receipt == null) return;
 			try {
@@ -160,6 +208,9 @@ public final class FileSaveService {
 			}
 		}
 
+		/**
+		 * Releases the receipt lock without discarding evidence needed by crash recovery.
+		 */
 		private void closeReceipt() {
 			if (this.receipt == null) return;
 			try {
@@ -169,6 +220,10 @@ public final class FileSaveService {
 			}
 		}
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Saves a new file usage metadata record for an existing physical file.

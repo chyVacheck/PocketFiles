@@ -1,3 +1,11 @@
+/**
+ * @file JdbcValueUtils.java
+ * @module pocket-files-sqlite
+ * @description Maps nullable metadata values between Java and JDBC.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata.repository;
 
 import java.sql.PreparedStatement;
@@ -16,11 +24,19 @@ import java.util.Objects;
 final class JdbcValueUtils {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Prevents creation of utility class instances.
 	 */
 	private JdbcValueUtils() {
 		// Utility class should not be instantiated.
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Sets a nullable {@link Long} value on a prepared statement.

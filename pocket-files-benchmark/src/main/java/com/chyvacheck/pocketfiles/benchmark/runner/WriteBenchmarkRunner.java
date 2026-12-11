@@ -1,3 +1,11 @@
+/**
+ * @file WriteBenchmarkRunner.java
+ * @module pocket-files-benchmark
+ * @description Measures upload operations against a configured PocketFiles instance.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.runner;
 
 import java.io.ByteArrayInputStream;
@@ -23,7 +31,15 @@ import com.chyvacheck.pocketfiles.service.SaveFileResult;
  */
 public final class WriteBenchmarkRunner {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final String ORIGINAL_FILE_NAME = "benchmark.bin";
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
 
 	private final PocketFiles pocketFiles;
 
@@ -32,6 +48,10 @@ public final class WriteBenchmarkRunner {
 	private final BenchmarkFileContentGenerator contentGenerator;
 
 	private final OperationStatisticsCalculator statisticsCalculator;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a write benchmark runner.
@@ -70,6 +90,10 @@ public final class WriteBenchmarkRunner {
 							+ "configured file size");
 		}
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Executes all configured save operations.

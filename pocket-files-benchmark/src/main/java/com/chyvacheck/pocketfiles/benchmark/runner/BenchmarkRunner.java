@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkRunner.java
+ * @module pocket-files-benchmark
+ * @description Coordinates the selected benchmark workload and its report.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.runner;
 
 import java.nio.file.Files;
@@ -28,7 +36,15 @@ import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
  */
 public final class BenchmarkRunner {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final String UNKNOWN_VALUE = "unknown";
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
 
 	private final BenchmarkConfig config;
 
@@ -39,6 +55,10 @@ public final class BenchmarkRunner {
 	private final OperationStatisticsCalculator statisticsCalculator;
 
 	private final StorageStatisticsCollector storageStatisticsCollector;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a benchmark runner with standard dependencies.
@@ -102,6 +122,10 @@ public final class BenchmarkRunner {
 					"pocketFilesVersion must not be blank");
 		}
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Executes the complete benchmark and returns its report.

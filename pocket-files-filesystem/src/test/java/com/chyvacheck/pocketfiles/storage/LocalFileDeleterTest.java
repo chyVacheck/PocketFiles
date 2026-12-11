@@ -1,3 +1,11 @@
+/**
+ * @file LocalFileDeleterTest.java
+ * @module pocket-files-filesystem
+ * @description Verifies the behavior of LocalFileDeleter.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import org.junit.jupiter.api.Test;
@@ -15,6 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LocalFileDeleterTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final UUID FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
 	private static final String ORIGINAL_NAME = "photo.png";
@@ -29,10 +41,18 @@ class LocalFileDeleterTest {
 
 	private static final String CONTENT = "Hello";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir
 	Path tempDir;
 
 	// ? deleteIfExists StoredFile
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldThrowExceptionWhenStoredFileIsNull() {
@@ -111,6 +131,10 @@ class LocalFileDeleterTest {
 	}
 
 	// ? helpers
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private Path createFile(String fileName) throws IOException {
 		Path filePath = this.tempDir.resolve(fileName);

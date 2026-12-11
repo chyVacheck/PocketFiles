@@ -1,3 +1,11 @@
+/**
+ * @file DatabaseConnectionFactory.java
+ * @module pocket-files-sqlite
+ * @description Opens and configures SQLite connections with safe failure cleanup.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.metadata;
 
 import java.nio.file.Path;
@@ -21,11 +29,23 @@ import java.util.Objects;
  */
 public final class DatabaseConnectionFactory {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final String ENABLE_FOREIGN_KEYS_SQL = """
 			PRAGMA foreign_keys = ON
 			""";
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	private final Path databasePath;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a new database connection factory.
@@ -36,6 +56,10 @@ public final class DatabaseConnectionFactory {
 	public DatabaseConnectionFactory(Path databasePath) {
 		this.databasePath = Objects.requireNonNull(databasePath, "databasePath must not be null");
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Creates a new JDBC connection to the SQLite metadata database.
@@ -56,7 +80,13 @@ public final class DatabaseConnectionFactory {
 		return configureConnection(DriverManager.getConnection(url));
 	}
 
-	/** Closes the connection if configuration fails before ownership reaches the caller. */
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
+	/**
+	 * Closes the connection if configuration fails before ownership reaches the caller.
+	 */
 	static Connection configureConnection(Connection connection) throws SQLException {
 		try {
 			enableForeignKeys(connection);

@@ -1,3 +1,11 @@
+/**
+ * @file StorageStatisticsCollectorTest.java
+ * @module pocket-files-benchmark
+ * @description Verifies the behavior of StorageStatisticsCollector.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,12 +25,24 @@ import com.chyvacheck.pocketfiles.service.SaveFileCommand;
 
 class StorageStatisticsCollectorTest {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final int FILE_SIZE_BYTES = 64;
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
 
 	@TempDir
 	private Path temporaryDirectory;
 
 	private final StorageStatisticsCollector collector = new StorageStatisticsCollector();
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void shouldCollectMetadataAndFilesystemStatistics() throws Exception {
@@ -103,6 +123,10 @@ class StorageStatisticsCollectorTest {
 
 		assertTrue(statistics.databaseSizeBytes() > 0);
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	private PocketFiles createPocketFiles(Path storageDirectory) throws Exception {
 		PocketFilesConfig config = PocketFilesConfig.builder()

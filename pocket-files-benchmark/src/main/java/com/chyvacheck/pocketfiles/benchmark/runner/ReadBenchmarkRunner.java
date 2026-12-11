@@ -1,3 +1,11 @@
+/**
+ * @file ReadBenchmarkRunner.java
+ * @module pocket-files-benchmark
+ * @description Measures file reads from a prepared PocketFiles data set.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.runner;
 
 import java.io.IOException;
@@ -23,7 +31,15 @@ import com.chyvacheck.pocketfiles.service.OpenFileResult;
  */
 public final class ReadBenchmarkRunner {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final int MAXIMUM_READ_BUFFER_SIZE = 64 * 1024;
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
 
 	private final PocketFiles pocketFiles;
 
@@ -32,6 +48,10 @@ public final class ReadBenchmarkRunner {
 	private final List<UUID> fileUsageUuids;
 
 	private final OperationStatisticsCalculator statisticsCalculator;
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Creates a read benchmark runner.
@@ -73,6 +93,10 @@ public final class ReadBenchmarkRunner {
 							+ "when read operations are configured");
 		}
 	}
+
+	/**
+	 * ? === === === Methods === === ===
+	 */
 
 	/**
 	 * Executes all configured random read operations.

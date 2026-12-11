@@ -1,3 +1,11 @@
+/**
+ * @file FileExtensionExtractor.java
+ * @module pocket-files-filesystem
+ * @description Extracts and normalizes the extension of a supplied filename.
+ * @author chyVacheck
+ * @since 0.1.0
+ */
+
 package com.chyvacheck.pocketfiles.storage;
 
 import java.util.Locale;
@@ -17,10 +25,18 @@ import java.util.Locale;
 public final class FileExtensionExtractor {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Prevents creation of utility class instances.
 	 */
 	private FileExtensionExtractor() {
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Extracts and normalizes the extension from the supplied file name.

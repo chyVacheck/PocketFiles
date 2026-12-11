@@ -28,7 +28,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class InterruptedSaveRecoveryTest {
 
+	/**
+	 * ? === === === Fields === === ===
+	 */
+
 	@TempDir Path directory;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@Test
 	void failureBeforePublicationLeavesNoPublishedBytesOrUsages() throws Exception {
@@ -102,6 +110,10 @@ class InterruptedSaveRecoveryTest {
 		}
 	}
 
+	/**
+	 * ? === === === Methods === === ===
+	 */
+
 	private long regularFiles(String child) throws IOException {
 		var path = this.directory.resolve(child);
 		if (!Files.exists(path)) return 0;
@@ -114,9 +126,17 @@ class InterruptedSaveRecoveryTest {
 		return PocketFilesConfig.builder().baseDirectory(this.directory).build();
 	}
 
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
+
 	private static SaveFileResult save(PocketFiles files, String bytes) throws IOException, MetadataException {
 		return files.save(SaveFileCommand.at(new ByteArrayInputStream(bytes.getBytes(StandardCharsets.UTF_8)), "sample.txt"));
 	}
+
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
 
 	private enum Failure { BEFORE_CALLBACK, AFTER_PUBLISH_BEFORE_COMMIT, AFTER_COMMIT, AFTER_COMMIT_NO_READBACK }
 
@@ -124,14 +144,27 @@ class InterruptedSaveRecoveryTest {
 	}
 
 	private static final class FaultStore implements MetadataStore {
+
+		/**
+		 * ? === === === Fields === === ===
+		 */
+
 		private final SqliteMetadataStore sqlite;
 		private final Failure fault;
 		private SaveFileResult result;
+
+		/**
+		 * ? === === === Constructors === === ===
+		 */
 
 		FaultStore(PocketFilesConfig config, Failure fault) {
 			this.sqlite = new SqliteMetadataStore(config);
 			this.fault = fault;
 		}
+
+		/**
+		 * ? === === === Methods === === ===
+		 */
 
 		@Override
 		public void initialize() throws MetadataException {

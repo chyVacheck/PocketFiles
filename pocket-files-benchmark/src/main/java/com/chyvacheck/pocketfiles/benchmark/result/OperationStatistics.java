@@ -1,3 +1,11 @@
+/**
+ * @file OperationStatistics.java
+ * @module pocket-files-benchmark
+ * @description Represents latency summaries for completed benchmark operations.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.result;
 
 /**
@@ -29,6 +37,10 @@ public record OperationStatistics(
 		long p99LatencyNanos,
 		long totalBytesProcessed,
 		double throughputBytesPerSecond) {
+
+	/**
+	 * ? === === === Constructors === === ===
+	 */
 
 	/**
 	 * Validates aggregated operation statistics.
@@ -89,6 +101,10 @@ public record OperationStatistics(
 					"throughputBytesPerSecond must not be negative");
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates empty statistics for a benchmark stage that was not executed.

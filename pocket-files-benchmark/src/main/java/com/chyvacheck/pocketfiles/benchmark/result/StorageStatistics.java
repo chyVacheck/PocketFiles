@@ -1,3 +1,11 @@
+/**
+ * @file StorageStatistics.java
+ * @module pocket-files-benchmark
+ * @description Describes stored bytes and directory usage after a benchmark.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark.result;
 
 /**
@@ -27,6 +35,10 @@ public record StorageStatistics(
 		double averageFilesPerLeafDirectory) {
 
 	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
 	 * Validates storage statistics.
 	 */
 	public StorageStatistics {
@@ -50,6 +62,10 @@ public record StorageStatistics(
 					"leafDirectoryCount must not exceed directoryCount");
 		}
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Creates empty storage statistics.

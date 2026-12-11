@@ -1,3 +1,11 @@
+/**
+ * @file FilePathStrategy.java
+ * @module pocket-files-filesystem
+ * @description Defines how a storage layout builds physical file paths.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.storage.path;
 
 /**

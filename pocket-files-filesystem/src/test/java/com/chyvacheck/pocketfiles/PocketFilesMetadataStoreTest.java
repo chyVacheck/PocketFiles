@@ -1,3 +1,11 @@
+/**
+ * @file PocketFilesMetadataStoreTest.java
+ * @module pocket-files-filesystem
+ * @description Verifies PocketFiles wiring with an explicitly supplied metadata store.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles;
 
 import com.chyvacheck.pocketfiles.config.PocketFilesConfig;
@@ -27,11 +35,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Exercises both content adapter entry points without SQLite on the classpath. */
+/**
+ * Exercises both content adapter entry points without SQLite on the classpath.
+ */
 class PocketFilesMetadataStoreTest {
+
+	/**
+	 * ? === === === Fields === === ===
+	 */
 
 	@TempDir
 	Path directory;
+
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
@@ -59,12 +77,26 @@ class PocketFilesMetadataStoreTest {
 		assertTrue(failure.getMessage().contains("No metadata backend found"));
 	}
 
-	/** Minimal backend fixture; supports a single physical file and single usage. */
+	/**
+	 * ? === === === Nested Types === === ===
+	 */
+
+	/**
+	 * Minimal backend fixture; supports a single physical file and single usage.
+	 */
 	private static final class SingleFileStore implements MetadataStore, MetadataSession {
+
+		/**
+		 * ? === === === Fields === === ===
+		 */
 
 		private boolean initialized;
 		private PhysicalFileMetadata physical;
 		private FileUsageMetadata usage;
+
+		/**
+		 * ? === === === Methods === === ===
+		 */
 
 		@Override
 		public void initialize() {

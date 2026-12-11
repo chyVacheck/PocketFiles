@@ -1,3 +1,11 @@
+/**
+ * @file BenchmarkMain.java
+ * @module pocket-files-benchmark
+ * @description Runs PocketFiles performance benchmarks from the command line.
+ * @author chyVacheck
+ * @since 0.2.0
+ */
+
 package com.chyvacheck.pocketfiles.benchmark;
 
 import com.chyvacheck.pocketfiles.benchmark.config.BenchmarkConfig;
@@ -11,12 +19,27 @@ import com.chyvacheck.pocketfiles.benchmark.runner.BenchmarkRunner;
  */
 public final class BenchmarkMain {
 
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
+
 	private static final double NANOS_PER_MILLISECOND = 1_000_000.0;
 
 	private static final double BYTES_PER_MEBIBYTE = 1024.0 * 1024.0;
 
+	/**
+	 * ? === === === Constructors === === ===
+	 */
+
+	/**
+	 * Prevents construction of this utility class.
+	 */
 	private BenchmarkMain() {
 	}
+
+	/**
+	 * ? === === === Static Methods === === ===
+	 */
 
 	/**
 	 * Parses configuration, executes the benchmark and prints its result.
@@ -252,6 +275,9 @@ public final class BenchmarkMain {
 						.averageFilesPerLeafDirectory());
 	}
 
+	/**
+	 * Converts nanosecond timings for the human-readable benchmark report.
+	 */
 	private static double toMilliseconds(
 			double nanoseconds) {
 
