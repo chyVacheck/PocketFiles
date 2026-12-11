@@ -1,8 +1,8 @@
 <p align="center">
-    <img
-        src="docs/assets/pocketfiles-social-preview.png"
-        alt="PocketFiles"
-    >
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.webp">
+        <img src="docs/assets/banner-light.png" alt="PocketFiles: File management, built for Java.">
+    </picture>
 </p>
 
 <p align="center">
