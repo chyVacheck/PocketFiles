@@ -32,7 +32,8 @@ class InterruptedSaveRecoveryTest {
 	 * ? === === === Fields === === ===
 	 */
 
-	@TempDir Path directory;
+	@TempDir
+	Path directory;
 
 	/**
 	 * ? === === === Tests === === ===
@@ -66,7 +67,9 @@ class InterruptedSaveRecoveryTest {
 		PocketFiles.create(config);
 		assertFalse(Files.exists(fault.result.storedFile().absolutePath()));
 		assertThrows(IllegalArgumentException.class, () -> reopened.open(fault.result.fileUsageMetadata().uuid()));
-		assertEquals("existing bytes", Files.readString(reopened.open(existing.fileUsageMetadata().uuid()).absolutePath()));
+		assertEquals(
+				"existing bytes",
+				Files.readString(reopened.open(existing.fileUsageMetadata().uuid()).absolutePath()));
 		assertEquals(1, regularFiles("files"));
 		assertEquals(0, regularFiles(".save-recovery"));
 	}
@@ -103,8 +106,10 @@ class InterruptedSaveRecoveryTest {
 
 		for (int run = 0; run < 2; run++) {
 			var reopened = PocketFiles.create(config);
-			assertEquals("committed but unconfirmed", Files.readString(
-					reopened.open(fault.result.fileUsageMetadata().uuid()).absolutePath()));
+			assertEquals(
+					"committed but unconfirmed",
+					Files.readString(
+							reopened.open(fault.result.fileUsageMetadata().uuid()).absolutePath()));
 			assertEquals(1, regularFiles("files"));
 			assertEquals(0, regularFiles(".save-recovery"));
 		}
@@ -116,7 +121,8 @@ class InterruptedSaveRecoveryTest {
 
 	private long regularFiles(String child) throws IOException {
 		var path = this.directory.resolve(child);
-		if (!Files.exists(path)) return 0;
+		if (!Files.exists(path))
+			return 0;
 		try (var files = Files.walk(path)) {
 			return files.filter(Files::isRegularFile).count();
 		}
@@ -131,14 +137,17 @@ class InterruptedSaveRecoveryTest {
 	 */
 
 	private static SaveFileResult save(PocketFiles files, String bytes) throws IOException, MetadataException {
-		return files.save(SaveFileCommand.at(new ByteArrayInputStream(bytes.getBytes(StandardCharsets.UTF_8)), "sample.txt"));
+		return files.save(
+				SaveFileCommand.at(new ByteArrayInputStream(bytes.getBytes(StandardCharsets.UTF_8)), "sample.txt"));
 	}
 
 	/**
 	 * ? === === === Nested Types === === ===
 	 */
 
-	private enum Failure { BEFORE_CALLBACK, AFTER_PUBLISH_BEFORE_COMMIT, AFTER_COMMIT, AFTER_COMMIT_NO_READBACK }
+	private enum Failure {
+		BEFORE_CALLBACK, AFTER_PUBLISH_BEFORE_COMMIT, AFTER_COMMIT, AFTER_COMMIT_NO_READBACK
+	}
 
 	private static final class SimulatedInterruption extends Error {
 	}
@@ -173,7 +182,8 @@ class InterruptedSaveRecoveryTest {
 
 		@Override
 		public <T> T inTransaction(WriteWork<T> work) throws MetadataException {
-			if (this.fault == Failure.BEFORE_CALLBACK) throw new MetadataException("Simulated failure before publication");
+			if (this.fault == Failure.BEFORE_CALLBACK)
+				throw new MetadataException("Simulated failure before publication");
 			this.sqlite.inTransaction(session -> {
 				var value = work.execute(session);
 				this.result = (SaveFileResult) value;
@@ -193,7 +203,8 @@ class InterruptedSaveRecoveryTest {
 
 		@Override
 		public boolean wasSaveCommitted(UUID usageId) throws IOException, MetadataException {
-			if (this.fault == Failure.AFTER_COMMIT_NO_READBACK) throw new MetadataException("Simulated readback outage");
+			if (this.fault == Failure.AFTER_COMMIT_NO_READBACK)
+				throw new MetadataException("Simulated readback outage");
 			return this.sqlite.wasSaveCommitted(usageId);
 		}
 	}

@@ -197,7 +197,8 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldMarkPhysicalFileAsOrphanedWhenLastActiveFileUsageIsDeleted() throws IOException, SQLException, MetadataException {
+	void shouldMarkPhysicalFileAsOrphanedWhenLastActiveFileUsageIsDeleted()
+			throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
@@ -218,7 +219,8 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldKeepPhysicalFileActiveWhenOtherActiveFileUsagesExist() throws IOException, SQLException, MetadataException {
+	void shouldKeepPhysicalFileActiveWhenOtherActiveFileUsagesExist()
+			throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		PhysicalFileMetadata physicalFileMetadata = this.insertPhysicalFile(context.databaseConnectionFactory());
 
@@ -249,7 +251,8 @@ class FileDeleteServiceTest {
 	}
 
 	@Test
-	void shouldNotChangePhysicalFileWhenFileUsageIsAlreadyDeleted() throws IOException, SQLException, MetadataException {
+	void shouldNotChangePhysicalFileWhenFileUsageIsAlreadyDeleted()
+			throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata insertedMetadata = this.insertFileUsage(context.databaseConnectionFactory());
 
@@ -349,9 +352,11 @@ class FileDeleteServiceTest {
 				CREATED_AT);
 	}
 
-	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException, SQLException, MetadataException {
+	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory()
+			throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(
+				storageDirectories.getDatabasePath());
 
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 

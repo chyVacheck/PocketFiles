@@ -136,7 +136,8 @@ public final class PocketFiles {
 
 		var providers = ServiceLoader.load(MetadataStoreProvider.class).iterator();
 		if (!providers.hasNext()) {
-			throw new IllegalStateException("No metadata backend found. Add pocket-files-sqlite or supply a MetadataStore.");
+			throw new IllegalStateException(
+					"No metadata backend found. Add pocket-files-sqlite or supply a MetadataStore.");
 		}
 		var provider = providers.next();
 		if (providers.hasNext()) {
@@ -168,11 +169,13 @@ public final class PocketFiles {
 		Objects.requireNonNull(store, "store must not be null");
 		var providers = ServiceLoader.load(ContentStorageProvider.class).iterator();
 		if (!providers.hasNext()) {
-			throw new IllegalStateException("No content storage backend found. Add pocket-files-filesystem or supply a ContentStorage.");
+			throw new IllegalStateException(
+					"No content storage backend found. Add pocket-files-filesystem or supply a ContentStorage.");
 		}
 		var provider = providers.next();
 		if (providers.hasNext()) {
-			throw new IllegalStateException("Multiple content storage backends found. Supply a ContentStorage explicitly.");
+			throw new IllegalStateException(
+					"Multiple content storage backends found. Supply a ContentStorage explicitly.");
 		}
 		return initialize(store, provider.createStorage(config), clock);
 	}

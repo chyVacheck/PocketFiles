@@ -16,79 +16,79 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class StoredFileNameGeneratorTest {
 
-    /**
-     * ? === === === Static Fields === === ===
-     */
+	/**
+	 * ? === === === Static Fields === === ===
+	 */
 
-    private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
+	private static final UUID PHYSICAL_FILE_UUID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
-    /**
-     * ? === === === Tests === === ===
-     */
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
-    @Test
-    void shouldGenerateFileNameWithExtension() {
-        // Act
-        String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, "png");
+	@Test
+	void shouldGenerateFileNameWithExtension() {
+		// Act
+		String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, "png");
 
-        // Assert
-        assertEquals(
-                PHYSICAL_FILE_UUID.toString() + ".png",
-                fileName);
-    }
+		// Assert
+		assertEquals(
+				PHYSICAL_FILE_UUID.toString() + ".png",
+				fileName);
+	}
 
-    @Test
-    void shouldGenerateFileNameWithoutExtensionWhenExtensionIsNull() {
-        // Act
-        String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, null);
+	@Test
+	void shouldGenerateFileNameWithoutExtensionWhenExtensionIsNull() {
+		// Act
+		String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, null);
 
-        // Assert
-        assertEquals(
-                PHYSICAL_FILE_UUID.toString(),
-                fileName);
-    }
+		// Assert
+		assertEquals(
+				PHYSICAL_FILE_UUID.toString(),
+				fileName);
+	}
 
-    @Test
-    void shouldGenerateFileNameWithoutExtensionWhenExtensionIsBlank() {
-        // Act
-        String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, "   ");
+	@Test
+	void shouldGenerateFileNameWithoutExtensionWhenExtensionIsBlank() {
+		// Act
+		String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, "   ");
 
-        // Assert
-        assertEquals(
-                PHYSICAL_FILE_UUID.toString(),
-                fileName);
-    }
+		// Assert
+		assertEquals(
+				PHYSICAL_FILE_UUID.toString(),
+				fileName);
+	}
 
-    @Test
-    void shouldRemoveDotFromExtension() {
-        // Act
-        String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, ".png");
+	@Test
+	void shouldRemoveDotFromExtension() {
+		// Act
+		String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, ".png");
 
-        // Assert
-        assertEquals(
-                PHYSICAL_FILE_UUID.toString() + ".png",
-                fileName);
-    }
+		// Assert
+		assertEquals(
+				PHYSICAL_FILE_UUID.toString() + ".png",
+				fileName);
+	}
 
-    @Test
-    void shouldTrimExtension() {
-        // Act
-        String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, " png ");
+	@Test
+	void shouldTrimExtension() {
+		// Act
+		String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, " png ");
 
-        // Assert
-        assertEquals(
-                PHYSICAL_FILE_UUID.toString() + ".png",
-                fileName);
-    }
+		// Assert
+		assertEquals(
+				PHYSICAL_FILE_UUID.toString() + ".png",
+				fileName);
+	}
 
-    @Test
-    void shouldConvertExtensionToLowerCase() {
-        // Act
-        String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, "PNG");
+	@Test
+	void shouldConvertExtensionToLowerCase() {
+		// Act
+		String fileName = StoredFileNameGenerator.generate(PHYSICAL_FILE_UUID, "PNG");
 
-        // Assert
-        assertEquals(
-                PHYSICAL_FILE_UUID.toString() + ".png",
-                fileName);
-    }
+		// Assert
+		assertEquals(
+				PHYSICAL_FILE_UUID.toString() + ".png",
+				fileName);
+	}
 }

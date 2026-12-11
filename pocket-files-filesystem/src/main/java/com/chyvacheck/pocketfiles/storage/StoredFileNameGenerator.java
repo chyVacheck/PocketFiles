@@ -68,7 +68,8 @@ public final class StoredFileNameGenerator {
 				physicalFileUuid,
 				"physicalFileUuid must not be null");
 
-		if (extension == null || extension.isBlank()) {
+		if (extension == null
+				|| extension.isBlank()) {
 			return physicalFileUuid.toString();
 		}
 

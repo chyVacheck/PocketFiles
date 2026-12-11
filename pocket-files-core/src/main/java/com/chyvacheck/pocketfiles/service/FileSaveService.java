@@ -98,14 +98,19 @@ public final class FileSaveService {
 			try {
 				result = this.metadataStore.inTransactionWithIo(session -> {
 					Optional<PhysicalFileMetadata> existing = session.findPhysicalByHashAndSize(
-							stagedFile.sha256(), stagedFile.sizeBytes());
+							stagedFile.sha256(),
+							stagedFile.sizeBytes());
 					if (existing.isPresent()) {
 						var candidate = existing.orElseThrow();
 						if (candidate.status() == PhysicalFileStatus.PURGING) {
 							throw new MetadataException("Physical file is pending purge: " + candidate.uuid());
 						}
 						attempt.result = this.saveUsageForExistingPhysicalFile(
-								session, command, candidate, createdAt, attempt.usageId);
+								session,
+								command,
+								candidate,
+								createdAt,
+								attempt.usageId);
 					} else {
 						attempt.candidate = this.storage.plan(stagedFile, dateTime);
 						attempt.receipt = this.storage.record(attempt.usageId, stagedFile, attempt.candidate);
@@ -118,13 +123,18 @@ public final class FileSaveService {
 							throw collision;
 						}
 						attempt.result = this.saveNewPhysicalFileAndUsage(
-								session, command, attempt.candidate, createdAt, attempt.usageId);
+								session,
+								command,
+								attempt.candidate,
+								createdAt,
+								attempt.usageId);
 					}
 					return attempt.result;
 				});
 			} catch (IOException | MetadataException | RuntimeException failure) {
 				result = this.reconcileFailedSave(attempt, stagedFile, failure);
-				if (result == null) throw failure;
+				if (result == null)
+					throw failure;
 			}
 
 			attempt.finishReceipt(null);
@@ -147,15 +157,18 @@ public final class FileSaveService {
 		boolean rolledBack = attempt.result == null;
 		if (!rolledBack) {
 			try {
-				if (this.metadataStore.wasSaveCommitted(attempt.usageId)) return attempt.result;
+				if (this.metadataStore.wasSaveCommitted(attempt.usageId))
+					return attempt.result;
 				rolledBack = true;
 			} catch (IOException | MetadataException | RuntimeException unavailable) {
 				// A failed readback is not proof of rollback. Recovery must keep the bytes.
-				if (unavailable != failure) failure.addSuppressed(unavailable);
+				if (unavailable != failure)
+					failure.addSuppressed(unavailable);
 			}
 		}
 
-		if (rolledBack && attempt.published) {
+		if (rolledBack
+				&& attempt.published) {
 			try {
 				this.storage.deleteIfExists(attempt.candidate);
 				attempt.finishReceipt(failure);
@@ -198,13 +211,16 @@ public final class FileSaveService {
 		 * Finishes a reconciled save receipt and reports a cleanup failure without masking the original failure.
 		 */
 		private void finishReceipt(Exception failure) {
-			if (this.receipt == null) return;
+			if (this.receipt == null)
+				return;
 			try {
 				this.receipt.finish();
 				this.receipt = null;
 			} catch (IOException | SecurityException cleanup) {
-				if (failure != null) failure.addSuppressed(cleanup);
-				else LOGGER.log(System.Logger.Level.WARNING, "Could not remove save recovery receipt", cleanup);
+				if (failure != null)
+					failure.addSuppressed(cleanup);
+				else
+					LOGGER.log(System.Logger.Level.WARNING, "Could not remove save recovery receipt", cleanup);
 			}
 		}
 
@@ -212,7 +228,8 @@ public final class FileSaveService {
 		 * Releases the receipt lock without discarding evidence needed by crash recovery.
 		 */
 		private void closeReceipt() {
-			if (this.receipt == null) return;
+			if (this.receipt == null)
+				return;
 			try {
 				this.receipt.close();
 			} catch (IOException cleanup) {
@@ -240,7 +257,8 @@ public final class FileSaveService {
 			MetadataSession session,
 			SaveFileCommand command,
 			PhysicalFileMetadata physicalFileMetadata,
-			long createdAt, UUID usageId) throws IOException, MetadataException {
+			long createdAt,
+			UUID usageId) throws IOException, MetadataException {
 
 		StoredFile storedFile = this.createStoredFileFromPhysicalFileMetadata(physicalFileMetadata);
 		try {
@@ -259,7 +277,8 @@ public final class FileSaveService {
 		FileUsageMetadata fileUsageMetadata = this.createFileUsageMetadata(
 				command,
 				physicalFileMetadata.id(),
-				createdAt, usageId);
+				createdAt,
+				usageId);
 
 		FileUsageMetadata insertedFileUsageMetadata = session.insertUsage(fileUsageMetadata);
 
@@ -284,7 +303,8 @@ public final class FileSaveService {
 			MetadataSession session,
 			SaveFileCommand command,
 			StoredFile storedFile,
-			long createdAt, UUID usageId) throws MetadataException {
+			long createdAt,
+			UUID usageId) throws MetadataException {
 		PhysicalFileMetadata physicalFileMetadata = PhysicalFileMetadata.newFile(
 				storedFile.uuid(),
 				storedFile.originalName(),
@@ -301,7 +321,8 @@ public final class FileSaveService {
 		FileUsageMetadata fileUsageMetadata = this.createFileUsageMetadata(
 				command,
 				insertedPhysicalFileMetadata.id(),
-				createdAt, usageId);
+				createdAt,
+				usageId);
 
 		FileUsageMetadata insertedFileUsageMetadata = session.insertUsage(fileUsageMetadata);
 
@@ -339,7 +360,8 @@ public final class FileSaveService {
 	private FileUsageMetadata createFileUsageMetadata(
 			SaveFileCommand command,
 			long physicalFileId,
-			long createdAt, UUID usageId) {
+			long createdAt,
+			UUID usageId) {
 		return FileUsageMetadata.newUsage(
 				usageId,
 				physicalFileId,

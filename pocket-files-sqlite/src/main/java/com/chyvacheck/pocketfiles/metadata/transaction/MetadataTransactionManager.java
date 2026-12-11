@@ -96,8 +96,10 @@ public final class MetadataTransactionManager {
 				} catch (SQLException rollbackFailure) {
 					failure.addSuppressed(rollbackFailure);
 				}
-				if (failure instanceof Error error) throw error;
-				if (failure instanceof SQLException sqlException) throw sqlException;
+				if (failure instanceof Error error)
+					throw error;
+				if (failure instanceof SQLException sqlException)
+					throw sqlException;
 				throw new SQLException("Transaction failed", failure);
 			}
 		}

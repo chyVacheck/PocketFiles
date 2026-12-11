@@ -57,7 +57,8 @@ class MongoMetadataStoreTest {
 	 * ? === === === Fields === === ===
 	 */
 
-	@TempDir Path root;
+	@TempDir
+	Path root;
 	private MongoClient client;
 	private String database;
 	private MongoMetadataStore store;
@@ -68,7 +69,8 @@ class MongoMetadataStoreTest {
 
 	@BeforeEach
 	void initialize() throws Exception {
-		var uri = Objects.requireNonNull(System.getenv("POCKETFILES_TEST_MONGO_URI"),
+		var uri = Objects.requireNonNull(
+				System.getenv("POCKETFILES_TEST_MONGO_URI"),
 				"Set POCKETFILES_TEST_MONGO_URI to a test replica set");
 		this.client = MongoClients.create(uri);
 		this.database = "pocketfiles_test_" + UUID.randomUUID().toString().replace("-", "");
@@ -80,7 +82,8 @@ class MongoMetadataStoreTest {
 	void close() {
 		if (this.client != null) {
 			try (var opened = this.client) {
-				if (this.database != null) opened.getDatabase(this.database).drop();
+				if (this.database != null)
+					opened.getDatabase(this.database).drop();
 			}
 		}
 	}
@@ -98,10 +101,26 @@ class MongoMetadataStoreTest {
 		var failure = new IOException("Synthetic failure");
 		assertSame(failure, assertThrows(IOException.class, () -> this.store.inTransactionWithIo(session -> {
 			callbacks.incrementAndGet();
-			var physical = session.insertPhysical(PhysicalFileMetadata.newFile(UUID.randomUUID(), "x.bin",
-					"x.bin", null, "bin", large, "hash", time));
-			session.insertUsage(FileUsageMetadata.newUsage(usageUuid, physical.id(), "invoice",
-					"order", "123", "Document", "{}", time));
+			var physical = session.insertPhysical(
+					PhysicalFileMetadata.newFile(
+							UUID.randomUUID(),
+							"x.bin",
+							"x.bin",
+							null,
+							"bin",
+							large,
+							"hash",
+							time));
+			session.insertUsage(
+					FileUsageMetadata.newUsage(
+							usageUuid,
+							physical.id(),
+							"invoice",
+							"order",
+							"123",
+							"Document",
+							"{}",
+							time));
 			throw failure;
 		})));
 		assertEquals(1, callbacks.get());
@@ -109,10 +128,26 @@ class MongoMetadataStoreTest {
 		assertTrue(this.store.read(s -> s.findPhysicalByHashAndSize("hash", large)).isEmpty());
 
 		var saved = this.store.inTransaction(session -> {
-			var physical = session.insertPhysical(PhysicalFileMetadata.newFile(UUID.randomUUID(), "x.bin",
-					"x.bin", null, "bin", large, "hash", time));
-			return session.insertUsage(FileUsageMetadata.newUsage(usageUuid, physical.id(), "invoice",
-					"order", "123", "Document", "{}", time));
+			var physical = session.insertPhysical(
+					PhysicalFileMetadata.newFile(
+							UUID.randomUUID(),
+							"x.bin",
+							"x.bin",
+							null,
+							"bin",
+							large,
+							"hash",
+							time));
+			return session.insertUsage(
+					FileUsageMetadata.newUsage(
+							usageUuid,
+							physical.id(),
+							"invoice",
+							"order",
+							"123",
+							"Document",
+							"{}",
+							time));
 		});
 		assertTrue(this.store.wasSaveCommitted(usageUuid));
 		assertEquals(saved, this.store.read(s -> s.findUsageByUuid(usageUuid)).orElseThrow());
@@ -136,9 +171,11 @@ class MongoMetadataStoreTest {
 		var db = this.client.getDatabase(this.database);
 		var physical = db.getCollection("physical_files");
 		var usages = db.getCollection("file_usages");
-		assertEquals(Set.of("_id", "ui", "on", "rp", "ex", "sz", "sh", "st", "ca", "sca"),
+		assertEquals(
+				Set.of("_id", "ui", "on", "rp", "ex", "sz", "sh", "st", "ca", "sca"),
 				Objects.requireNonNull(physical.find().first()).keySet());
-		assertEquals(Set.of("_id", "ui", "pf", "ut", "st", "ca"),
+		assertEquals(
+				Set.of("_id", "ui", "pf", "ut", "st", "ca"),
 				Objects.requireNonNull(usages.find().first()).keySet());
 
 		files.delete(usageId);
@@ -155,7 +192,8 @@ class MongoMetadataStoreTest {
 		var counters = this.client.getDatabase(this.database).getCollection("counters");
 		counters.replaceOne(new Document("_id", "schema"), new Document("_id", "schema").append("version", 1));
 		assertThrows(MetadataException.class, this.store::initialize);
-		assertEquals(new Document("_id", "schema").append("version", 1),
+		assertEquals(
+				new Document("_id", "schema").append("version", 1),
 				counters.find(new Document("_id", "schema")).first());
 	}
 
@@ -166,8 +204,14 @@ class MongoMetadataStoreTest {
 		var second = PocketFiles.createWithStore(config, new MongoMetadataStore(this.client, this.database));
 		var start = new CountDownLatch(1);
 		try (var pool = Executors.newFixedThreadPool(2)) {
-			var left = pool.submit(() -> { start.await(); return first.save(command()); });
-			var right = pool.submit(() -> { start.await(); return second.save(command()); });
+			var left = pool.submit(() -> {
+				start.await();
+				return first.save(command());
+			});
+			var right = pool.submit(() -> {
+				start.await();
+				return second.save(command());
+			});
 			start.countDown();
 			var one = left.get(10, TimeUnit.SECONDS);
 			var two = right.get(10, TimeUnit.SECONDS);
@@ -197,9 +241,18 @@ class MongoMetadataStoreTest {
 		UUID usageUuid = UUID.randomUUID();
 		try (var pool = Executors.newFixedThreadPool(2)) {
 			var write = pool.submit(() -> this.store.inTransaction(session -> {
-				var physical = session.insertPhysical(PhysicalFileMetadata.newFile(UUID.randomUUID(), "x",
-						"x", null, null, 1, "x", 1));
-				session.insertUsage(FileUsageMetadata.newUsage(usageUuid, physical.id(), null, null, null, null, null, 1));
+				var physical = session.insertPhysical(
+						PhysicalFileMetadata.newFile(
+								UUID.randomUUID(),
+								"x",
+								"x",
+								null,
+								null,
+								1,
+								"x",
+								1));
+				session.insertUsage(
+						FileUsageMetadata.newUsage(usageUuid, physical.id(), null, null, null, null, null, 1));
 				published.countDown();
 				try {
 					assertTrue(finish.await(5, TimeUnit.SECONDS));
@@ -229,8 +282,10 @@ class MongoMetadataStoreTest {
 		var saved = files.save(command());
 		var usageId = saved.fileUsageMetadata().uuid();
 		files.delete(usageId);
-		this.store.inTransaction(session -> session.claimPhysicalPurge(saved.physicalFileMetadata().id(),
-				saved.physicalFileMetadata().createdAt() + 1));
+		this.store.inTransaction(
+				session -> session.claimPhysicalPurge(
+						saved.physicalFileMetadata().id(),
+						saved.physicalFileMetadata().createdAt() + 1));
 
 		var reopened = PocketFiles.createWithStore(config, new MongoMetadataStore(this.client, this.database));
 		assertTrue(Files.exists(saved.storedFile().absolutePath()));
@@ -277,7 +332,8 @@ class MongoMetadataStoreTest {
 
 	@Test
 	void rejectsUnknownSchemaVersion() {
-		this.client.getDatabase(this.database).getCollection("counters").updateOne(new Document("_id", "schema"),
+		this.client.getDatabase(this.database).getCollection("counters").updateOne(
+				new Document("_id", "schema"),
 				new Document("$set", new Document("v", 99)));
 		var failure = assertThrows(MetadataException.class, this.store::initialize);
 		assertTrue(failure.getMessage().contains("schema version"));
@@ -288,6 +344,6 @@ class MongoMetadataStoreTest {
 	 */
 
 	private static SaveFileCommand command() {
-		return SaveFileCommand.at(new ByteArrayInputStream(new byte[] {97, 98, 99}), "test.bin");
+		return SaveFileCommand.at(new ByteArrayInputStream(new byte[]{97, 98, 99}), "test.bin");
 	}
 }

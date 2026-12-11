@@ -212,7 +212,8 @@ class FileOpenServiceTest {
 
 	private TestContext createTestContext() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(
+				storageDirectories.getDatabasePath());
 
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 

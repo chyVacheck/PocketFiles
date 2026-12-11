@@ -52,7 +52,8 @@ public final class FileExtensionExtractor {
 	 *         represents a hidden file or ends with a dot
 	 */
 	public static String extract(String originalName) {
-		if (originalName == null || originalName.isBlank()) {
+		if (originalName == null
+				|| originalName.isBlank()) {
 			return null;
 		}
 

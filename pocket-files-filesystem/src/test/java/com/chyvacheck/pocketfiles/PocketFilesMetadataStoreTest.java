@@ -115,8 +115,9 @@ class PocketFilesMetadataStoreTest {
 
 		@Override
 		public Optional<PhysicalFileMetadata> findPhysicalByHashAndSize(String sha256, long sizeBytes) {
-			return Optional.ofNullable(this.physical).filter(value ->
-					value.sha256().equals(sha256) && value.sizeBytes() == sizeBytes);
+			return Optional.ofNullable(this.physical).filter(
+					value -> value.sha256().equals(sha256)
+							&& value.sizeBytes() == sizeBytes);
 		}
 
 		@Override
@@ -126,9 +127,19 @@ class PocketFilesMetadataStoreTest {
 
 		@Override
 		public PhysicalFileMetadata insertPhysical(PhysicalFileMetadata value) {
-			this.physical = PhysicalFileMetadata.at(1L, value.uuid(), value.originalName(), value.relativePath(),
-					value.mimeType(), value.extension(), value.sizeBytes(), value.sha256(),
-					value.status(), value.createdAt(), value.statusChangedAt(), value.deletedAt());
+			this.physical = PhysicalFileMetadata.at(
+					1L,
+					value.uuid(),
+					value.originalName(),
+					value.relativePath(),
+					value.mimeType(),
+					value.extension(),
+					value.sizeBytes(),
+					value.sha256(),
+					value.status(),
+					value.createdAt(),
+					value.statusChangedAt(),
+					value.deletedAt());
 			return this.physical;
 		}
 
@@ -139,9 +150,18 @@ class PocketFilesMetadataStoreTest {
 
 		@Override
 		public FileUsageMetadata insertUsage(FileUsageMetadata value) {
-			this.usage = FileUsageMetadata.at(1L, value.uuid(), value.physicalFileId(), value.usageType(),
-					value.ownerType(), value.ownerId(), value.displayName(), value.metadataJson(),
-					value.status(), value.createdAt(), value.deletedAt());
+			this.usage = FileUsageMetadata.at(
+					1L,
+					value.uuid(),
+					value.physicalFileId(),
+					value.usageType(),
+					value.ownerType(),
+					value.ownerId(),
+					value.displayName(),
+					value.metadataJson(),
+					value.status(),
+					value.createdAt(),
+					value.deletedAt());
 			return this.usage;
 		}
 

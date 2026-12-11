@@ -44,7 +44,8 @@ class DateFilePathLayoutTest {
 	@Test
 	void shouldThrowExceptionWhenDirectoryDepthIsNull() {
 		// Act + Assert
-		NullPointerException exception = assertThrows(NullPointerException.class,
+		NullPointerException exception = assertThrows(
+				NullPointerException.class,
 				() -> DateFilePathLayout.at(null));
 
 		assertEquals("directoryDepth must not be null", exception.getMessage());

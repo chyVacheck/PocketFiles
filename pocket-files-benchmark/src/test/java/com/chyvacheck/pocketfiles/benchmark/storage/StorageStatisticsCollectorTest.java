@@ -79,8 +79,9 @@ class StorageStatisticsCollectorTest {
 
 		assertTrue(statistics.databaseSizeBytes() > 0);
 
-		assertTrue(statistics.totalStorageSizeBytes() >= statistics.databaseSizeBytes()
-				+ statistics.logicalContentSizeBytes());
+		assertTrue(
+				statistics.totalStorageSizeBytes() >= statistics.databaseSizeBytes()
+						+ statistics.logicalContentSizeBytes());
 
 		// The files root and two SHA-256 directory branches:
 		// files/, f5/, f5/a/, 16/, 16/a/.

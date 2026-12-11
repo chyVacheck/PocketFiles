@@ -184,10 +184,12 @@ public record Sha256FilePathLayout(List<Integer> segmentLengths) implements File
 		int totalLength = 0;
 
 		for (int index = 0; index < segmentLengths.size(); index++) {
-			Integer segmentLength = Objects.requireNonNull(segmentLengths.get(index),
+			Integer segmentLength = Objects.requireNonNull(
+					segmentLengths.get(index),
 					"segmentLength at index " + index + " must not be null");
 
-			if (segmentLength < MIN_SEGMENT_LENGTH || segmentLength > MAX_SEGMENT_LENGTH) {
+			if (segmentLength < MIN_SEGMENT_LENGTH
+					|| segmentLength > MAX_SEGMENT_LENGTH) {
 
 				throw new IllegalArgumentException(
 						"segmentLength at index "

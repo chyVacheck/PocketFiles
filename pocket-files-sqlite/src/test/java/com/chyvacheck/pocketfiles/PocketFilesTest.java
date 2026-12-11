@@ -204,7 +204,8 @@ class PocketFilesTest {
 
 		assertEquals(firstResult.physicalFileMetadata().id(), secondResult.physicalFileMetadata().id());
 		assertEquals(firstResult.physicalFileMetadata().uuid(), secondResult.physicalFileMetadata().uuid());
-		assertEquals(firstResult.physicalFileMetadata().relativePath(),
+		assertEquals(
+				firstResult.physicalFileMetadata().relativePath(),
 				secondResult.physicalFileMetadata().relativePath());
 		assertEquals(firstResult.storedFile().absolutePath(), secondResult.storedFile().absolutePath());
 
@@ -229,7 +230,8 @@ class PocketFilesTest {
 
 		assertNotEquals(firstResult.physicalFileMetadata().id(), secondResult.physicalFileMetadata().id());
 		assertNotEquals(firstResult.physicalFileMetadata().uuid(), secondResult.physicalFileMetadata().uuid());
-		assertNotEquals(firstResult.physicalFileMetadata().relativePath(),
+		assertNotEquals(
+				firstResult.physicalFileMetadata().relativePath(),
 				secondResult.physicalFileMetadata().relativePath());
 		assertNotEquals(firstResult.physicalFileMetadata().sha256(), secondResult.physicalFileMetadata().sha256());
 
@@ -330,7 +332,8 @@ class PocketFilesTest {
 
 		PocketFiles firstPocketFiles = PocketFiles.create(this.createSha256Config(firstBaseDirectory), FIXED_CLOCK);
 
-		PocketFiles secondPocketFiles = PocketFiles.create(this.createSha256Config(secondBaseDirectory),
+		PocketFiles secondPocketFiles = PocketFiles.create(
+				this.createSha256Config(secondBaseDirectory),
 				SECOND_FIXED_CLOCK);
 
 		SaveFileResult firstResult = this.saveFile(
@@ -355,7 +358,8 @@ class PocketFilesTest {
 
 		assertEquals(firstDirectory, secondDirectory);
 
-		assertNotEquals(firstResult.physicalFileMetadata().createdAt(),
+		assertNotEquals(
+				firstResult.physicalFileMetadata().createdAt(),
 				secondResult.physicalFileMetadata().createdAt());
 	}
 

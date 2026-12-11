@@ -117,7 +117,9 @@ public final class TempFileWriter {
 		Objects.requireNonNull(inputStream, "inputStream must not be null");
 		var digest = Sha256Calculator.newDigest();
 		Path tempFilePath = Files.createTempFile(
-				this.storageDirectories.getTempDirectory(), "pocket-files-", ".tmp");
+				this.storageDirectories.getTempDirectory(),
+				"pocket-files-",
+				".tmp");
 
 		try {
 			long sizeBytes = 0;
@@ -128,10 +130,12 @@ public final class TempFileWriter {
 					// One extra byte is enough to distinguish exact size from overflow.
 					int readLimit = remaining < buffer.length ? (int) remaining + 1 : buffer.length;
 					int bytesRead = inputStream.read(buffer, 0, readLimit);
-					if (bytesRead == -1) break;
+					if (bytesRead == -1)
+						break;
 					if (bytesRead == 0) {
 						int next = inputStream.read();
-						if (next == -1) break;
+						if (next == -1)
+							break;
 						buffer[0] = (byte) next;
 						bytesRead = 1;
 					}

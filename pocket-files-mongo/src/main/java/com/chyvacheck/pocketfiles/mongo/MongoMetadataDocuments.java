@@ -35,7 +35,6 @@ import com.chyvacheck.pocketfiles.metadata.status.PhysicalFileStatus;
  */
 final class MongoMetadataDocuments {
 
-
 	/**
 	 * ? === === === Static Fields === === ===
 	 */
@@ -105,11 +104,19 @@ final class MongoMetadataDocuments {
 	 * Reconstructs physical-file metadata from the stored field names and types.
 	 */
 	static PhysicalFileMetadata physical(Document doc) {
-		return PhysicalFileMetadata.at(doc.getLong(ID), readUuid(doc),
-				doc.getString(ORIGINAL_NAME), doc.getString(RELATIVE_PATH), doc.getString(MIME_TYPE),
-				doc.getString(EXTENSION), doc.getLong(SIZE_BYTES), doc.getString(SHA256),
-				PhysicalFileStatus.fromCode(doc.getInteger(STATUS)), doc.getDate(CREATED_AT).getTime(),
-				doc.getDate(STATUS_CHANGED_AT).getTime(), millis(doc.getDate(DELETED_AT)));
+		return PhysicalFileMetadata.at(
+				doc.getLong(ID),
+				readUuid(doc),
+				doc.getString(ORIGINAL_NAME),
+				doc.getString(RELATIVE_PATH),
+				doc.getString(MIME_TYPE),
+				doc.getString(EXTENSION),
+				doc.getLong(SIZE_BYTES),
+				doc.getString(SHA256),
+				PhysicalFileStatus.fromCode(doc.getInteger(STATUS)),
+				doc.getDate(CREATED_AT).getTime(),
+				doc.getDate(STATUS_CHANGED_AT).getTime(),
+				millis(doc.getDate(DELETED_AT)));
 	}
 
 	/**
@@ -131,17 +138,25 @@ final class MongoMetadataDocuments {
 	 * Omits absent optional BSON fields instead of persisting an explicit null.
 	 */
 	private static void appendIfPresent(Document doc, String key, Object value) {
-		if (value != null) doc.append(key, value);
+		if (value != null)
+			doc.append(key, value);
 	}
 
 	/**
 	 * Reconstructs a logical usage and its lifecycle state from BSON.
 	 */
 	static FileUsageMetadata usage(Document doc) {
-		return FileUsageMetadata.at(doc.getLong(ID), readUuid(doc),
-				doc.getLong(PHYSICAL_FILE_ID), doc.getString(USAGE_TYPE), doc.getString(OWNER_TYPE),
-				doc.getString(OWNER_ID), doc.getString(DISPLAY_NAME), doc.getString(METADATA_JSON),
-				FileUsageStatus.fromCode(doc.getInteger(STATUS)), doc.getDate(CREATED_AT).getTime(),
+		return FileUsageMetadata.at(
+				doc.getLong(ID),
+				readUuid(doc),
+				doc.getLong(PHYSICAL_FILE_ID),
+				doc.getString(USAGE_TYPE),
+				doc.getString(OWNER_TYPE),
+				doc.getString(OWNER_ID),
+				doc.getString(DISPLAY_NAME),
+				doc.getString(METADATA_JSON),
+				FileUsageStatus.fromCode(doc.getInteger(STATUS)),
+				doc.getDate(CREATED_AT).getTime(),
 				millis(doc.getDate(DELETED_AT)));
 	}
 
@@ -150,7 +165,8 @@ final class MongoMetadataDocuments {
 	 */
 	private static UUID readUuid(Document doc) {
 		Object value = doc.get(UUID_KEY);
-		if (value instanceof UUID uuid) return uuid;
+		if (value instanceof UUID uuid)
+			return uuid;
 		var binary = (Binary) value;
 		return new BsonBinary(binary.getType(), binary.getData()).asUuid();
 	}

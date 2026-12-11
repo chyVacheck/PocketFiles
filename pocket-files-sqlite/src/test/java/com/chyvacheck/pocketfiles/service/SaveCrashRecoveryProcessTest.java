@@ -50,7 +50,8 @@ class SaveCrashRecoveryProcessTest {
 	 * ? === === === Fields === === ===
 	 */
 
-	@TempDir Path temp;
+	@TempDir
+	Path temp;
 
 	/**
 	 * ? === === === Tests === === ===
@@ -65,7 +66,8 @@ class SaveCrashRecoveryProcessTest {
 
 		assertEquals(1, countFiles(this.temp.resolve("store/.save-recovery")));
 		assertEquals(point != FaultPoint.BEFORE_PUBLISH, Files.isRegularFile(receipt.path()));
-		if (point != FaultPoint.BEFORE_PUBLISH) assertEquals(NEW, Files.readString(receipt.path()));
+		if (point != FaultPoint.BEFORE_PUBLISH)
+			assertEquals(NEW, Files.readString(receipt.path()));
 
 		// Repeat startup to exercise idempotence; the prior usage must remain intact.
 		for (int run = 0; run < 2; run++) {
@@ -85,8 +87,9 @@ class SaveCrashRecoveryProcessTest {
 
 		if (point == FaultPoint.AFTER_COMMIT) {
 			var store = new SqliteMetadataStore(config);
-			long usages = store.read(session -> session.countActiveUsages(
-					session.findUsageByUuid(receipt.usageId()).orElseThrow().physicalFileId()));
+			long usages = store.read(
+					session -> session.countActiveUsages(
+							session.findUsageByUuid(receipt.usageId()).orElseThrow().physicalFileId()));
 			assertEquals(1L, usages, "recovery must not insert a second usage");
 		}
 	}
@@ -99,8 +102,14 @@ class SaveCrashRecoveryProcessTest {
 		try {
 			Path signal = this.temp.resolve("receipt.txt");
 			long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
-			while (!Files.exists(signal) && process.isAlive() && System.nanoTime() < deadline) Thread.sleep(25);
-			assertTrue(process.isAlive() && Files.exists(signal), () -> diagnostic(this.temp.resolve("worker.log")));
+			while (!Files.exists(signal)
+					&& process.isAlive()
+					&& System.nanoTime() < deadline)
+				Thread.sleep(25);
+			assertTrue(
+					process.isAlive()
+							&& Files.exists(signal),
+					() -> diagnostic(this.temp.resolve("worker.log")));
 			var receipt = readReceipt(signal);
 			assertTrue(Files.isRegularFile(receipt.path()));
 
@@ -115,7 +124,8 @@ class SaveCrashRecoveryProcessTest {
 			assertFalse(Files.exists(receipt.path()));
 			assertEquals(0, countFiles(this.temp.resolve("store/.save-recovery")));
 		} finally {
-			if (process.isAlive()) process.destroyForcibly().waitFor(10, TimeUnit.SECONDS);
+			if (process.isAlive())
+				process.destroyForcibly().waitFor(10, TimeUnit.SECONDS);
 		}
 	}
 
@@ -140,7 +150,8 @@ class SaveCrashRecoveryProcessTest {
 		var payload = Files.writeString(unrelated.resolve(UUID.randomUUID() + ".txt"), ORIGINAL);
 		Files.createSymbolicLink(this.temp.resolve("store/files/escape"), unrelated);
 		var root = Files.createDirectories(this.temp.resolve("store/.save-recovery"));
-		var marker = Files.writeString(root.resolve(UUID.randomUUID() + ".intent"),
+		var marker = Files.writeString(
+				root.resolve(UUID.randomUUID() + ".intent"),
 				"1\nescape/" + payload.getFileName() + "\npocket-files-1.tmp\n");
 
 		PocketFiles.create(config);
@@ -159,14 +170,20 @@ class SaveCrashRecoveryProcessTest {
 			assertEquals(FORCED_EXIT, process.exitValue(), () -> diagnostic(this.temp.resolve("worker.log")));
 			return readReceipt(this.temp.resolve("receipt.txt"));
 		} finally {
-			if (process.isAlive()) process.destroyForcibly().waitFor(10, TimeUnit.SECONDS);
+			if (process.isAlive())
+				process.destroyForcibly().waitFor(10, TimeUnit.SECONDS);
 		}
 	}
 
 	private Process startWorker(PocketFilesConfig config, FaultPoint point) throws Exception {
 		var dependencies = new LinkedHashSet<Path>();
-		for (Class<?> type : Arrays.asList(CrashWorker.class, PocketFiles.class, SqliteMetadataStore.class, FileSystemStorage.class,
-				org.sqlite.JDBC.class, Class.forName("org.slf4j.LoggerFactory"))) {
+		for (Class<?> type : Arrays.asList(
+				CrashWorker.class,
+				PocketFiles.class,
+				SqliteMetadataStore.class,
+				FileSystemStorage.class,
+				org.sqlite.JDBC.class,
+				Class.forName("org.slf4j.LoggerFactory"))) {
 			dependencies.add(Path.of(type.getProtectionDomain().getCodeSource().getLocation().toURI()));
 		}
 		String classpath = String.join(File.pathSeparator, dependencies.stream().map(Path::toString).toList());
@@ -190,7 +207,8 @@ class SaveCrashRecoveryProcessTest {
 	}
 
 	private static long countFiles(Path directory) throws IOException {
-		if (!Files.exists(directory)) return 0L;
+		if (!Files.exists(directory))
+			return 0L;
 		try (var paths = Files.walk(directory)) {
 			return paths.filter(Files::isRegularFile).count();
 		}
@@ -231,7 +249,9 @@ class SaveCrashRecoveryProcessTest {
 		}
 	}
 
-	private enum FaultPoint { BEFORE_PUBLISH, AFTER_PUBLISH, AFTER_COMMIT, LIVE_PUBLICATION }
+	private enum FaultPoint {
+		BEFORE_PUBLISH, AFTER_PUBLISH, AFTER_COMMIT, LIVE_PUBLICATION
+	}
 
 	public static final class CrashWorker {
 
@@ -271,7 +291,8 @@ class SaveCrashRecoveryProcessTest {
 					public <T> T inTransaction(WriteWork<T> work) throws MetadataException {
 						var output = sqlite.inTransaction(session -> {
 							var result = work.execute(session);
-							if (point != FaultPoint.AFTER_COMMIT) signalAndStop((SaveFileResult) result, signal, point);
+							if (point != FaultPoint.AFTER_COMMIT)
+								signalAndStop((SaveFileResult) result, signal, point);
 							return result;
 						});
 						signalAndStop((SaveFileResult) output, signal, point);
@@ -283,7 +304,8 @@ class SaveCrashRecoveryProcessTest {
 			throw new AssertionError("Worker did not stop at the requested fault point");
 		}
 
-		private static void signalAndStop(SaveFileResult result, Path signal, FaultPoint point) throws MetadataException {
+		private static void signalAndStop(SaveFileResult result, Path signal, FaultPoint point)
+				throws MetadataException {
 			try {
 				new Receipt(result.fileUsageMetadata().uuid(), result.storedFile().absolutePath()).write(signal);
 				if (point == FaultPoint.LIVE_PUBLICATION) {

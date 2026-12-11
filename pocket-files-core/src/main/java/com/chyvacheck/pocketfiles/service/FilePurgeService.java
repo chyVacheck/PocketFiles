@@ -117,9 +117,10 @@ public final class FilePurgeService {
 
 		// If deletion or finalization fails, the committed claim remains and a retry is safe.
 		long deletedAt = Instant.now(this.clock).toEpochMilli();
-		return this.metadataStore.inTransaction(session -> session.finishPhysicalPurge(
-				physicalFileMetadata.id(),
-				deletedAt));
+		return this.metadataStore.inTransaction(
+				session -> session.finishPhysicalPurge(
+						physicalFileMetadata.id(),
+						deletedAt));
 	}
 
 	// ? helpers
@@ -135,7 +136,8 @@ public final class FilePurgeService {
 	/**
 	 * Resolves the physical record referenced by the usage or reports a missing reference.
 	 */
-	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws MetadataException {
+	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId)
+			throws MetadataException {
 		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}

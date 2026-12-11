@@ -74,28 +74,33 @@ class BenchmarkRunnerTest {
 
 		assertNull(report.failure());
 
-		assertEquals(FILE_COUNT,
+		assertEquals(
+				FILE_COUNT,
 				report
 						.writeStatistics()
 						.plannedOperations());
 
-		assertEquals(FILE_COUNT,
+		assertEquals(
+				FILE_COUNT,
 				report
 						.writeStatistics()
 						.completedOperations());
 
-		assertEquals(READ_OPERATIONS,
+		assertEquals(
+				READ_OPERATIONS,
 				report
 						.readStatistics()
 						.plannedOperations());
 
-		assertEquals(READ_OPERATIONS,
+		assertEquals(
+				READ_OPERATIONS,
 				report
 						.readStatistics()
 						.completedOperations());
 
-		assertEquals((long) FILE_COUNT
-				* FILE_SIZE_BYTES,
+		assertEquals(
+				(long) FILE_COUNT
+						* FILE_SIZE_BYTES,
 				report
 						.writeStatistics()
 						.totalBytesProcessed());
@@ -113,22 +118,26 @@ class BenchmarkRunnerTest {
 
 		assertNotNull(report.environment());
 
-		assertEquals(FILE_COUNT,
+		assertEquals(
+				FILE_COUNT,
 				report
 						.storageStatistics()
 						.physicalFileCount());
 
-		assertEquals(FILE_COUNT,
+		assertEquals(
+				FILE_COUNT,
 				report
 						.storageStatistics()
 						.fileUsageCount());
 
-		assertEquals((long) FILE_COUNT * FILE_SIZE_BYTES,
+		assertEquals(
+				(long) FILE_COUNT * FILE_SIZE_BYTES,
 				report
 						.storageStatistics()
 						.logicalContentSizeBytes());
 
-		assertEquals(FILE_COUNT,
+		assertEquals(
+				FILE_COUNT,
 				report
 						.storageStatistics()
 						.storedFileCount());
@@ -169,23 +178,29 @@ class BenchmarkRunnerTest {
 
 		assertNotNull(report.failure());
 
-		assertTrue(report
-				.failure()
-				.exceptionType()
-				.contains("FileAlreadyExistsException"));
+		assertTrue(
+				report
+						.failure()
+						.exceptionType()
+						.contains("FileAlreadyExistsException"));
 
-		assertEquals(0, report
-				.writeStatistics()
-				.completedOperations());
+		assertEquals(
+				0,
+				report
+						.writeStatistics()
+						.completedOperations());
 
-		assertEquals(0, report
-				.readStatistics()
-				.completedOperations());
+		assertEquals(
+				0,
+				report
+						.readStatistics()
+						.completedOperations());
 
-		assertTrue(!report
-				.failure()
-				.stackTrace()
-				.isBlank());
+		assertTrue(
+				!report
+						.failure()
+						.stackTrace()
+						.isBlank());
 	}
 
 	@Test

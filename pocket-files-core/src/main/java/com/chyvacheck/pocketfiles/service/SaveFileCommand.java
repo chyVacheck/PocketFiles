@@ -95,27 +95,33 @@ public record SaveFileCommand(
 			throw new IllegalArgumentException("originalName must not be blank");
 		}
 
-		if (mimeType != null && mimeType.isBlank()) {
+		if (mimeType != null
+				&& mimeType.isBlank()) {
 			throw new IllegalArgumentException("mimeType must not be blank");
 		}
 
-		if (usageType != null && usageType.isBlank()) {
+		if (usageType != null
+				&& usageType.isBlank()) {
 			throw new IllegalArgumentException("usageType must not be blank");
 		}
 
-		if (ownerType != null && ownerType.isBlank()) {
+		if (ownerType != null
+				&& ownerType.isBlank()) {
 			throw new IllegalArgumentException("ownerType must not be blank");
 		}
 
-		if (ownerId != null && ownerId.isBlank()) {
+		if (ownerId != null
+				&& ownerId.isBlank()) {
 			throw new IllegalArgumentException("ownerId must not be blank");
 		}
 
-		if (displayName != null && displayName.isBlank()) {
+		if (displayName != null
+				&& displayName.isBlank()) {
 			throw new IllegalArgumentException("displayName must not be blank");
 		}
 
-		if (metadataJson != null && metadataJson.isBlank()) {
+		if (metadataJson != null
+				&& metadataJson.isBlank()) {
 			throw new IllegalArgumentException("metadataJson must not be blank");
 		}
 	}

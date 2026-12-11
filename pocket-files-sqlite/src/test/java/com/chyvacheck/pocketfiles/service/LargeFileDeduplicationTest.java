@@ -82,13 +82,17 @@ class LargeFileDeduplicationTest {
 		var input = new GeneratedInput(FILE_SIZE, 0) {
 			@Override
 			public int read(byte[] buffer, int offset, int length) throws IOException {
-				if (remaining <= FILE_SIZE / 2) throw failure;
+				if (remaining <= FILE_SIZE / 2)
+					throw failure;
 				return super.read(buffer, offset, length);
 			}
 		};
 
-		assertSame(failure, assertThrows(IOException.class,
-				() -> pocketFiles.save(SaveFileCommand.at(input, "incomplete.bin"))));
+		assertSame(
+				failure,
+				assertThrows(
+						IOException.class,
+						() -> pocketFiles.save(SaveFileCommand.at(input, "incomplete.bin"))));
 
 		var directories = new StorageDirectories(config);
 		try (var staged = Files.list(directories.getTempDirectory());
@@ -110,7 +114,8 @@ class LargeFileDeduplicationTest {
 			}
 		};
 
-		var error = assertThrows(FileSizeLimitExceededException.class,
+		var error = assertThrows(
+				FileSizeLimitExceededException.class,
 				() -> pocketFiles.save(SaveFileCommand.at(input, "oversize.bin")));
 		assertEquals(65_536, error.getMaxFileSizeBytes());
 		assertEquals(100_000 - 65_537, input.remaining);
@@ -129,9 +134,11 @@ class LargeFileDeduplicationTest {
 		var smallerConfig = PocketFilesConfig.builder().baseDirectory(this.directory)
 				.maxFileSizeBytes(65_535).build();
 		var smaller = PocketFiles.create(smallerConfig);
-		assertEquals(accepted.storedFile().absolutePath(),
+		assertEquals(
+				accepted.storedFile().absolutePath(),
 				smaller.open(accepted.fileUsageMetadata().uuid()).absolutePath());
-		assertThrows(FileSizeLimitExceededException.class,
+		assertThrows(
+				FileSizeLimitExceededException.class,
 				() -> smaller.save(SaveFileCommand.at(new GeneratedInput(65_536, 1), "duplicate.bin")));
 		assertTrue(Files.isRegularFile(accepted.storedFile().absolutePath()));
 	}
@@ -139,13 +146,16 @@ class LargeFileDeduplicationTest {
 	@Test
 	void verifiesZeroNegativeAndDefaultLimits() throws Exception {
 		assertThrows(IllegalArgumentException.class, () -> PocketFilesConfig.builder().maxFileSizeBytes(-1));
-		assertEquals(Long.MAX_VALUE, PocketFilesConfig.builder().baseDirectory(this.directory).build().getMaxFileSizeBytes());
+		assertEquals(
+				Long.MAX_VALUE,
+				PocketFilesConfig.builder().baseDirectory(this.directory).build().getMaxFileSizeBytes());
 
 		var config = PocketFilesConfig.builder().baseDirectory(this.directory).maxFileSizeBytes(0).build();
 		var pocketFiles = PocketFiles.create(config);
 		var empty = pocketFiles.save(SaveFileCommand.at(InputStream.nullInputStream(), "empty.bin"));
 		assertEquals(0, empty.physicalFileMetadata().sizeBytes());
-		assertThrows(FileSizeLimitExceededException.class,
+		assertThrows(
+				FileSizeLimitExceededException.class,
 				() -> pocketFiles.save(SaveFileCommand.at(new GeneratedInput(1, 1), "nonempty.bin")));
 	}
 
@@ -170,7 +180,8 @@ class LargeFileDeduplicationTest {
 		assertFalse(Files.isSameFile(source, reopened.absolutePath()));
 		assertEquals(size, reopened.physicalFileMetadata().sizeBytes());
 		assertEquals(size, Files.size(reopened.absolutePath()));
-		assertEquals("a37448ae20b50e2fe51b6668e48bfc3c1376f745194f37f3f7ae6fa0ebd3f1cf",
+		assertEquals(
+				"a37448ae20b50e2fe51b6668e48bfc3c1376f745194f37f3f7ae6fa0ebd3f1cf",
 				reopened.physicalFileMetadata().sha256());
 		assertEquals(-1, Files.mismatch(source, reopened.absolutePath()));
 		try (var staged = Files.list(new StorageDirectories(config).getTempDirectory())) {
@@ -220,19 +231,23 @@ class LargeFileDeduplicationTest {
 
 		@Override
 		public int read() {
-			if (this.remaining == 0) return -1;
+			if (this.remaining == 0)
+				return -1;
 			return --this.remaining == 0 ? this.lastByte : 0;
 		}
 
 		@Override
 		public int read(byte[] buffer, int offset, int length) throws IOException {
-			if (length == 0) return 0;
-			if (this.remaining == 0) return -1;
+			if (length == 0)
+				return 0;
+			if (this.remaining == 0)
+				return -1;
 			this.maxRequested = Math.max(this.maxRequested, length);
 			int count = (int) Math.min(length, this.remaining);
 			Arrays.fill(buffer, offset, offset + count, (byte) 0);
 			this.remaining -= count;
-			if (this.remaining == 0) buffer[offset + count - 1] = (byte) this.lastByte;
+			if (this.remaining == 0)
+				buffer[offset + count - 1] = (byte) this.lastByte;
 			return count;
 		}
 	}

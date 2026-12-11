@@ -134,7 +134,8 @@ public final class FileSystemStorage implements ContentStorage {
 	@Override
 	public Path requireExisting(String relativePath) throws IOException {
 		var path = this.resolve(relativePath);
-		if (!Files.isRegularFile(path)) throw new NoSuchFileException(path.toString());
+		if (!Files.isRegularFile(path))
+			throw new NoSuchFileException(path.toString());
 		return path;
 	}
 
@@ -143,9 +144,12 @@ public final class FileSystemStorage implements ContentStorage {
 	 */
 	@Override
 	public void requireReusable(StoredFile stored) throws IOException {
-		var attributes = Files.readAttributes(stored.absolutePath(), BasicFileAttributes.class,
+		var attributes = Files.readAttributes(
+				stored.absolutePath(),
+				BasicFileAttributes.class,
 				LinkOption.NOFOLLOW_LINKS);
-		if (!attributes.isRegularFile() || attributes.size() != stored.sizeBytes()) {
+		if (!attributes.isRegularFile()
+				|| attributes.size() != stored.sizeBytes()) {
 			throw new IOException("Stored content is not a regular file of the recorded size");
 		}
 	}

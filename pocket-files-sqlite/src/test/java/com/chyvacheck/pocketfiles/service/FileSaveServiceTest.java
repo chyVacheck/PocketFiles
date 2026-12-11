@@ -396,19 +396,22 @@ class FileSaveServiceTest {
 	}
 
 	@Test
-	void shouldNotCreateUsageWhenDeduplicationTargetIsMissingOrTruncated() throws IOException, SQLException, MetadataException {
+	void shouldNotCreateUsageWhenDeduplicationTargetIsMissingOrTruncated()
+			throws IOException, SQLException, MetadataException {
 		var database = this.createInitializedDatabaseConnectionFactory();
 		var service = this.createFileSaveService(database);
 		var first = this.saveFile(service, CONTENT, ORIGINAL_NAME);
 		var storedPath = first.storedFile().absolutePath();
 		Files.delete(storedPath);
 
-		var missing = assertThrows(IOException.class,
+		var missing = assertThrows(
+				IOException.class,
 				() -> this.saveFile(service, CONTENT, DIFFERENT_ORIGINAL_NAME));
 		assertTrue(missing.getMessage().contains("Cannot reuse stored content"));
 
 		Files.createFile(storedPath);
-		var truncated = assertThrows(IOException.class,
+		var truncated = assertThrows(
+				IOException.class,
 				() -> this.saveFile(service, CONTENT, DIFFERENT_ORIGINAL_NAME));
 		assertTrue(truncated.getMessage().contains("Cannot reuse stored content"));
 
@@ -478,7 +481,8 @@ class FileSaveServiceTest {
 	}
 
 	@Test
-	void shouldMarkOrphanedPhysicalFileAsActiveWhenSavingSameContent() throws IOException, SQLException, MetadataException {
+	void shouldMarkOrphanedPhysicalFileAsActiveWhenSavingSameContent()
+			throws IOException, SQLException, MetadataException {
 
 		DatabaseConnectionFactory databaseConnectionFactory = this.createInitializedDatabaseConnectionFactory();
 
@@ -734,7 +738,8 @@ class FileSaveServiceTest {
 	}
 
 	private SqliteMetadataStore createMetadataStore() {
-		return new SqliteMetadataStore(new DatabaseConnectionFactory(this.createStorageDirectories().getDatabasePath()));
+		return new SqliteMetadataStore(
+				new DatabaseConnectionFactory(this.createStorageDirectories().getDatabasePath()));
 	}
 
 	private PocketFilesConfig createSha256Config() {

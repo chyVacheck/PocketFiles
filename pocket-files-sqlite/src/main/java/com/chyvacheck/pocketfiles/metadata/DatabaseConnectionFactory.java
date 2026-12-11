@@ -95,7 +95,8 @@ public final class DatabaseConnectionFactory {
 			try {
 				connection.close();
 			} catch (SQLException | RuntimeException | Error cleanup) {
-				if (cleanup != failure) failure.addSuppressed(cleanup);
+				if (cleanup != failure)
+					failure.addSuppressed(cleanup);
 			}
 			throw failure;
 		}

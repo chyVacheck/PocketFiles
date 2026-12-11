@@ -100,7 +100,8 @@ public final class FileOpenService {
 	/**
 	 * Resolves the physical record referenced by the usage or reports a missing reference.
 	 */
-	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId) throws MetadataException {
+	private PhysicalFileMetadata findPhysicalFile(MetadataSession session, long physicalFileId)
+			throws MetadataException {
 		return session.findPhysicalById(physicalFileId)
 				.orElseThrow(() -> new IllegalArgumentException("Physical file not found: " + physicalFileId));
 	}

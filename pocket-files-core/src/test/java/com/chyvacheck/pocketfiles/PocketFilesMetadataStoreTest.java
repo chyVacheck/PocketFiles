@@ -38,8 +38,10 @@ class PocketFilesMetadataStoreTest {
 	@Test
 	void namesRequiredContentAdapterWhenNoProviderIsInstalled() {
 		var config = PocketFilesConfig.builder().baseDirectory(this.directory).build();
-		var store = (MetadataStore) Proxy.newProxyInstance(MetadataStore.class.getClassLoader(),
-				new Class<?>[]{MetadataStore.class}, (proxy, method, args) -> {
+		var store = (MetadataStore) Proxy.newProxyInstance(
+				MetadataStore.class.getClassLoader(),
+				new Class<?>[]{MetadataStore.class},
+				(proxy, method, args) -> {
 					throw new AssertionError("Metadata adapter must not be used: " + method.getName());
 				});
 		var failure = assertThrows(IllegalStateException.class, () -> PocketFiles.createWithStore(config, store));

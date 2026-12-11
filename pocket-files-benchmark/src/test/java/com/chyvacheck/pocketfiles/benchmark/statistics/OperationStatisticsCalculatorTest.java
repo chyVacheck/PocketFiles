@@ -213,7 +213,7 @@ class OperationStatisticsCalculatorTest {
 						1,
 						1,
 						0,
-						new long[] { 1 },
+						new long[]{1},
 						1));
 
 		assertEquals(

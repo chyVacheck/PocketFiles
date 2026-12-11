@@ -43,7 +43,8 @@ class PhysicalFileStatusTest {
 
 	@Test
 	void shouldThrowExceptionWhenCodeIsUnknown() {
-		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+		IllegalArgumentException exception = assertThrows(
+				IllegalArgumentException.class,
 				() -> PhysicalFileStatus.fromCode(7));
 
 		assertEquals("Unknown physical file status code: 7", exception.getMessage());

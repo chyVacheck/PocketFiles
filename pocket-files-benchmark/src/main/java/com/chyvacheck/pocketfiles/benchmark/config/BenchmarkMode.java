@@ -37,7 +37,8 @@ public enum BenchmarkMode {
 	 * @throws IllegalArgumentException if the value is unsupported
 	 */
 	public static BenchmarkMode fromValue(String value) {
-		if (value == null || value.isBlank()) {
+		if (value == null
+				|| value.isBlank()) {
 			throw new IllegalArgumentException(
 					"Benchmark mode must not be blank");
 		}

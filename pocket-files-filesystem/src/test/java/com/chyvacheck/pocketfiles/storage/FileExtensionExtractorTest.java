@@ -15,88 +15,88 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class FileExtensionExtractorTest {
 
-    /**
-     * ? === === === Tests === === ===
-     */
+	/**
+	 * ? === === === Tests === === ===
+	 */
 
-    @Test
-    void shouldExtractExtension() {
-        // Act
-        String extension = FileExtensionExtractor.extract("photo.png");
+	@Test
+	void shouldExtractExtension() {
+		// Act
+		String extension = FileExtensionExtractor.extract("photo.png");
 
-        // Assert
-        assertEquals("png", extension);
-    }
+		// Assert
+		assertEquals("png", extension);
+	}
 
-    @Test
-    void shouldConvertExtensionToLowerCase() {
-        // Act
-        String extension = FileExtensionExtractor.extract("document.PDF");
+	@Test
+	void shouldConvertExtensionToLowerCase() {
+		// Act
+		String extension = FileExtensionExtractor.extract("document.PDF");
 
-        // Assert
-        assertEquals("pdf", extension);
-    }
+		// Assert
+		assertEquals("pdf", extension);
+	}
 
-    @Test
-    void shouldExtractExtensionAfterLastDot() {
-        // Act
-        String extension = FileExtensionExtractor.extract("archive.tar.gz");
+	@Test
+	void shouldExtractExtensionAfterLastDot() {
+		// Act
+		String extension = FileExtensionExtractor.extract("archive.tar.gz");
 
-        // Assert
-        assertEquals("gz", extension);
-    }
+		// Assert
+		assertEquals("gz", extension);
+	}
 
-    @Test
-    void shouldReturnNullWhenFileHasNoExtension() {
-        // Act
-        String extension = FileExtensionExtractor.extract("file");
+	@Test
+	void shouldReturnNullWhenFileHasNoExtension() {
+		// Act
+		String extension = FileExtensionExtractor.extract("file");
 
-        // Assert
-        assertNull(extension);
-    }
+		// Assert
+		assertNull(extension);
+	}
 
-    @Test
-    void shouldReturnNullWhenFileNameIsHiddenFileWithoutExtension() {
-        // Act
-        String extension = FileExtensionExtractor.extract(".env");
+	@Test
+	void shouldReturnNullWhenFileNameIsHiddenFileWithoutExtension() {
+		// Act
+		String extension = FileExtensionExtractor.extract(".env");
 
-        // Assert
-        assertNull(extension);
-    }
+		// Assert
+		assertNull(extension);
+	}
 
-    @Test
-    void shouldReturnNullWhenFileNameEndsWithDot() {
-        // Act
-        String extension = FileExtensionExtractor.extract("file.");
+	@Test
+	void shouldReturnNullWhenFileNameEndsWithDot() {
+		// Act
+		String extension = FileExtensionExtractor.extract("file.");
 
-        // Assert
-        assertNull(extension);
-    }
+		// Assert
+		assertNull(extension);
+	}
 
-    @Test
-    void shouldReturnNullWhenOriginalNameIsNull() {
-        // Act
-        String extension = FileExtensionExtractor.extract(null);
+	@Test
+	void shouldReturnNullWhenOriginalNameIsNull() {
+		// Act
+		String extension = FileExtensionExtractor.extract(null);
 
-        // Assert
-        assertNull(extension);
-    }
+		// Assert
+		assertNull(extension);
+	}
 
-    @Test
-    void shouldReturnNullWhenOriginalNameIsBlank() {
-        // Act
-        String extension = FileExtensionExtractor.extract("   ");
+	@Test
+	void shouldReturnNullWhenOriginalNameIsBlank() {
+		// Act
+		String extension = FileExtensionExtractor.extract("   ");
 
-        // Assert
-        assertNull(extension);
-    }
+		// Assert
+		assertNull(extension);
+	}
 
-    @Test
-    void shouldTrimOriginalNameBeforeExtractingExtension() {
-        // Act
-        String extension = FileExtensionExtractor.extract(" photo.PNG ");
+	@Test
+	void shouldTrimOriginalNameBeforeExtractingExtension() {
+		// Act
+		String extension = FileExtensionExtractor.extract(" photo.PNG ");
 
-        // Assert
-        assertEquals("png", extension);
-    }
+		// Assert
+		assertEquals("png", extension);
+	}
 }

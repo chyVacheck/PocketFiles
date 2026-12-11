@@ -158,10 +158,12 @@ class FilePurgeServiceTest {
 		var purge = PocketFiles.createWithStore(config, new InterceptedStore(new SqliteMetadataStore(config)) {
 			@Override
 			void afterWrite(int transaction) throws MetadataException {
-				if (transaction != 1) return;
+				if (transaction != 1)
+					return;
 				committed.countDown();
 				try {
-					if (!proceed.await(5, TimeUnit.SECONDS)) throw new MetadataException("Timed out waiting for test");
+					if (!proceed.await(5, TimeUnit.SECONDS))
+						throw new MetadataException("Timed out waiting for test");
 				} catch (InterruptedException interrupted) {
 					Thread.currentThread().interrupt();
 					throw new MetadataException("Interrupted test", interrupted);
@@ -197,7 +199,8 @@ class FilePurgeServiceTest {
 		var faulty = PocketFiles.createWithStore(config, new InterceptedStore(new SqliteMetadataStore(config)) {
 			@Override
 			void beforeWrite(int transaction) throws MetadataException {
-				if (transaction == 2) throw new MetadataException("Simulated interruption before finalization");
+				if (transaction == 2)
+					throw new MetadataException("Simulated interruption before finalization");
 			}
 		});
 		assertThrows(MetadataException.class, () -> faulty.purge(usage));
@@ -236,8 +239,10 @@ class FilePurgeServiceTest {
 	 */
 
 	private static SaveFileResult saveSample(PocketFiles files) throws IOException, MetadataException {
-		return files.save(SaveFileCommand.at(
-				new ByteArrayInputStream("Purge race".getBytes(StandardCharsets.UTF_8)), "race.txt"));
+		return files.save(
+				SaveFileCommand.at(
+						new ByteArrayInputStream("Purge race".getBytes(StandardCharsets.UTF_8)),
+						"race.txt"));
 	}
 
 	/**
@@ -335,7 +340,8 @@ class FilePurgeServiceTest {
 
 		assertEquals("Transaction failed", exception.getMessage());
 		assertEquals(IllegalStateException.class, exception.getCause().getClass());
-		assertEquals("File usage must be deleted before purge: " + activeFileUsage.uuid(),
+		assertEquals(
+				"File usage must be deleted before purge: " + activeFileUsage.uuid(),
 				exception.getCause().getMessage());
 	}
 
@@ -351,7 +357,8 @@ class FilePurgeServiceTest {
 
 		assertEquals("Transaction failed", exception.getMessage());
 		assertEquals(IllegalStateException.class, exception.getCause().getClass());
-		assertEquals("Physical file must be orphaned before purge: " + PHYSICAL_FILE_UUID,
+		assertEquals(
+				"Physical file must be orphaned before purge: " + PHYSICAL_FILE_UUID,
 				exception.getCause().getMessage());
 	}
 
@@ -367,7 +374,8 @@ class FilePurgeServiceTest {
 
 		assertEquals("Transaction failed", exception.getMessage());
 		assertEquals(IllegalStateException.class, exception.getCause().getClass());
-		assertEquals("Cannot purge physical file with active usages: " + PHYSICAL_FILE_UUID,
+		assertEquals(
+				"Cannot purge physical file with active usages: " + PHYSICAL_FILE_UUID,
 				exception.getCause().getMessage());
 	}
 
@@ -442,7 +450,8 @@ class FilePurgeServiceTest {
 
 	private TestContext createTestContext() throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(
+				storageDirectories.getDatabasePath());
 
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 

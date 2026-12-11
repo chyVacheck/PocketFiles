@@ -33,7 +33,8 @@ class FilePathLayoutTypeTest {
 
 	@Test
 	void shouldThrowExceptionWhenCodeIsUnknown() {
-		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+		IllegalArgumentException exception = assertThrows(
+				IllegalArgumentException.class,
 				() -> FilePathLayoutType.fromCode(3));
 
 		assertEquals("Unknown file path layout type code: 3", exception.getMessage());

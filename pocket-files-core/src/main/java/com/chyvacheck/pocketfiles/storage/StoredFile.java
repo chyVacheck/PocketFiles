@@ -81,7 +81,8 @@ public record StoredFile(
 			throw new IllegalArgumentException("relativePath must not be blank");
 		}
 
-		if (extension != null && extension.isBlank()) {
+		if (extension != null
+				&& extension.isBlank()) {
 			throw new IllegalArgumentException("extension must not be blank");
 		}
 
@@ -116,7 +117,8 @@ public record StoredFile(
 	 *                                  {@code extension} is blank when present or
 	 *                                  {@code sizeBytes} is negative
 	 */
-	public static StoredFile at(UUID uuid,
+	public static StoredFile at(
+			UUID uuid,
 			String originalName,
 			String relativePath,
 			String extension,

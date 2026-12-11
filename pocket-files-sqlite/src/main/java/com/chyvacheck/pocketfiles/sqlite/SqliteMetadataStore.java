@@ -113,11 +113,13 @@ public final class SqliteMetadataStore implements MetadataStore {
 		} catch (CallbackFailure failure) {
 			var original = failure.getCause();
 			if (original instanceof MetadataException metadata) {
-				for (var suppressed : failure.getSuppressed()) metadata.addSuppressed(suppressed);
+				for (var suppressed : failure.getSuppressed())
+					metadata.addSuppressed(suppressed);
 				throw metadata;
 			}
 			var metadata = new MetadataException("Transaction failed", original);
-			for (var suppressed : failure.getSuppressed()) metadata.addSuppressed(suppressed);
+			for (var suppressed : failure.getSuppressed())
+				metadata.addSuppressed(suppressed);
 			throw metadata;
 		} catch (SQLException failure) {
 			throw new MetadataException("SQLite metadata transaction failed", failure);
@@ -212,8 +214,11 @@ public final class SqliteMetadataStore implements MetadataStore {
 		 * Finds the reusable physical record for a SHA-256 digest and byte length.
 		 */
 		@Override
-		public Optional<PhysicalFileMetadata> findPhysicalByHashAndSize(String sha256, long sizeBytes) throws MetadataException {
-			return sql("SQLite findBySha256AndSizeBytes", () -> physical.findBySha256AndSizeBytes(this.connection, sha256, sizeBytes));
+		public Optional<PhysicalFileMetadata> findPhysicalByHashAndSize(String sha256, long sizeBytes)
+				throws MetadataException {
+			return sql(
+					"SQLite findBySha256AndSizeBytes",
+					() -> physical.findBySha256AndSizeBytes(this.connection, sha256, sizeBytes));
 		}
 
 		/**
@@ -301,7 +306,9 @@ public final class SqliteMetadataStore implements MetadataStore {
 		 */
 		@Override
 		public long countActiveUsages(long physicalFileId) throws MetadataException {
-			return sql("SQLite countActiveByPhysicalFileId", () -> usage.countActiveByPhysicalFileId(this.connection, physicalFileId));
+			return sql(
+					"SQLite countActiveByPhysicalFileId",
+					() -> usage.countActiveByPhysicalFileId(this.connection, physicalFileId));
 		}
 	}
 }

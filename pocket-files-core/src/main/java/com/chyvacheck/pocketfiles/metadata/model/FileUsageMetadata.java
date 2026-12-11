@@ -122,19 +122,23 @@ public record FileUsageMetadata(
 			throw new IllegalArgumentException("usageType must not be blank");
 		}
 
-		if (ownerType != null && ownerType.isBlank()) {
+		if (ownerType != null
+				&& ownerType.isBlank()) {
 			throw new IllegalArgumentException("ownerType must not be blank");
 		}
 
-		if (ownerId != null && ownerId.isBlank()) {
+		if (ownerId != null
+				&& ownerId.isBlank()) {
 			throw new IllegalArgumentException("ownerId must not be blank");
 		}
 
-		if (displayName != null && displayName.isBlank()) {
+		if (displayName != null
+				&& displayName.isBlank()) {
 			throw new IllegalArgumentException("displayName must not be blank");
 		}
 
-		if (metadataJson != null && metadataJson.isBlank()) {
+		if (metadataJson != null
+				&& metadataJson.isBlank()) {
 			throw new IllegalArgumentException("metadataJson must not be blank");
 		}
 
@@ -142,7 +146,8 @@ public record FileUsageMetadata(
 			throw new IllegalArgumentException("createdAt must not be negative");
 		}
 
-		if (deletedAt != null && deletedAt < 0) {
+		if (deletedAt != null
+				&& deletedAt < 0) {
 			throw new IllegalArgumentException("deletedAt must not be negative");
 		}
 	}
@@ -258,7 +263,8 @@ public record FileUsageMetadata(
 	 * @return the normalized usage type
 	 */
 	private static String normalizeUsageType(String usageType) {
-		if (usageType == null || usageType.isBlank()) {
+		if (usageType == null
+				|| usageType.isBlank()) {
 			return DEFAULT_USAGE_TYPE;
 		}
 

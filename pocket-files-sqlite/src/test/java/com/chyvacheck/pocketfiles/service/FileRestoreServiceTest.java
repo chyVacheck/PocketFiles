@@ -197,7 +197,8 @@ class FileRestoreServiceTest {
 	}
 
 	@Test
-	void shouldMarkOrphanedPhysicalFileAsActiveWhenRestoringDeletedFileUsage() throws IOException, SQLException, MetadataException {
+	void shouldMarkOrphanedPhysicalFileAsActiveWhenRestoringDeletedFileUsage()
+			throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 		FileUsageMetadata deletedMetadata = this.insertDeletedFileUsage(context.databaseConnectionFactory());
 
@@ -223,7 +224,8 @@ class FileRestoreServiceTest {
 	 * ? === === === Methods === === ===
 	 */
 
-	private FileRestoreService createInitializedFileRestoreService() throws IOException, SQLException, MetadataException {
+	private FileRestoreService createInitializedFileRestoreService()
+			throws IOException, SQLException, MetadataException {
 		TestContext context = this.createTestContext();
 
 		return context.fileRestoreService();
@@ -321,9 +323,11 @@ class FileRestoreServiceTest {
 				CREATED_AT);
 	}
 
-	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException, SQLException, MetadataException {
+	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory()
+			throws IOException, SQLException, MetadataException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(
+				storageDirectories.getDatabasePath());
 
 		new MetadataSchemaInitializer(databaseConnectionFactory).initialize();
 

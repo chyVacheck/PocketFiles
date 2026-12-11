@@ -33,7 +33,8 @@ class FileUsageStatusTest {
 
 	@Test
 	void shouldThrowExceptionWhenCodeIsUnknown() {
-		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+		IllegalArgumentException exception = assertThrows(
+				IllegalArgumentException.class,
 				() -> FileUsageStatus.fromCode(3));
 
 		assertEquals("Unknown file usage status code: 3", exception.getMessage());

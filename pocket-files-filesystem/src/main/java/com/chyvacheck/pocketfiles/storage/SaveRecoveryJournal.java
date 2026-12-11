@@ -75,17 +75,25 @@ public final class SaveRecoveryJournal {
 		Path root = this.directories.getBaseDirectory().resolve(DIRECTORY);
 		Files.createDirectories(root);
 		Path marker = root.toRealPath().resolve(usageId + SUFFIX);
-		if (!LOCAL_LEASES.add(marker)) throw new IOException("Save recovery receipt is already in use");
+		if (!LOCAL_LEASES.add(marker))
+			throw new IOException("Save recovery receipt is already in use");
 		FileChannel channel = null;
 		try {
-			channel = FileChannel.open(marker, StandardOpenOption.CREATE_NEW,
-					StandardOpenOption.READ, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+			channel = FileChannel.open(
+					marker,
+					StandardOpenOption.CREATE_NEW,
+					StandardOpenOption.READ,
+					StandardOpenOption.WRITE,
+					LinkOption.NOFOLLOW_LINKS);
 			// A recovery process that sees the just-created, empty marker leaves it alone.
 			FileLock lock = channel.lock();
-			var bytes = StandardCharsets.UTF_8.encode("1\n" + candidate.relativePath() + "\n"
-					+ staged.tempFilePath().getFileName() + "\n");
-			if (bytes.remaining() > MAX_ENTRY_BYTES) throw new IOException("Save recovery record is too large");
-			while (bytes.hasRemaining()) channel.write(bytes);
+			var bytes = StandardCharsets.UTF_8.encode(
+					"1\n" + candidate.relativePath() + "\n"
+							+ staged.tempFilePath().getFileName() + "\n");
+			if (bytes.remaining() > MAX_ENTRY_BYTES)
+				throw new IOException("Save recovery record is too large");
+			while (bytes.hasRemaining())
+				channel.write(bytes);
 			channel.force(true);
 			return new Lease(marker, channel, lock);
 		} catch (IOException | RuntimeException failure) {
@@ -108,17 +116,22 @@ public final class SaveRecoveryJournal {
 	 */
 	public void recover(MetadataStore metadataStore) throws IOException {
 		Path root = this.directories.getBaseDirectory().resolve(DIRECTORY);
-		if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) return;
+		if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS))
+			return;
 
 		try (var entries = Files.newDirectoryStream(root.toRealPath(), "*" + SUFFIX)) {
 			for (Path marker : entries) {
-				if (!LOCAL_LEASES.add(marker)) continue;
+				if (!LOCAL_LEASES.add(marker))
+					continue;
 				try {
 					this.recoverOne(metadataStore, marker);
 				} catch (NoSuchFileException | OverlappingFileLockException ignored) {
 					// Another instance completed the same attempt, or it is still active.
 				} catch (IOException | MetadataException | IllegalArgumentException failure) {
-					LOGGER.log(System.Logger.Level.WARNING, "Could not reconcile save " + marker.getFileName(), failure);
+					LOGGER.log(
+							System.Logger.Level.WARNING,
+							"Could not reconcile save " + marker.getFileName(),
+							failure);
 				} finally {
 					LOCAL_LEASES.remove(marker);
 				}
@@ -132,28 +145,42 @@ public final class SaveRecoveryJournal {
 	private void recoverOne(MetadataStore metadataStore, Path marker) throws IOException, MetadataException {
 		String name = marker.getFileName().toString();
 		UUID usageId = UUID.fromString(name.substring(0, name.length() - SUFFIX.length()));
-		if (Files.size(marker) == 0) return;
-		try (var channel = FileChannel.open(marker, StandardOpenOption.READ, StandardOpenOption.WRITE,
+		if (Files.size(marker) == 0)
+			return;
+		try (var channel = FileChannel.open(
+				marker,
+				StandardOpenOption.READ,
+				StandardOpenOption.WRITE,
 				LinkOption.NOFOLLOW_LINKS);
-			 var lock = channel.tryLock()) {
-			if (lock == null || channel.size() == 0) return;
-			if (channel.size() > MAX_ENTRY_BYTES) throw new IOException("Invalid save recovery entry size");
+				var lock = channel.tryLock()) {
+			if (lock == null
+					|| channel.size() == 0)
+				return;
+			if (channel.size() > MAX_ENTRY_BYTES)
+				throw new IOException("Invalid save recovery entry size");
 			var bytes = ByteBuffer.allocate((int) channel.size());
-			while (bytes.hasRemaining() && channel.read(bytes) >= 0) { /* read the complete locked entry */ }
+			while (bytes.hasRemaining()
+					&& channel.read(bytes) >= 0) {
+				/* read the complete locked entry */ }
 			String[] entry = StandardCharsets.UTF_8.decode(bytes.flip()).toString().split("\n", -1);
-			if (entry.length != 4 || !entry[0].equals("1") || !entry[3].isEmpty()
+			if (entry.length != 4
+					|| !entry[0].equals("1")
+					|| !entry[3].isEmpty()
 					|| !entry[2].matches("pocket-files-[0-9]+\\.tmp")) {
 				throw new IOException("Invalid save recovery entry");
 			}
 			Path relative = Path.of(entry[1]);
-			if (relative.isAbsolute() || !relative.normalize().equals(relative) || relative.startsWith("..")
+			if (relative.isAbsolute()
+					|| !relative.normalize().equals(relative)
+					|| relative.startsWith("..")
 					|| !relative.getFileName().toString().matches("[0-9a-f-]{36}(\\.[^/]+)?")) {
 				throw new IOException("Invalid save recovery destination");
 			}
 
 			// The adapter must report an authoritative outcome, or throw and leave the intent.
 			boolean committed = metadataStore.wasSaveCommitted(usageId);
-			if (!committed) this.removeCandidate(this.directories.resolveFilePath(entry[1]));
+			if (!committed)
+				this.removeCandidate(this.directories.resolveFilePath(entry[1]));
 			Files.deleteIfExists(this.directories.getTempDirectory().resolve(entry[2]));
 		}
 		Files.deleteIfExists(marker);
@@ -227,11 +254,13 @@ public final class SaveRecoveryJournal {
 		 */
 		@Override
 		public void close() throws IOException {
-			if (this.closed) return;
+			if (this.closed)
+				return;
 			this.closed = true;
 			try {
 				try {
-					if (this.lock.isValid()) this.lock.release();
+					if (this.lock.isValid())
+						this.lock.release();
 				} finally {
 					this.channel.close();
 				}

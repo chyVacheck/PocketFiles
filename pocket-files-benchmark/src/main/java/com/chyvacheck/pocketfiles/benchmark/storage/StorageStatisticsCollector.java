@@ -150,7 +150,8 @@ public final class StorageStatisticsCollector {
 			StorageDirectories storageDirectories)
 			throws SQLException {
 
-		DatabaseConnectionFactory connectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
+		DatabaseConnectionFactory connectionFactory = new DatabaseConnectionFactory(
+				storageDirectories.getDatabasePath());
 
 		try (Connection connection = connectionFactory.createConnection()) {
 

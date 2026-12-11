@@ -57,7 +57,8 @@ class DatabaseConnectionFactoryTest {
 	void shouldCreateConnection() throws IOException, SQLException {
 		// Arrange
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(
+				storageDirectories.getDatabasePath());
 
 		// Act
 		try (Connection connection = databaseConnectionFactory.createConnection()) {
@@ -81,12 +82,12 @@ class DatabaseConnectionFactoryTest {
 		var closeAttempted = new AtomicBoolean();
 		InvocationHandler handler = (proxy, method, args) -> {
 			switch (method.getName()) {
-				case "createStatement":
+				case "createStatement" :
 					throw initializationFailure;
-				case "close":
+				case "close" :
 					closeAttempted.set(true);
 					throw closeFailure;
-				default:
+				default :
 					throw new AssertionError(method.getName());
 			}
 		};
@@ -94,7 +95,8 @@ class DatabaseConnectionFactoryTest {
 		Connection connection = Connection.class.cast(
 				Proxy.newProxyInstance(DatabaseConnectionFactoryTest.class.getClassLoader(), interfaces, handler));
 
-		var failure = assertThrows(SQLException.class,
+		var failure = assertThrows(
+				SQLException.class,
 				() -> DatabaseConnectionFactory.configureConnection(connection));
 		assertTrue(closeAttempted.get());
 		assertSame(initializationFailure, failure);
@@ -106,7 +108,8 @@ class DatabaseConnectionFactoryTest {
 	void shouldCreateDatabaseFile() throws IOException, SQLException {
 		// Arrange
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(
+				storageDirectories.getDatabasePath());
 
 		assertFalse(Files.exists(storageDirectories.getDatabasePath()));
 

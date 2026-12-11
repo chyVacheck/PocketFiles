@@ -45,7 +45,8 @@ class StorageLifecycleScenarioTest {
 	 * ? === === === Fields === === ===
 	 */
 
-	@TempDir Path temp;
+	@TempDir
+	Path temp;
 
 	/**
 	 * ? === === === Tests === === ===
@@ -66,10 +67,12 @@ class StorageLifecycleScenarioTest {
 		for (int step = 0; step < 80; step++) {
 			var context = "seed=" + seed + ", step=" + step;
 			int operation = usages.isEmpty() ? 0 : random.nextInt(7);
-			if (operation == 0 || operation == 1) {
+			if (operation == 0
+					|| operation == 1) {
 				String content = "fixture-" + random.nextInt(6);
 				var result = save(files, content, "name-" + step + ".txt");
-				var proposed = new Blob(result.physicalFileMetadata().uuid(), result.storedFile().absolutePath(), content);
+				var proposed = new Blob(result.physicalFileMetadata().uuid(), result.storedFile().absolutePath(),
+						content);
 				var previous = blobs.putIfAbsent(content, proposed);
 				var expected = previous == null ? proposed : previous;
 				assertEquals(expected, proposed, context);
@@ -89,20 +92,26 @@ class StorageLifecycleScenarioTest {
 						}
 					}
 					case 3 -> {
-						if (!usage.active && current) {
+						if (!usage.active
+								&& current) {
 							assertEquals(FileUsageStatus.ACTIVE, files.restore(usage.id).status(), context);
 							usage.active = true;
 						}
 					}
 					case 4 -> {
-						if (!usage.active && current && usages.stream().noneMatch(u -> u.active && u.blob.equals(usage.blob))) {
+						if (!usage.active
+								&& current
+								&& usages.stream().noneMatch(
+										u -> u.active
+												&& u.blob.equals(usage.blob))) {
 							assertEquals(PhysicalFileStatus.DELETED, files.purge(usage.id).status(), context);
 							blobs.remove(usage.blob.content());
 							assertFalse(Files.exists(usage.blob.path()), context);
 						}
 					}
 					case 5 -> {
-						if (usage.active) checkOpen(files, usage, context);
+						if (usage.active)
+							checkOpen(files, usage, context);
 						else {
 							var instance = files;
 							assertThrows(IllegalArgumentException.class, () -> instance.open(usage.id), context);
@@ -112,7 +121,8 @@ class StorageLifecycleScenarioTest {
 				}
 			}
 
-			if (step % 10 == 0) verify(files, blobs, usages, context);
+			if (step % 10 == 0)
+				verify(files, blobs, usages, context);
 		}
 		verify(PocketFiles.create(hashed), blobs, usages, "last reopen; seed=" + seed);
 	}
@@ -156,7 +166,9 @@ class StorageLifecycleScenarioTest {
 			var duplicate = running.get(8, TimeUnit.SECONDS);
 			assertEquals(published.physicalFileMetadata().uuid(), duplicate.physicalFileMetadata().uuid());
 			assertNotEquals(published.fileUsageMetadata().uuid(), duplicate.fileUsageMetadata().uuid());
-			assertEquals("shared content", Files.readString(first.open(duplicate.fileUsageMetadata().uuid()).absolutePath()));
+			assertEquals(
+					"shared content",
+					Files.readString(first.open(duplicate.fileUsageMetadata().uuid()).absolutePath()));
 			var path = published.storedFile().absolutePath();
 			assertEquals("shared content", Files.readString(path));
 
@@ -170,13 +182,17 @@ class StorageLifecycleScenarioTest {
 	 * ? === === === Methods === === ===
 	 */
 
-	private void verify(PocketFiles files, Map<String, Blob> blobs, Iterable<Usage> usages, String context) throws Exception {
+	private void verify(PocketFiles files, Map<String, Blob> blobs, Iterable<Usage> usages, String context)
+			throws Exception {
 		try (var paths = Files.walk(this.temp.resolve("files"))) {
-			assertEquals(blobs.values().stream().map(Blob::path).collect(Collectors.toSet()),
-					paths.filter(Files::isRegularFile).collect(Collectors.toSet()), context);
+			assertEquals(
+					blobs.values().stream().map(Blob::path).collect(Collectors.toSet()),
+					paths.filter(Files::isRegularFile).collect(Collectors.toSet()),
+					context);
 		}
 		for (var usage : usages) {
-			if (usage.active) checkOpen(files, usage, context);
+			if (usage.active)
+				checkOpen(files, usage, context);
 		}
 	}
 
@@ -191,7 +207,8 @@ class StorageLifecycleScenarioTest {
 		assertEquals(usage.blob.content(), Files.readString(read.absolutePath()), context);
 	}
 
-	private static SaveFileResult save(PocketFiles files, String content, String name) throws IOException, MetadataException {
+	private static SaveFileResult save(PocketFiles files, String content, String name)
+			throws IOException, MetadataException {
 		return files.save(SaveFileCommand.at(new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)), name));
 	}
 

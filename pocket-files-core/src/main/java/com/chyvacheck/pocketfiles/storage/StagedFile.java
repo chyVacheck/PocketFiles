@@ -67,7 +67,8 @@ public record StagedFile(
 			throw new IllegalArgumentException("originalName must not be blank");
 		}
 
-		if (extension != null && extension.isBlank()) {
+		if (extension != null
+				&& extension.isBlank()) {
 			throw new IllegalArgumentException("extension must not be blank");
 		}
 

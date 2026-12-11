@@ -108,11 +108,13 @@ public record PhysicalFileMetadata(
 			throw new IllegalArgumentException("relativePath must not be blank");
 		}
 
-		if (mimeType != null && mimeType.isBlank()) {
+		if (mimeType != null
+				&& mimeType.isBlank()) {
 			throw new IllegalArgumentException("mimeType must not be blank");
 		}
 
-		if (extension != null && extension.isBlank()) {
+		if (extension != null
+				&& extension.isBlank()) {
 			throw new IllegalArgumentException("extension must not be blank");
 		}
 
@@ -132,7 +134,8 @@ public record PhysicalFileMetadata(
 			throw new IllegalArgumentException("statusChangedAt must not be negative");
 		}
 
-		if (deletedAt != null && deletedAt < 0) {
+		if (deletedAt != null
+				&& deletedAt < 0) {
 			throw new IllegalArgumentException("deletedAt must not be negative");
 		}
 	}

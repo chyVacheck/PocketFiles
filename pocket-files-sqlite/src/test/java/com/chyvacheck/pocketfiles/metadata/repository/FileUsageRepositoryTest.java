@@ -730,7 +730,8 @@ class FileUsageRepositoryTest {
 
 	private DatabaseConnectionFactory createInitializedDatabaseConnectionFactory() throws IOException, SQLException {
 		StorageDirectories storageDirectories = this.createInitializedStorageDirectories();
-		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(storageDirectories.getDatabasePath());
+		DatabaseConnectionFactory databaseConnectionFactory = new DatabaseConnectionFactory(
+				storageDirectories.getDatabasePath());
 		MetadataSchemaInitializer metadataSchemaInitializer = new MetadataSchemaInitializer(databaseConnectionFactory);
 
 		metadataSchemaInitializer.initialize();
