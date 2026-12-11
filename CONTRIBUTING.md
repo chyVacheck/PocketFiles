@@ -72,6 +72,19 @@ When contributing:
 - Avoid introducing dependencies unless they provide clear value.
 - Do not include unrelated formatting or refactoring changes.
 
+## Java formatting
+
+Use the [PocketFiles Eclipse JDT profile](config/format/eclipse-java.xml).
+Trae and VS Code with the Red Hat Java extension pick it up from the
+workspace settings. Use **Format Document** to format the current file.
+Other IDEs that support Eclipse code-style profiles can import the same XML.
+
+The profile uses tabs displayed at four columns, wraps logical conditions
+one operand per line, and leaves JavaDoc and manually wrapped lines intact.
+The workspace does not override your format-on-save or organize-imports settings.
+Keep format-only changes separate from functional changes. The Gradle build does
+not enforce this profile.
+
 ## Commit messages
 
 Use short and descriptive commit messages.

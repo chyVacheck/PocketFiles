@@ -7,11 +7,10 @@ build
 # Ignore Kotlin plugin data
 .kotlin
 
-.vscode/
-
 **/build/
 
-.vscode/
+/.vscode/*
+!/.vscode/settings.json
 .idea/
 *.iml
 

@@ -1,0 +1,10 @@
+{
+  "java.format.settings.url": "config/format/eclipse-java.xml",
+  "java.format.settings.profile": "PocketFiles",
+  "java.format.comments.enabled": false,
+  "[java]": {
+    "editor.defaultFormatter": "redhat.java",
+    "editor.insertSpaces": false,
+    "editor.tabSize": 4
+  }
+}
