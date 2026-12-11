@@ -1,6 +1,40 @@
-# PocketFiles
+<p align="center">
+    <img
+        src="docs/assets/pocketfiles-social-preview.png"
+        alt="PocketFiles"
+    >
+</p>
 
-[English](README.md) · Русский · [Українська](README.uk.md)
+<p align="center">
+    <a href="https://github.com/chyVacheck/PocketFiles/actions/workflows/build.yml">
+        <img
+            src="https://github.com/chyVacheck/PocketFiles/actions/workflows/build.yml/badge.svg"
+            alt="Build"
+        >
+    </a>
+    <a href="https://central.sonatype.com/artifact/com.chyvacheck/pocket-files-core">
+        <img
+            src="https://img.shields.io/maven-central/v/com.chyvacheck/pocket-files-core"
+            alt="Maven Central"
+        >
+    </a>
+    <a href="LICENSE">
+        <img
+            src="https://img.shields.io/github/license/chyVacheck/PocketFiles"
+            alt="License"
+        >
+    </a>
+</p>
+
+<p align="center">
+    Библиотека для управления файлами в Java-приложениях.
+</p>
+
+<p align="center">
+    <a href="README.md">English</a> · Русский · <a href="README.uk.md">Українська</a>
+</p>
+
+---
 
 PocketFiles — библиотека для хранения файлов в Java-приложениях. Приложение хранит UUID **использования файла**, а не путь на диске. Один физический файл может быть одновременно вложением счёта и вложением письма без второй копии байтов.
 
@@ -8,7 +42,7 @@ PocketFiles — библиотека для хранения файлов в Jav
 
 Требуется Java 21 или новее. Для версии `0.1.1` из Maven Central достаточно `com.chyvacheck:pocket-files-core:0.1.1`: SQLite уже включён в зависимости.
 
-Дальше описана версия **`0.2.0-SNAPSHOT` из исходников**. В ней SQLite вынесен из ядра в отдельный адаптер. [Опубликуйте оба модуля в Maven Local](README.md#building-from-source) и подключите адаптер, который транзитивно подтянет Core:
+Дальше описана версия **`0.2.0-SNAPSHOT` из исходников**. В ней SQLite вынесен из ядра в отдельный адаптер. [Опубликуйте модули в Maven Local](#сборка-и-планы) и подключите адаптер, который транзитивно подтянет Core:
 
 ```kotlin
 repositories {
@@ -22,6 +56,16 @@ dependencies {
 ```
 
 В Maven используйте те же координаты. SQLite продолжает использовать прежнюю схему `metadata.db`; переносить существующие файлы не нужно.
+
+## Модули в 0.2.0-SNAPSHOT
+
+| Модуль | Назначение |
+| --- | --- |
+| `pocket-files-core` | Жизненный цикл файлов и их использований, дедупликация SHA-256 и контракты адаптеров. |
+| `pocket-files-filesystem` | Хранит байты файлов на локальном диске. |
+| `pocket-files-sqlite` | Хранит метаданные в SQLite и автоматически подключает файловый адаптер. |
+| `pocket-files-mongo` | Хранит метаданные в MongoDB; для байтов на диске нужен файловый адаптер. |
+| `pocket-files-benchmark` | Отдельный инструмент измерения производительности, не зависимость приложения. |
 
 ## Быстрый старт
 
@@ -67,10 +111,25 @@ try (var input = Files.newInputStream(pocketFiles.open(usageId).absolutePath()))
 
 ## MongoDB для метаданных
 
-Модуль `pocket-files-mongo` есть в исходниках, но ещё не опубликован. Нужен MongoDB 6.0+ в режиме replica set. Подключение: `PocketFiles.createWithStore(config, new MongoMetadataStore(client, "pocketfiles"))`. Клиент закрывает приложение. Файлы остаются на диске; для каждой папки нужна отдельная база. SQLite автоматически не переносится. [Пример и тесты](README.md#mongodb-metadata-development).
+Модуль `pocket-files-mongo` есть в исходниках, но ещё не опубликован. Нужен MongoDB 6.0+ в режиме replica set. Добавьте `pocket-files-mongo` и `pocket-files-filesystem` той же версии. Клиентом MongoDB управляет приложение.
+
+```java
+import com.chyvacheck.pocketfiles.mongo.MongoMetadataStore;
+
+var files = PocketFiles.createWithStore(config,
+        new MongoMetadataStore(mongoClient, "pocketfiles"));
+```
+
+Файлы остаются на диске; для каждой папки нужна отдельная база. SQLite автоматически не переносится. [Пример и тесты](README.md#mongodb-metadata-development).
 
 ## Сборка и планы
 
 `./gradlew clean build` собирает проект и запускает тесты. Отдельная проверка файла 3 ГиБ: `./gradlew :pocket-files-sqlite:largeFileSmokeTest` (куча JVM 128 МиБ, около 6 ГиБ свободного места).
 
-Сейчас доступны локальное хранение байтов и SQLite для метаданных. Отдельный модуль локального хранения, S3 и PostgreSQL пока в планах. Подробнее: [настройка и жизненный цикл](README.md#file-lifecycle) · [история изменений](CHANGELOG.md) · [лицензия MIT](LICENSE).
+Публикация в Maven Local:
+
+```bash
+./gradlew publishToMavenLocal -x signMavenPublication
+```
+
+Локальное хранилище, SQLite и MongoDB для метаданных уже есть в версии из исходников. В планах: S3 для содержимого, PostgreSQL для метаданных и [отдельный адаптер MongoDB для содержимого](docs/adr/ADR-005-mongodb-content-storage.md). Подробнее: [настройка и жизненный цикл](README.md#file-lifecycle) · [история изменений](CHANGELOG.md) · [лицензия MIT](LICENSE).

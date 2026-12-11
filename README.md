@@ -246,6 +246,16 @@ dependencies {
 With Maven, use group ID `com.chyvacheck`, artifact ID `pocket-files-sqlite`,
 and version `0.2.0-SNAPSHOT` after the same local publication.
 
+## Modules in 0.2.0-SNAPSHOT
+
+| Module | Purpose |
+| --- | --- |
+| `pocket-files-core` | File and usage lifecycle, SHA-256 deduplication and adapter contracts. |
+| `pocket-files-filesystem` | Stores file bytes on the local filesystem. |
+| `pocket-files-sqlite` | SQLite metadata adapter; pulls in filesystem storage at runtime. |
+| `pocket-files-mongo` | MongoDB metadata adapter; add the filesystem adapter to store bytes on disk. |
+| `pocket-files-benchmark` | Standalone performance tool, not an application dependency. |
+
 ## Filesystem adapter (development)
 
 In 0.2, local file storage is provided by `pocket-files-filesystem`.
@@ -771,7 +781,9 @@ Breaking changes may occur between `0.x` releases.
 - [x] Configurable physical file path layouts
 - [x] SHA-256-based storage distribution
 - [ ] Crash recovery and concurrency-safe permanent cleanup
-- [ ] Separate local blob storage module and S3 adapter
+- [x] Separate local filesystem adapter
+- [ ] S3 content adapter
+- [ ] [MongoDB content adapter](docs/adr/ADR-005-mongodb-content-storage.md)
 - [ ] PostgreSQL metadata adapter
 - [x] [MongoDB metadata adapter](docs/adr/ADR-003-mongodb-metadata-adapter.md)
 - [ ] Spring Boot Starter
