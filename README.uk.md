@@ -40,24 +40,21 @@ PocketFiles — бібліотека для зберігання файлів у
 
 ## Підключення
 
-Потрібна Java 21 або новіша. Для версії `0.1.1` із Maven Central достатньо `com.chyvacheck:pocket-files-core:0.1.1`: SQLite уже входить до залежностей.
-
-Далі описано версію **`0.2.0-SNAPSHOT` із вихідного коду**. У ній SQLite винесено з ядра в окремий адаптер. [Опублікуйте модулі в Maven Local](#збірка-й-плани) і підключіть адаптер, який автоматично додасть Core як залежність:
+Потрібна Java 21 або новіша. Коли версія 0.2.0 з’явиться в Maven Central, додайте модуль SQLite. Він автоматично підключить Core та файловий адаптер.
 
 ```kotlin
 repositories {
-    mavenLocal()
     mavenCentral()
 }
 
 dependencies {
-    implementation("com.chyvacheck:pocket-files-sqlite:0.2.0-SNAPSHOT")
+    implementation("com.chyvacheck:pocket-files-sqlite:0.2.0")
 }
 ```
 
-У Maven використовуйте ті самі координати. SQLite й далі використовує попередню схему `metadata.db`; переносити наявні файли не потрібно.
+У Maven використовуйте ті самі координати. Під час оновлення з 0.1.1 замініть залежність від Core на SQLite та залиште поточну теку сховища. Переносити наявні файли не потрібно.
 
-## Модулі в 0.2.0-SNAPSHOT
+## Модулі в 0.2.0
 
 | Модуль | Призначення |
 | --- | --- |
@@ -105,13 +102,13 @@ try (var input = Files.newInputStream(pocketFiles.open(usageId).absolutePath()))
 
 Перед публікацією нового файлу PocketFiles записує намір у `.save-recovery`. Під час запуску із SQLite бібліотека перевіряє метадані: підтверджені байти зберігаються, а непідтверджений файл видаляється тільки після достовірної перевірки. Активні завантаження не зачіпаються. Новий виклик `save` створює новий запис про використання; це не ключ ідемпотентності.
 
-## Файловий адаптер (у розробці)
+## Файловий адаптер
 
 Локальне сховище винесено в `pocket-files-filesystem`. SQLite підключає модуль автоматично: `PocketFiles.create(config)` працює без зміни налаштувань або перенесення файлів. Для MongoDB чи власного адаптера метаданих додайте `pocket-files-filesystem` явно. Обидва адаптери можна підключити через `PocketFiles.createWithAdapters(store, new FileSystemStorage(config))`. `open().absolutePath()` і далі повертає локальний шлях; S3 поки немає.
 
 ## MongoDB для метаданих
 
-Модуль `pocket-files-mongo` є у вихідному коді, але ще не опублікований. Потрібна MongoDB 6.0+ у режимі replica set. Додайте `pocket-files-mongo` і `pocket-files-filesystem` тієї самої версії. Клієнтом MongoDB керує застосунок.
+Потрібна MongoDB 6.0+ у режимі replica set. Додайте `pocket-files-mongo` і `pocket-files-filesystem` тієї самої версії. Клієнтом MongoDB керує застосунок.
 
 ```java
 import com.chyvacheck.pocketfiles.mongo.MongoMetadataStore;
@@ -126,10 +123,10 @@ var files = PocketFiles.createWithStore(config,
 
 `./gradlew clean build` збирає проєкт і запускає тести. Окрема перевірка файлу 3 ГіБ: `./gradlew :pocket-files-sqlite:largeFileSmokeTest` (купа JVM 128 МіБ, близько 6 ГіБ вільного місця).
 
-Публікація до Maven Local:
+Публікація до Maven Local після налаштування підпису:
 
 ```bash
-./gradlew publishToMavenLocal -x signMavenPublication
+./gradlew publishToMavenLocal
 ```
 
-Локальне сховище, SQLite і MongoDB для метаданих уже є у версії з вихідного коду. У планах: S3 для вмісту, PostgreSQL для метаданих і [окремий адаптер MongoDB для вмісту](docs/adr/ADR-005-mongodb-content-storage.md). Детальніше: [налаштування й життєвий цикл](README.md#file-lifecycle) · [історія змін](CHANGELOG.md) · [ліцензія MIT](LICENSE).
+Локальне сховище, SQLite і MongoDB для метаданих доступні в 0.2.0. У планах: S3 для вмісту, PostgreSQL для метаданих і [окремий адаптер MongoDB для вмісту](docs/adr/ADR-005-mongodb-content-storage.md). Детальніше: [налаштування й життєвий цикл](README.md#file-lifecycle) · [історія змін](CHANGELOG.md) · [ліцензія MIT](LICENSE).

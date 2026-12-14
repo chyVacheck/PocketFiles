@@ -2,10 +2,12 @@
 
 All notable changes to PocketFiles will be documented in this file.
 
-## [Unreleased]
+## [0.2.0]
 
 ### Added
 
+- Separate Core, filesystem, SQLite metadata and MongoDB metadata artifacts.
+- MongoDB metadata storage for MongoDB 6.0+ replica sets. File bytes remain on disk.
 - Optional per-file size limit and a 3 GiB streaming smoke test.
 
 - Configurable date-based and SHA-256-based physical file path layouts.

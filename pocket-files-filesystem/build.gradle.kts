@@ -50,7 +50,7 @@ tasks.jar {
 mavenPublishing {
 	// Добавляет Sonatype Central Portal как цель публикации.
 	// Релиз после загрузки подтверждаем вручную в Central Portal.
-	publishToMavenCentral()
+	publishToMavenCentral(automaticRelease = false)
 
 	// Maven Central требует подпись каждого публикуемого артефакта.
 	signAllPublications()

@@ -154,32 +154,11 @@ PocketFiles is built around several core principles:
 
 ## Installation
 
-PocketFiles Core is available from Maven Central.
+For Java 21 or later, use `com.chyvacheck:pocket-files-sqlite:0.2.0`
+once 0.2.0 is visible in Maven Central. It brings in Core and the
+filesystem adapter automatically.
 
-Published version shown below:
-
-```text
-0.1.1
-```
-
-Current development version:
-
-```text
-0.2.0-SNAPSHOT
-```
-
-> The Maven Central examples below use `0.1.1`. The rest of this guide
-> describes the unreleased `0.2.0-SNAPSHOT` checkout. In particular, the
-> separate SQLite adapter, `MetadataException`, SHA-256 layout, and
-> `maxFileSizeBytes` are not part of the `0.1.1` examples.
-
-Maven coordinates:
-
-```text
-com.chyvacheck:pocket-files-core:0.1.1
-```
-
-### Gradle Kotlin DSL (0.1.1)
+### Gradle Kotlin DSL
 
 ```kotlin
 repositories {
@@ -187,66 +166,28 @@ repositories {
 }
 
 dependencies {
-    implementation("com.chyvacheck:pocket-files-core:0.1.1")
+    implementation("com.chyvacheck:pocket-files-sqlite:0.2.0")
 }
 ```
 
-### Gradle Groovy DSL (0.1.1)
-
-```groovy
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    implementation "com.chyvacheck:pocket-files-core:0.1.1"
-}
-```
-
-### Maven (0.1.1)
+### Maven
 
 ```xml
 <dependency>
     <groupId>com.chyvacheck</groupId>
-    <artifactId>pocket-files-core</artifactId>
-    <version>0.1.1</version>
+    <artifactId>pocket-files-sqlite</artifactId>
+    <version>0.2.0</version>
 </dependency>
 ```
 
-Published artifacts are available at:
+> Upgrading from 0.1.1? Replace the previous standalone Core dependency
+> with the SQLite adapter and keep the same storage directory. See
+> [Metadata Backends](#metadata-backends) for the API changes.
 
-https://repo1.maven.org/maven2/com/chyvacheck/pocket-files-core/0.1.1/
+To test a checkout before the release is available, see
+[Building from Source](#building-from-source).
 
----
-
-## Requirements
-
-- Java 21 or later
-- Read and write access to the local filesystem
-- Gradle 9 or later when building PocketFiles from source
-
----
-
-### Development build (0.2.0-SNAPSHOT)
-
-[Publish to Maven Local](#building-from-source), then add the SQLite adapter
-and the local repository in your application:
-
-```kotlin
-repositories {
-    mavenLocal()
-    mavenCentral()
-}
-
-dependencies {
-    implementation("com.chyvacheck:pocket-files-sqlite:0.2.0-SNAPSHOT")
-}
-```
-
-With Maven, use group ID `com.chyvacheck`, artifact ID `pocket-files-sqlite`,
-and version `0.2.0-SNAPSHOT` after the same local publication.
-
-## Modules in 0.2.0-SNAPSHOT
+## Modules in 0.2.0
 
 | Module | Purpose |
 | --- | --- |
@@ -256,7 +197,7 @@ and version `0.2.0-SNAPSHOT` after the same local publication.
 | `pocket-files-mongo` | MongoDB metadata adapter; add the filesystem adapter to store bytes on disk. |
 | `pocket-files-benchmark` | Standalone performance tool, not an application dependency. |
 
-## Filesystem adapter (development)
+## Filesystem adapter
 
 In 0.2, local file storage is provided by `pocket-files-filesystem`.
 `pocket-files-core` does not load a concrete filesystem or database adapter
@@ -281,10 +222,10 @@ it will need a stream-based open contract rather than a synthesized local path.
 
 ## Metadata Backends
 
-Starting with the unreleased 0.2 line, `pocket-files-core` has no SQLite
+Starting with 0.2.0, `pocket-files-core` has no SQLite
 driver dependency. Add `com.chyvacheck:pocket-files-sqlite` at the same
 version to use SQLite; it brings in Core transitively. The published 0.1.1
-dependency above still includes SQLite.
+Core dependency still includes SQLite.
 
 `PocketFiles.create(config)` discovers a single backend on the classpath.
 To select a backend explicitly, including a custom implementation of
@@ -734,10 +675,10 @@ Generate Javadoc:
 ./gradlew :pocket-files-core:javadoc
 ```
 
-Publish the library to the local Maven repository:
+With local signing configured, publish the four library artifacts to Maven Local:
 
 ```bash
-./gradlew publishToMavenLocal -x signMavenPublication
+./gradlew publishToMavenLocal
 ```
 
 The generated JAR files are available in:
@@ -755,7 +696,7 @@ pocket-files-mongo/build/libs/
 
 🟢 **Active development**
 
-The current development branch targets `0.2.0` and introduces configurable
+Version `0.2.0` includes configurable
 date-based and SHA-256-based path layouts. The standard SHA-256 `2 + 1`
 profile is the default for newly created physical files.
 
