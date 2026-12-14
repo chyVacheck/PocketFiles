@@ -31,6 +31,11 @@
 </p>
 
 <p align="center">
+    <a href="https://pocketfiles.chyvacheck.com/"><strong>Try PocketFiles Playground</strong></a><br>
+    An interactive browser demo of file deduplication. No installation required.
+</p>
+
+<p align="center">
     English · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a>
 </p>
 
